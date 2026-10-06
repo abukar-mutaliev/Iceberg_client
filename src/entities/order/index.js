@@ -26,6 +26,7 @@ export {
     fetchMyOrders,
     fetchStaffOrders,
     fetchOrderCounts,
+    fetchPendingPaymentCount,
     fetchOrderDetails,
     fetchOrdersStats,
     updateOrderStatus,
@@ -75,8 +76,11 @@ export {
     selectHasLocalOrderAction,
     selectWaitingStockCount,
     selectWaitingStockCountFromCounts,
+    selectPendingPaymentCount,
     selectWaitingStockCountCombined,
-    selectSupplierWaitingStockCount
+    selectSupplierWaitingStockCount,
+    selectActiveOrdersCount,
+    selectActiveOrdersCountFromCounts
 } from './model/selectors';
 
 // Хуки
@@ -129,6 +133,7 @@ export {
     ORDER_STATUS_COLORS,
     ORDER_STATUS_ICONS,
     getStatusLabel,
+    getClientStatusLabel,
     getStatusColor,
     formatOrderNumber,
     formatAmount,
@@ -145,7 +150,7 @@ export {
 } from './lib/utils';
 
 // Константы
-export { CONSTANTS } from './lib/constants';
+export { CONSTANTS, getActiveOrderStatuses, preferNewerStatus, getStatusProgress } from './lib/constants';
 
 // Константы для альтернативных предложений
 export {

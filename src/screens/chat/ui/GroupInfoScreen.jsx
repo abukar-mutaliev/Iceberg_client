@@ -27,6 +27,8 @@ import { PROCESSING_ROLE_LABELS } from '@entities/admin/lib/constants';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { ASSISTANT_CHAT_TITLE, AssistantAvatar, isAssistantRoom } from '@features/ai-assistant';
 import { selectRoomsList } from '@entities/chat/model/selectors';
+import { hideClientPhoneFields } from '@shared/lib/hideClientPhone';
+import { isOfficialSupportRoom, SupportAvatar } from '@features/help';
 
 const CHAT_PARTICIPANT_ROLES = new Set(['OWNER', 'ADMIN', 'MEMBER']);
 
@@ -290,8 +292,9 @@ export const GroupInfoScreen = ({ route, navigation }) => {
   };
 
   const getUserDisplayName = useCallback((participant) => {
-    const user = resolveAppUser(participant, participantsByUserId);
-    if (!user) return 'Пользователь';
+    const resolved = resolveAppUser(participant, participantsByUserId);
+    if (!resolved) return 'Пользователь';
+    const user = hideClientPhoneFields(resolved, currentUser);
     
     // Для поставщиков - название компании
     if (user.role === 'SUPPLIER') {
@@ -319,7 +322,7 @@ export const GroupInfoScreen = ({ route, navigation }) => {
     }
     
     return 'Пользователь';
-  }, [participantsByUserId]);
+  }, [participantsByUserId, currentUser]);
 
   const getUserAvatar = useCallback((participant) => {
     const user = resolveAppUser(participant, participantsByUserId);
@@ -976,10 +979,12 @@ export const GroupInfoScreen = ({ route, navigation }) => {
 
               <TouchableOpacity
                 style={styles.groupAvatarContainer}
-                onPress={handleAvatarPress}
-                activeOpacity={0.7}
+                onPress={isOfficialSupportRoom(roomData) ? undefined : handleAvatarPress}
+                activeOpacity={isOfficialSupportRoom(roomData) ? 1 : 0.7}
               >
-                {groupAvatarUri ? (
+                {isOfficialSupportRoom(roomData) ? (
+                  <SupportAvatar size="group" />
+                ) : groupAvatarUri ? (
                   <Image source={{ uri: groupAvatarUri }} style={styles.groupAvatar} />
                 ) : (
                   <View style={styles.groupAvatarPlaceholder}>

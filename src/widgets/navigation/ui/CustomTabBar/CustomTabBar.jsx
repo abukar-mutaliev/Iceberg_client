@@ -13,8 +13,9 @@ import {
     ProfileIcon,
     ChatIcon,
 } from '@shared/ui/Icon/TabBarIcons';
+import { useCartAvailability } from '@entities/cart';
 import { useAuth } from '@entities/auth/hooks/useAuth';
-import { selectWaitingStockCountCombined, selectSupplierWaitingStockCount } from '@entities/order';
+import { selectWaitingStockCountCombined, selectSupplierWaitingStockCount, selectPendingPaymentCount } from '@entities/order';
 import { selectRoomsList } from '@entities/chat/model/selectors';
 // Важно: используем тот же экземпляр контекста, что и экраны (иначе hideTabBar() не влияет на CustomTabBar)
 // Импортируем напрямую из контекста, чтобы избежать циклической зависимости
@@ -61,6 +62,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
     useChatRoomsBootstrap();
     const insets = useSafeAreaInsets();
     const tabBarHeight = 80 + insets.bottom;
+    const { isCartAvailable } = useCartAvailability();
     const { currentUser } = useAuth();
     const { setTabBarAutoHidden, isTabBarVisible, resetTabBarLocks } = useTabBar();
     const { colors, isDark } = useTheme();
@@ -116,6 +118,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
     
     // Получаем количество заказов, ожидающих поступления товара (комбинированный селектор)
     const waitingStockCount = useSelector(selectWaitingStockCountCombined);
+    const pendingPaymentCount = useSelector(selectPendingPaymentCount);
     
     // Получаем количество заказов, ожидающих товары от конкретного поставщика
     const supplierWaitingStockCount = useSelector(state => 
@@ -228,12 +231,12 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
         return state.routes.filter(route => {
             if (route.name === 'Catalog') return false;
             if (route.name === 'Favourites') return false; // Скрываем вкладку "Избранное"
-            if (route.name === 'Cart') return false;
+            if (route.name === 'Cart' && !isCartAvailable) return false;
             if (route.name === 'Orders' && !isOrdersAvailable) return false;
             if (route.name === 'ChatList' && (!currentUser || currentUser?.role === 'SUPPLIER')) return false;
             return true;
         });
-    }, [state.routes, isOrdersAvailable, currentUser]);
+    }, [state.routes, isCartAvailable, isOrdersAvailable, currentUser]);
 
     const handleTabPress = (route, visibleIndex, actualIndex) => {
         const now = Date.now();
@@ -359,8 +362,18 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
                     const showProfileBadge = route.name === 'ProfileTab' && shouldShowBadge;
                     // Бейдж на ChatList — непрочитанные сообщения
                     const showChatBadge = route.name === 'ChatList' && totalUnreadChats > 0;
-                    const showBadge = showProfileBadge || showChatBadge;
-                    const displayBadgeCount = showProfileBadge ? badgeCount : showChatBadge ? totalUnreadChats : 0;
+                    // Бейдж на Cart — заказы клиента «Ожидает оплату»
+                    const showCartBadge = route.name === 'Cart'
+                        && currentUser?.role === 'CLIENT'
+                        && pendingPaymentCount > 0;
+                    const showBadge = showProfileBadge || showChatBadge || showCartBadge;
+                    const displayBadgeCount = showProfileBadge
+                        ? badgeCount
+                        : showChatBadge
+                            ? totalUnreadChats
+                            : showCartBadge
+                                ? pendingPaymentCount
+                                : 0;
 
                     return (
                         <TabItem

@@ -55,9 +55,16 @@ export const isAssistantUser = (user) => {
 export const isAssistantRoom = (room) => {
     if (!room) return false;
 
-    if (getRoomType(room) === 'ASSISTANT') return true;
+    const roomType = getRoomType(room);
+    if (roomType === 'ASSISTANT') return true;
 
-    if (getRoomDisplayName(room) === ASSISTANT_CHAT_TITLE) return true;
+    const title = getRoomDisplayName(room);
+    const rawTitle = String(room.title || room?.room?.title || room.roomTitle || '').trim();
+    if (title === 'Поддержка Iceberg' || rawTitle === 'Поддержка Iceberg') return false;
+    if (title === ASSISTANT_CHAT_TITLE) return true;
+
+    // Группа поддержки и обычные чаты не становятся помощником, даже если бот когда-то был участником.
+    if (roomType && roomType !== 'ASSISTANT') return false;
 
     const participants = Array.isArray(room.participants)
         ? room.participants

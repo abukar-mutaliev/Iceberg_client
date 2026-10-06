@@ -4,6 +4,8 @@ import { CONSTANTS } from './constants';
 
 export const ORDER_STATUSES = {
     PENDING: 'PENDING',
+    PENDING_PAYMENT: 'PENDING_PAYMENT',
+    AWAITING_CONFIRMATION: 'AWAITING_CONFIRMATION',
     CONFIRMED: 'CONFIRMED',
     PICKING: 'PICKING',
     WAITING_STOCK: 'WAITING_STOCK',
@@ -16,6 +18,7 @@ export const ORDER_STATUSES = {
 export const ORDER_STATUS_LABELS = {
     PENDING: 'Ожидает обработки',
     PENDING_PAYMENT: 'Ожидает оплату',
+    AWAITING_CONFIRMATION: 'Ожидает подтверждения',
     CONFIRMED: 'Подтвержден',
     PICKING: 'Сборка',
     WAITING_STOCK: 'Ожидает поступления',
@@ -32,6 +35,8 @@ export const ORDER_STATUS_LABELS = {
 
 export const ORDER_STATUS_COLORS = {
     [ORDER_STATUSES.PENDING]: '#ffc107',
+    [ORDER_STATUSES.PENDING_PAYMENT]: '#FF9800',
+    [ORDER_STATUSES.AWAITING_CONFIRMATION]: '#8E24AA',
     [ORDER_STATUSES.CONFIRMED]: '#17a2b8',
     [ORDER_STATUSES.PICKING]: '#ffc107',
     [ORDER_STATUSES.WAITING_STOCK]: '#fd7e14',
@@ -43,6 +48,8 @@ export const ORDER_STATUS_COLORS = {
 
 export const ORDER_STATUS_ICONS = {
     [ORDER_STATUSES.PENDING]: 'schedule',
+    [ORDER_STATUSES.PENDING_PAYMENT]: 'payment',
+    [ORDER_STATUSES.AWAITING_CONFIRMATION]: 'scale',
     [ORDER_STATUSES.CONFIRMED]: 'check-circle',
     [ORDER_STATUSES.PICKING]: 'inventory-2',
     [ORDER_STATUSES.WAITING_STOCK]: 'inventory',
@@ -123,12 +130,29 @@ export const isPriorityOrder = (order) => {
  * @param {string} userRole - Роль пользователя
  * @returns {boolean}
  */
+export const getClientStatusLabel = (order) => {
+    if (order?.status === ORDER_STATUSES.PENDING_PAYMENT && order?.priceConfirmedAt) {
+        return 'Подтверждён — к оплате';
+    }
+    if (order?.status === ORDER_STATUSES.AWAITING_CONFIRMATION) {
+        return 'Ожидает подтверждения';
+    }
+    return getStatusLabel(order?.status);
+};
+
 export const canCancelOrder = (status, userRole = 'CLIENT') => {
     if (userRole === 'CLIENT') {
-        return [ORDER_STATUSES.PENDING, ORDER_STATUSES.WAITING_STOCK].includes(status);
+        return [
+            ORDER_STATUSES.AWAITING_CONFIRMATION,
+            ORDER_STATUSES.PENDING_PAYMENT,
+            ORDER_STATUSES.PENDING,
+            ORDER_STATUSES.WAITING_STOCK
+        ].includes(status);
     }
 
     return [
+        ORDER_STATUSES.AWAITING_CONFIRMATION,
+        ORDER_STATUSES.PENDING_PAYMENT,
         ORDER_STATUSES.PENDING,
         ORDER_STATUSES.CONFIRMED,
         ORDER_STATUSES.PICKING,
@@ -153,6 +177,8 @@ export const getAvailableStatuses = (currentStatus) => {
     const transitions = {
         [ORDER_STATUSES.PENDING]: [
             { value: ORDER_STATUSES.CONFIRMED, label: ORDER_STATUS_LABELS[ORDER_STATUSES.CONFIRMED], color: '#28a745' },
+            { value: ORDER_STATUSES.PICKING, label: ORDER_STATUS_LABELS[ORDER_STATUSES.PICKING], color: '#ffc107' },
+            { value: ORDER_STATUSES.IN_DELIVERY, label: ORDER_STATUS_LABELS[ORDER_STATUSES.IN_DELIVERY], color: '#007bff' },
             { value: ORDER_STATUSES.WAITING_STOCK, label: ORDER_STATUS_LABELS[ORDER_STATUSES.WAITING_STOCK], color: '#fd7e14' },
             { value: ORDER_STATUSES.CANCELLED, label: ORDER_STATUS_LABELS[ORDER_STATUSES.CANCELLED], color: '#dc3545' }
         ],
@@ -176,6 +202,13 @@ export const getAvailableStatuses = (currentStatus) => {
         [ORDER_STATUSES.DELIVERED]: [
             { value: ORDER_STATUSES.RETURNED, label: ORDER_STATUS_LABELS[ORDER_STATUSES.RETURNED], color: '#6c757d' }
         ],
+        [ORDER_STATUSES.AWAITING_CONFIRMATION]: [
+            { value: ORDER_STATUSES.PENDING_PAYMENT, label: ORDER_STATUS_LABELS[ORDER_STATUSES.PENDING_PAYMENT], color: '#FF9800' },
+            { value: ORDER_STATUSES.CANCELLED, label: ORDER_STATUS_LABELS[ORDER_STATUSES.CANCELLED], color: '#dc3545' }
+        ],
+        [ORDER_STATUSES.PENDING_PAYMENT]: [
+            { value: ORDER_STATUSES.CANCELLED, label: ORDER_STATUS_LABELS[ORDER_STATUSES.CANCELLED], color: '#dc3545' }
+        ],
         [ORDER_STATUSES.CANCELLED]: [],
         [ORDER_STATUSES.RETURNED]: []
     };
@@ -192,10 +225,11 @@ export const getStageCompletionHint = (processingRole, orderStatus) => {
     }
 
     if (processingRole === 'COURIER') {
-        if (orderStatus === 'PICKING') {
-            return 'После завершения заказ перейдёт в «В доставке».';
-        }
         return 'После завершения заказ будет отмечен как «Доставлен».';
+    }
+
+    if (processingRole === 'MANAGER' || processingRole === 'SUPERVISOR') {
+        return 'После смены статуса заказ можно передать курьеру («В доставке»).';
     }
 
     return 'Заказ перейдёт к следующему этапу обработки.';
@@ -219,16 +253,35 @@ export const isOrderStatusMatchingRole = (processingRole, status) => {
 
 /**
  * Статус заказа после завершения этапа сотрудником (для оптимистичного UI).
+ * Совпадает с server nextStatusForStage: из сборки всегда IN_DELIVERY,
+ * DELIVERED только если курьер закрывает уже «В доставке».
  */
 export const getNextStatusAfterComplete = (processingRole, currentStatus) => {
-    if (processingRole === 'PICKER') {
-        return ORDER_STATUSES.IN_DELIVERY;
-    }
-    if (processingRole === 'COURIER') {
-        return currentStatus === ORDER_STATUSES.PICKING
+    const pickingStatuses = ['PENDING', 'CONFIRMED', 'PICKING', 'PACKING'];
+
+    if (processingRole === 'PICKER' || processingRole === 'PACKER') {
+        return pickingStatuses.includes(currentStatus)
             ? ORDER_STATUSES.IN_DELIVERY
-            : ORDER_STATUSES.DELIVERED;
+            : currentStatus;
     }
+
+    if (processingRole === 'COURIER') {
+        if (currentStatus === ORDER_STATUSES.IN_DELIVERY) {
+            return ORDER_STATUSES.DELIVERED;
+        }
+        return currentStatus;
+    }
+
+    if (processingRole === 'SUPERVISOR' || processingRole === 'ADMIN' || processingRole === 'MANAGER') {
+        if (pickingStatuses.includes(currentStatus)) {
+            return ORDER_STATUSES.IN_DELIVERY;
+        }
+        if (currentStatus === ORDER_STATUSES.IN_DELIVERY) {
+            return ORDER_STATUSES.DELIVERED;
+        }
+        return currentStatus;
+    }
+
     return currentStatus;
 };
 
@@ -245,7 +298,8 @@ export const getOrderStatusProgress = (status) => {
         [ORDER_STATUSES.DELIVERED]: 100,
         [ORDER_STATUSES.CANCELLED]: 0,
         [ORDER_STATUSES.RETURNED]: 0,
-        PENDING_PAYMENT: 10
+        [ORDER_STATUSES.AWAITING_CONFIRMATION]: 8,
+        [ORDER_STATUSES.PENDING_PAYMENT]: 10
     };
     return progressMap[status] ?? 0;
 };

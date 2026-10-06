@@ -64,7 +64,7 @@ export const useOrderFiltering = (staffOrders, filters, canViewAllOrders, actual
                     // Роли с жесткой фильтрацией по статусам
                     const roleStatusMapping = {
                         'PICKER': ['PENDING', 'CONFIRMED', 'PICKING'],
-                        'COURIER': ['PICKING', 'IN_DELIVERY']
+                        'COURIER': ['IN_DELIVERY']
                     };
                     
                     const allowedStatuses = roleStatusMapping[actualProcessingRole];
@@ -121,7 +121,10 @@ export const useOrderFiltering = (staffOrders, filters, canViewAllOrders, actual
         if (filters?.districtId) {
             const districtId = parseInt(filters.districtId);
             if (!isNaN(districtId)) {
-                filtered = filtered.filter(order => order?.districtId === districtId);
+                filtered = filtered.filter((order) => {
+                    const orderDistrictId = order?.districtId ?? order?.client?.districtId;
+                    return Number(orderDistrictId) === districtId;
+                });
             }
         }
 
