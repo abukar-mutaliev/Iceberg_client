@@ -98,25 +98,39 @@ export const QuantityControl = ({
 
     // Учитываем доступность корзины при определении возможности взаимодействия
     const isCartControlAvailable = !autoCartManagement || isCartAvailable;
-    const canDecrease = displayQuantity > (autoCartManagement ? 0 : minQuantity) && !disabled && !isUpdating && isCartControlAvailable;
-    const canIncrease = displayQuantity < maxQuantity && !disabled && !isUpdating && isCartControlAvailable;
+    const canDecrease = displayQuantity > (autoCartManagement ? 0 : minQuantity) && !isUpdating && isCartControlAvailable;
+    const canIncrease = displayQuantity < maxQuantity && !isUpdating && isCartControlAvailable;
+
+    if (disabled) {
+        return (
+            <View
+                style={[styles.container, style]}
+                accessibilityRole="text"
+                accessibilityLabel="Нет в наличии"
+            >
+                <View style={styles.outOfStockBadge}>
+                    <View style={styles.outOfStockDot} />
+                    <Text style={styles.outOfStockText} numberOfLines={2}>
+                        Нет в наличии
+                    </Text>
+                </View>
+            </View>
+        );
+    }
 
     return (
         <View style={[styles.container, style]}>
             <AndroidShadow
-                style={[
-                    styles.control,
-                    disabled && styles.disabledControl
-                ]}
+                style={styles.control}
                 shadowColor={isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(51, 57, 176, 0.08)'}
                 borderRadius={Border.br_3xs}
             >
                 <View style={[
                     styles.controlInner,
                     {
-                        borderColor: disabled || !isCartControlAvailable ? colors.border : colors.primary,
-                        backgroundColor: disabled || !isCartControlAvailable ? colors.surfaceSecondary : colors.cardBackground,
-                        opacity: disabled || !isCartControlAvailable ? 0.6 : 1
+                        borderColor: !isCartControlAvailable ? colors.border : colors.primary,
+                        backgroundColor: !isCartControlAvailable ? colors.surfaceSecondary : colors.cardBackground,
+                        opacity: !isCartControlAvailable ? 0.85 : 1
                     }
                 ]}>
                     <Pressable
@@ -144,7 +158,7 @@ export const QuantityControl = ({
                             <Text style={[
                                 styles.quantityText,
                                 {
-                                    color: disabled || !isCartControlAvailable ? colors.textTertiary : colors.primary
+                                    color: !isCartControlAvailable ? colors.textTertiary : colors.primary
                                 }
                             ]}>
                                 {displayQuantity}
@@ -186,8 +200,33 @@ const createStyles = (colors) => StyleSheet.create({
         width: 112,
         height: 52,
     },
-    disabledControl: {
-        opacity: 0.6,
+    outOfStockBadge: {
+        width: 124,
+        height: 52,
+        paddingHorizontal: 10,
+        borderRadius: Border.br_3xs,
+        borderWidth: 1,
+        borderColor: colors.errorBorder,
+        backgroundColor: colors.errorSubtle,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    outOfStockDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: colors.error,
+        marginRight: 6,
+    },
+    outOfStockText: {
+        flexShrink: 1,
+        fontFamily: FontFamily.montserratSemiBold,
+        fontSize: FontSize.size_xs,
+        fontWeight: '600',
+        lineHeight: 15,
+        color: colors.error,
+        textAlign: 'left',
     },
     controlInner: {
         flexDirection: 'row',

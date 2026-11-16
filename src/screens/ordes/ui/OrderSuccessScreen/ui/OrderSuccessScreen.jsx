@@ -533,6 +533,28 @@ export const OrderSuccessScreen = ({ navigation, route }) => {
                     </View>
                 </Animated.View>
 
+                {isAwaitingConfirmation && (
+                    <Animated.View
+                        style={[
+                            styles.paymentWarningCard,
+                            {
+                                opacity: fadeAnim,
+                                transform: [{ translateY: slideAnim }],
+                            },
+                        ]}
+                    >
+                        <View style={styles.paymentWarningIcon}>
+                            <Icon name="report-problem" size={normalize(26)} color={isDark ? '#FDBA74' : '#B45309'} />
+                        </View>
+                        <View style={styles.paymentWarningTextWrap}>
+                            <Text style={styles.paymentWarningTitle}>Оплата только в приложении</Text>
+                            <Text style={styles.paymentWarningText}>
+                                Когда менеджер подтвердит сумму, оплатите заказ здесь. Если сотрудник пришлёт свои реквизиты или номер карты, не переводите деньги по ним.
+                            </Text>
+                        </View>
+                    </Animated.View>
+                )}
+
                 {/* Информационный блок */}
                 <Animated.View
                     style={[
@@ -844,8 +866,38 @@ const createStyles = (colors, isDark) => {
     infoText: {
         flex: 1,
         fontSize: normalize(14),
-        color: isDark ? ON_PRIMARY_COLOR : colors.textSecondary,
+        color: ON_PRIMARY_COLOR,
         lineHeight: normalize(20),
+        fontWeight: '500',
+    },
+    paymentWarningCard: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        backgroundColor: isDark ? '#3A2A12' : '#FFF7ED',
+        marginHorizontal: normalize(20),
+        marginTop: normalize(16),
+        padding: normalize(16),
+        borderRadius: normalize(16),
+        borderWidth: 1,
+        borderColor: isDark ? '#8A5A20' : '#FDBA74',
+    },
+    paymentWarningIcon: {
+        marginRight: normalize(12),
+        marginTop: normalize(2),
+    },
+    paymentWarningTextWrap: {
+        flex: 1,
+    },
+    paymentWarningTitle: {
+        fontSize: normalize(15),
+        fontWeight: '700',
+        color: isDark ? '#FDBA74' : '#9A3412',
+        marginBottom: normalize(4),
+    },
+    paymentWarningText: {
+        fontSize: normalize(14),
+        lineHeight: normalize(20),
+        color: isDark ? '#FED7AA' : '#7C2D12',
         fontWeight: '500',
     },
     // Кнопки действий

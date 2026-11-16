@@ -4,8 +4,6 @@ import {
     Text,
     StyleSheet,
     TextInput,
-    ActivityIndicator,
-    Alert
 } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { FontFamily } from '@app/styles/GlobalStyles';
@@ -13,33 +11,71 @@ import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import RatingStarSvg from '@shared/ui/Icon/SupplierScreenIcons/RatingStarSvg';
 import CustomButton from '@shared/ui/Button/CustomButton';
 
+export const APP_WISH_QUESTIONS = [
+    {
+        key: 'satisfiedWith',
+        label: 'Чем вы довольны?',
+        placeholder: 'Что в приложении вам нравится',
+    },
+    {
+        key: 'dissatisfiedWith',
+        label: 'Чем не довольны?',
+        placeholder: 'Что мешает или не устраивает',
+    },
+    {
+        key: 'suggestions',
+        label: 'Что бы вы посоветовали добавить?',
+        placeholder: 'Какие возможности стоит добавить',
+    },
+    {
+        key: 'functionalityToChange',
+        label: 'Какой функционал изменить?',
+        placeholder: 'Что стоит сделать иначе',
+    },
+];
+
+const EMPTY_ANSWERS = APP_WISH_QUESTIONS.reduce((acc, question) => {
+    acc[question.key] = '';
+    return acc;
+}, {});
+
+const RATING_HINTS = ['', 'Плохо', 'Так себе', 'Нормально', 'Хорошо', 'Отлично'];
+
 /**
- * Компонент формы отзыва о приложении
+ * Опрос «Ваши пожелания»: оценка работы приложения и четыре открытых вопроса.
  */
 export const AppFeedbackForm = ({
     initialRating = 0,
-    initialComment = '',
+    initialAnswers = EMPTY_ANSWERS,
     onSubmit,
     onCancel,
     submitting = false,
     onCommentFocus,
+    submitLabel = 'Отправить пожелания',
 }) => {
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
     const [rating, setRating] = useState(initialRating);
-    const [comment, setComment] = useState(initialComment);
+    const [answers, setAnswers] = useState({ ...EMPTY_ANSWERS, ...initialAnswers });
     const [errors, setErrors] = useState({});
 
     useEffect(() => {
         setRating(initialRating);
-        setComment(initialComment);
-    }, [initialRating, initialComment]);
+        setAnswers({ ...EMPTY_ANSWERS, ...initialAnswers });
+    }, [initialRating, initialAnswers]);
 
     const handleStarPress = (starValue) => {
         setRating(starValue);
         if (errors.rating) {
-            setErrors(prev => ({ ...prev, rating: null }));
+            setErrors((prev) => ({ ...prev, rating: null }));
+        }
+    };
+
+    const handleAnswerChange = (key, text) => {
+        setAnswers((prev) => ({ ...prev, [key]: text }));
+        if (errors[key]) {
+            setErrors((prev) => ({ ...prev, [key]: null }));
         }
     };
 
@@ -47,12 +83,15 @@ export const AppFeedbackForm = ({
         const newErrors = {};
 
         if (!rating || rating < 1 || rating > 5) {
-            newErrors.rating = 'Выберите рейтинг от 1 до 5 звезд';
+            newErrors.rating = 'Оцените, как работает приложение';
         }
 
-        if (comment && comment.length > 1000) {
-            newErrors.comment = 'Комментарий не должен превышать 1000 символов';
-        }
+        APP_WISH_QUESTIONS.forEach((question) => {
+            const value = answers[question.key] || '';
+            if (value.length > 1000) {
+                newErrors[question.key] = 'Не больше 1000 символов';
+            }
+        });
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -63,15 +102,19 @@ export const AppFeedbackForm = ({
             return;
         }
 
-        onSubmit({
-            rating,
-            comment: comment.trim() || null,
+        const payload = { rating };
+        APP_WISH_QUESTIONS.forEach((question) => {
+            const value = (answers[question.key] || '').trim();
+            payload[question.key] = value || null;
         });
+
+        onSubmit(payload);
     };
 
     return (
         <View style={styles.container}>
-            <Text style={styles.label}>Оцените приложение</Text>
+            <Text style={styles.label}>Как работает приложение?</Text>
+            <Text style={styles.hint}>Оцените, насколько удобно им пользоваться</Text>
             <View style={styles.starsContainer}>
                 {[1, 2, 3, 4, 5].map((star) => (
                     <RatingStarSvg
@@ -85,39 +128,45 @@ export const AppFeedbackForm = ({
                     />
                 ))}
             </View>
+            {rating > 0 && (
+                <Text style={styles.ratingCaption}>{RATING_HINTS[rating]}</Text>
+            )}
             {errors.rating && (
                 <Text style={styles.errorText}>{errors.rating}</Text>
             )}
 
-            <Text style={[styles.label, styles.commentLabel]}>
-                Комментарий (необязательно)
-            </Text>
-            <TextInput
-                style={[styles.commentInput, errors.comment && styles.commentInputError]}
-                value={comment}
-                onChangeText={(text) => {
-                    setComment(text);
-                    if (errors.comment) {
-                        setErrors(prev => ({ ...prev, comment: null }));
-                    }
-                }}
-                onFocus={onCommentFocus}
-                placeholder="Расскажите, что вам нравится или что можно улучшить..."
-                placeholderTextColor={colors.textTertiary}
-                keyboardAppearance={colors.keyboardAppearance}
-                multiline
-                numberOfLines={5}
-                maxLength={1000}
-                textAlignVertical="top"
-            />
-            {errors.comment && (
-                <Text style={styles.errorText}>{errors.comment}</Text>
-            )}
-            {comment.length > 0 && (
-                <Text style={styles.charCount}>
-                    {comment.length}/1000 символов
-                </Text>
-            )}
+            {APP_WISH_QUESTIONS.map((question) => {
+                const value = answers[question.key] || '';
+                return (
+                    <View key={question.key}>
+                        <Text style={[styles.label, styles.questionLabel]}>
+                            {question.label}
+                        </Text>
+                        <TextInput
+                            style={[
+                                styles.commentInput,
+                                errors[question.key] && styles.commentInputError,
+                            ]}
+                            value={value}
+                            onChangeText={(text) => handleAnswerChange(question.key, text)}
+                            onFocus={onCommentFocus}
+                            placeholder={question.placeholder}
+                            placeholderTextColor={colors.textTertiary}
+                            keyboardAppearance={colors.keyboardAppearance}
+                            multiline
+                            numberOfLines={4}
+                            maxLength={1000}
+                            textAlignVertical="top"
+                        />
+                        {errors[question.key] && (
+                            <Text style={styles.errorText}>{errors[question.key]}</Text>
+                        )}
+                        {value.length > 0 && (
+                            <Text style={styles.charCount}>{value.length}/1000</Text>
+                        )}
+                    </View>
+                );
+            })}
 
             <View style={styles.buttonsContainer}>
                 {onCancel && (
@@ -130,7 +179,7 @@ export const AppFeedbackForm = ({
                     />
                 )}
                 <CustomButton
-                    title={submitting ? "Отправка..." : "Отправить отзыв"}
+                    title={submitting ? 'Отправка...' : submitLabel}
                     onPress={handleSubmit}
                     outlined={false}
                     color={colors.primary}
@@ -145,16 +194,22 @@ export const AppFeedbackForm = ({
 
 const createStyles = (colors, isDark) => StyleSheet.create({
     container: {
-        padding: normalize(20),
+        padding: normalize(4),
     },
     label: {
         fontSize: normalizeFont(16),
         fontWeight: '600',
         color: colors.textPrimary,
         fontFamily: FontFamily.sFProText,
+        marginBottom: normalize(8),
+    },
+    hint: {
+        fontSize: normalizeFont(13),
+        color: colors.textSecondary,
+        fontFamily: FontFamily.sFProText,
         marginBottom: normalize(12),
     },
-    commentLabel: {
+    questionLabel: {
         marginTop: normalize(20),
     },
     starsContainer: {
@@ -164,18 +219,22 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         marginBottom: normalize(8),
         gap: normalize(8),
     },
+    ratingCaption: {
+        fontSize: normalizeFont(14),
+        color: colors.textSecondary,
+        fontFamily: FontFamily.sFProText,
+        textAlign: 'center',
+        marginBottom: normalize(4),
+    },
     commentInput: {
         borderWidth: 1,
-        // В тёмной теме фон родителя (formContainer) совпадает с inputBackground —
-        // чтобы поле не сливалось, используем основной фон темы (глубже на фон),
-        // а границу слегка подсвечиваем.
         borderColor: isDark ? colors.border : colors.inputBorder,
         borderRadius: normalize(12),
         padding: normalize(12),
         fontSize: normalizeFont(15),
         color: colors.textPrimary,
         fontFamily: FontFamily.sFProText,
-        minHeight: normalize(100),
+        minHeight: normalize(88),
         backgroundColor: isDark ? colors.background : colors.inputBackground,
         ...(isDark && {
             shadowColor: '#000',

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Modal,
     View,
@@ -6,9 +6,12 @@ import {
     TouchableOpacity,
     TextInput,
     ScrollView,
-    KeyboardAvoidingView,
-    Platform
+    Keyboard,
+    Platform,
+    Dimensions,
+    useWindowDimensions
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { useOrderDetailsStyles } from '@shared/ui/OrderDetailsStyles';
@@ -24,18 +27,60 @@ export const CancelOrderReasonModal = ({
     const { colors } = useTheme();
     const styles = useOrderDetailsStyles();
     const localStyles = useMemo(() => createLocalStyles(colors), [colors]);
+    const insets = useSafeAreaInsets();
+    const { height: windowHeight } = useWindowDimensions();
+    const scrollRef = useRef(null);
+    const inputFocusedRef = useRef(false);
     const [selectedId, setSelectedId] = useState(null);
     const [customText, setCustomText] = useState('');
+    const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+    const scrollToInput = useCallback(() => {
+        requestAnimationFrame(() => {
+            scrollRef.current?.scrollToEnd({ animated: true });
+        });
+    }, []);
 
     useEffect(() => {
         if (visible) {
             setSelectedId(null);
             setCustomText('');
+            return undefined;
         }
+        setKeyboardHeight(0);
+        return undefined;
     }, [visible]);
+
+    useEffect(() => {
+        const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+        const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+        const showSub = Keyboard.addListener(showEvent, (event) => {
+            setKeyboardHeight(measureKeyboardInset(event));
+        });
+        const hideSub = Keyboard.addListener(hideEvent, () => {
+            setKeyboardHeight(0);
+        });
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
+    }, []);
+
+    useEffect(() => {
+        if (keyboardHeight <= 0) return undefined;
+        const timer = setTimeout(scrollToInput, Platform.OS === 'ios' ? 50 : 120);
+        return () => clearTimeout(timer);
+    }, [keyboardHeight, scrollToInput]);
 
     const reason = buildCancelReasonText(selectedId, customText);
     const canSubmit = Boolean(reason) && !submitting;
+    const keyboardOpen = keyboardHeight > 0;
+    const sheetMaxHeight = keyboardOpen
+        ? Math.max(
+            240,
+            Dimensions.get('screen').height - keyboardHeight - Math.max(insets.top, 12) - 8
+        )
+        : windowHeight * 0.9;
 
     const handleConfirm = () => {
         if (!canSubmit) return;
@@ -50,11 +95,14 @@ export const CancelOrderReasonModal = ({
             statusBarTranslucent
             onRequestClose={submitting ? undefined : onClose}
         >
-            <KeyboardAvoidingView
-                style={styles.modalOverlay}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            <View
+                style={[
+                    styles.modalOverlay,
+                    keyboardOpen && localStyles.overlayWithKeyboard,
+                    keyboardOpen && { paddingBottom: keyboardHeight }
+                ]}
             >
-                <View style={[styles.modalContent, { maxHeight: '90%' }]}>
+                <View style={[styles.modalContent, localStyles.sheet, { maxHeight: sheetMaxHeight }]}>
                     <View style={styles.modalHeader}>
                         <Text style={styles.modalTitle}>Почему отменяете заказ?</Text>
                         <Text style={styles.modalSubtitle}>
@@ -63,10 +111,12 @@ export const CancelOrderReasonModal = ({
                     </View>
 
                     <ScrollView
-                        style={styles.modalBody}
+                        ref={scrollRef}
+                        style={[styles.modalBody, keyboardOpen && localStyles.bodyWithKeyboard]}
                         contentContainerStyle={styles.modalBodyContent}
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}
+                        nestedScrollEnabled
                     >
                         {CANCEL_ORDER_REASONS.map((item) => {
                             const selected = selectedId === item.id;
@@ -105,6 +155,16 @@ export const CancelOrderReasonModal = ({
                                 placeholderTextColor={colors.textTertiary}
                                 value={customText}
                                 onChangeText={setCustomText}
+                                onFocus={() => {
+                                    inputFocusedRef.current = true;
+                                    scrollToInput();
+                                }}
+                                onBlur={() => {
+                                    inputFocusedRef.current = false;
+                                }}
+                                onContentSizeChange={() => {
+                                    if (inputFocusedRef.current) scrollToInput();
+                                }}
                                 multiline
                                 numberOfLines={3}
                                 maxLength={500}
@@ -138,12 +198,35 @@ export const CancelOrderReasonModal = ({
                         </TouchableOpacity>
                     </View>
                 </View>
-            </KeyboardAvoidingView>
+            </View>
         </Modal>
     );
 };
 
+const measureKeyboardInset = (event) => {
+    const screenHeight = Dimensions.get('screen').height;
+    const screenY = event?.endCoordinates?.screenY;
+    const reportedHeight = event?.endCoordinates?.height ?? 0;
+    const screenOverlap = typeof screenY === 'number' ? screenHeight - screenY : 0;
+    if (screenOverlap > 0 && screenOverlap < screenHeight * 0.7) {
+        return screenOverlap;
+    }
+    return reportedHeight;
+};
+
 const createLocalStyles = (colors) => ({
+    overlayWithKeyboard: {
+        justifyContent: 'flex-end',
+        paddingTop: 12
+    },
+    sheet: {
+        flexShrink: 1,
+        width: '100%'
+    },
+    bodyWithKeyboard: {
+        flexGrow: 1,
+        flexShrink: 1
+    },
     option: {
         flexDirection: 'row',
         alignItems: 'center',

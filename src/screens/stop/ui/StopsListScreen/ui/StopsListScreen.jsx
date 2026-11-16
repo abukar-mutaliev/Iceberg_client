@@ -15,7 +15,9 @@ import {
 } from '@entities/stop';
 import { StopCard, isStopActive } from '@entities/driver/ui/StopCard';
 import { canEditStop } from '@entities/stop/lib/canEditStop';
+import { hasPublicVisibleTime } from '@entities/stop/lib/getNextDistrictStop';
 import { QuickEditStopTimeModal } from '@features/stop/quickEditStopTime';
+import { ApplyRoutePostModal } from '@features/stop/applyRoutePost';
 import { BackButton } from "@shared/ui/Button/BackButton";
 import { InteractiveMap } from "@shared/ui/InteractiveMapIngushetia";
 import { SearchIcon } from "@shared/ui/Icon/SearchIcon";
@@ -106,6 +108,7 @@ export const StopsListScreen = ({ navigation }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const [editingStop, setEditingStop] = useState(null);
+    const [routeModalVisible, setRouteModalVisible] = useState(false);
 
     const getErrorMessage = (errorValue) => {
         if (!errorValue) {
@@ -260,32 +263,7 @@ export const StopsListScreen = ({ navigation }) => {
     };
 
     const isPrivilegedUser = userRole === 'ADMIN' || userRole === 'EMPLOYEE' || userRole === 'DRIVER';
-
-    const hasPublicVisibleTime = (stop) => {
-        const now = new Date();
-        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-        const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-
-        if (stop.schedule?.daysOfWeek?.length) {
-            const days = stop.schedule.daysOfWeek
-                .map(day => Number(day))
-                .filter(day => Number.isInteger(day) && day >= 0 && day <= 6);
-            const start = parseStopDateTime(stop.startTime);
-            const isSkipToday = (stop.status || '').toUpperCase() === 'SKIPPED' ||
-                (stop.skipReason && start && start >= todayStart && start <= todayEnd);
-
-            return days.includes(now.getDay()) && !isSkipToday;
-        }
-
-        const start = parseStopDateTime(stop.startTime);
-        const end   = parseStopDateTime(stop.endTime);
-
-        if (start && end) return start <= todayEnd && end >= todayStart;
-        if (end) return end >= todayStart && end <= todayEnd;
-        if (start) return start >= todayStart && start <= todayEnd;
-
-        return false;
-    };
+    const canApplyRoute = userRole === 'ADMIN' || userRole === 'EMPLOYEE';
 
     const filteredStops = safeStops.filter(stop => {
         if (!isPrivilegedUser && !hasPublicVisibleTime(stop)) return false;
@@ -340,7 +318,7 @@ export const StopsListScreen = ({ navigation }) => {
         if (isPrivilegedUser) {
             return [];
         }
-        return safeStops.filter(hasPublicVisibleTime);
+        return safeStops.filter((stop) => hasPublicVisibleTime(stop));
     }, [safeStops, isPrivilegedUser]);
 
     const getEmptyStateContent = () => {
@@ -407,6 +385,10 @@ export const StopsListScreen = ({ navigation }) => {
     }, []);
 
     const handleStopTimeSaved = useCallback(() => {}, []);
+
+    const handleRouteApplied = useCallback(() => {
+        loadStops({ showRefreshing: true, forceRefresh: true });
+    }, [loadStops]);
 
     const loaderAccent = isDark ? colors.primary : Color.purpleSoft;
     const iconMuted = isDark ? colors.textSecondary : Color.gray;
@@ -487,6 +469,21 @@ export const StopsListScreen = ({ navigation }) => {
                         <InteractiveMap onDistrictSelect={handleDistrictSelect} />
                     </View>
                 </View>
+
+                {canApplyRoute && (
+                    <TouchableOpacity
+                        style={styles.routeButton}
+                        onPress={() => setRouteModalVisible(true)}
+                        activeOpacity={0.8}
+                    >
+                        <Ionicons
+                            name="chatbubble-ellipses-outline"
+                            size={18}
+                            color={isDark ? colors.primary : Color.blue3}
+                        />
+                        <Text style={styles.routeButtonText}>Маршрут из чата</Text>
+                    </TouchableOpacity>
+                )}
 
                 {!error && renderSearchBar()}
 
@@ -643,6 +640,11 @@ export const StopsListScreen = ({ navigation }) => {
                 onClose={handleCloseEditModal}
                 onSaved={handleStopTimeSaved}
             />
+            <ApplyRoutePostModal
+                visible={routeModalVisible}
+                onClose={() => setRouteModalVisible(false)}
+                onApplied={handleRouteApplied}
+            />
         </View>
     );
 };
@@ -718,6 +720,25 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         borderRadius: 16,
         overflow: 'hidden',
         backgroundColor: isDark ? colors.cardBackground : '#ffffff',
+    },
+    routeButton: {
+        marginHorizontal: 16,
+        marginTop: 12,
+        marginBottom: 2,
+        borderRadius: 12,
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        backgroundColor: isDark ? colors.surfaceElevated : '#eef2ff',
+    },
+    routeButtonText: {
+        fontFamily: FontFamily.sFProText,
+        fontSize: FontSize.size_sm,
+        fontWeight: '600',
+        color: isDark ? colors.primary : Color.blue3,
     },
     searchContainer: {
         paddingHorizontal: 16,

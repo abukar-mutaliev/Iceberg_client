@@ -241,7 +241,22 @@ export const stopApi = {
             console.error(`Error in getStopProducts(${stopId}) API call:`, error);
             throw error;
         }
-    }
+    },
+
+    previewRoutePost: async (text) => {
+        const payload = text ? { text } : {};
+        const response = await createProtectedRequest('post', '/api/stops/route-post/preview', payload);
+        return response;
+    },
+
+    applyRoutePost: async ({ text, assignments, hideOmitted }) => {
+        const response = await createProtectedRequest('post', '/api/stops/route-post/apply', {
+            text,
+            assignments,
+            hideOmitted,
+        });
+        return response;
+    },
 };
 
 // Вспомогательная функция для обработки координат из разных форматов

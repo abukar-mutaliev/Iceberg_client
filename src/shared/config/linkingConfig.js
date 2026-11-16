@@ -108,6 +108,7 @@ export const linkingConfig = {
                             ChangePassword: 'profile/password',
                             Settings: 'profile/settings',
                             HelpCenter: 'profile/help',
+                            AppWishes: 'profile/wishes',
                             AboutApp: 'profile/about',
                             ProductList: 'profile/products',
                             SupplierScreen: 'profile/supplier',

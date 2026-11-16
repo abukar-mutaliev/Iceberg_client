@@ -5,11 +5,6 @@ import {
     setCategoryProductsResult,
     setCategoryProductsError,
 } from '@entities/category/model/slice';
-import {
-    logCategoryProducts,
-    summarizeProducts,
-    summarizePagination,
-} from '@entities/category/lib/categoryProductsDebug';
 
 const PRODUCTS_PAGE_SIZE = 20;
 
@@ -81,16 +76,9 @@ const parseProductsResponse = (response, page, limit, normalizedCategoryId, cate
 
     if (response.data?.products) {
         let products = response.data.products || [];
-        let usedFallback = false;
 
         if (page === 1 && products.length === 0) {
             products = pickFallbackProducts();
-            usedFallback = products.length > 0;
-            logCategoryProducts('loader.fallbackCatalog', {
-                normalizedCategoryId,
-                categoryName,
-                fallback: summarizeProducts(products),
-            });
         }
 
         const pagination = buildPagination(
@@ -100,7 +88,7 @@ const parseProductsResponse = (response, page, limit, normalizedCategoryId, cate
             products.length
         );
 
-        return { products, pagination, usedFallback };
+        return { products, pagination };
     }
 
     if (Array.isArray(response.data)) {
@@ -114,7 +102,6 @@ const parseProductsResponse = (response, page, limit, normalizedCategoryId, cate
                 totalItems: products.length,
                 hasMore: inferredHasMore,
             },
-            usedFallback: false,
         };
     }
 
@@ -129,7 +116,6 @@ export const loadCategoryProducts = ({
 } = {}) => async (dispatch, getState) => {
     const normalizedCategoryId = normalizeCategoryId(categoryId);
     if (!normalizedCategoryId) {
-        logCategoryProducts('loader.skip.invalidId', { categoryId, categoryName, page });
         return;
     }
 
@@ -143,17 +129,9 @@ export const loadCategoryProducts = ({
     dispatch(setCategoryProductsLoading({ categoryId: normalizedCategoryId, page }));
 
     try {
-        logCategoryProducts('loader.start', {
-            normalizedCategoryId,
-            categoryName,
-            page,
-            limit,
-        });
-
         const response = await categoryApi.getProductsByCategory(normalizedCategoryId, { page, limit });
 
         if (token.aborted) {
-            logCategoryProducts('loader.aborted', { normalizedCategoryId, page });
             return;
         }
 
@@ -167,10 +145,6 @@ export const loadCategoryProducts = ({
         );
 
         if (!parsed) {
-            logCategoryProducts('loader.invalidResponse', {
-                normalizedCategoryId,
-                responseStatus: response?.status,
-            });
             dispatch(setCategoryProductsError({
                 categoryId: normalizedCategoryId,
                 page,
@@ -178,15 +152,6 @@ export const loadCategoryProducts = ({
             }));
             return;
         }
-
-        logCategoryProducts('loader.success', {
-            normalizedCategoryId,
-            categoryName,
-            page,
-            products: summarizeProducts(parsed.products),
-            pagination: summarizePagination(parsed.pagination),
-            usedFallback: parsed.usedFallback,
-        });
 
         dispatch(setCategoryProductsResult({
             categoryId: normalizedCategoryId,
@@ -198,11 +163,6 @@ export const loadCategoryProducts = ({
         if (token.aborted) {
             return;
         }
-        logCategoryProducts('loader.error', {
-            normalizedCategoryId,
-            page,
-            message: error?.message || String(error),
-        });
         dispatch(setCategoryProductsError({
             categoryId: normalizedCategoryId,
             page,

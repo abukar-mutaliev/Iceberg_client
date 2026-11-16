@@ -12,14 +12,14 @@ import { useCartProduct, useCart, useCartAvailability } from '@entities/cart';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { useToast } from '@shared/ui/Toast';
 import { PlusIcon } from '@shared/ui/Icon/PlusIcon';
-import { CartIcon } from '@shared/ui/Icon/CartIcon';
+import { CartIcon } from '@shared/ui/Cart/ui/CartIcon/CartIcon';
 import {
     Color,
     Border,
     FontFamily,
     FontSize
 } from '@app/styles/GlobalStyles';
-import {CartIconWhite} from "@shared/ui/Cart/ui/CartIcon/CartIcon";
+import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 
 const AddButtonComponent = ({
                                 product,
@@ -30,6 +30,7 @@ const AddButtonComponent = ({
                                 size = 'default'
                             }) => {
     const dispatch = useDispatch();
+    const { colors, isDark } = useTheme();
     const { isCartAvailable } = useCartAvailability();
     const { currentUser } = useAuth();
     const { showError, showWarning } = useToast();
@@ -90,14 +91,21 @@ const AddButtonComponent = ({
     const containerSize = size === 'small' ? 45 : size === 'large' ? 65 : 57;
     const iconSize = size === 'small' ? 18 : size === 'large' ? 26 : 22;
 
-    const backgroundColor = isWhite ? Color.colorLightMode : Color.purpleSoft;
-    const iconColor = isWhite ? Color.purpleSoft : Color.colorLightMode;
-    const disabledColor = Color.colorSilver_100;
-    const successColor = '#4CAF50';
+    // В тёмной теме кнопка берёт акцент карточки главного экрана.
+    // Белый квадрат со светлой темы там не используется.
+    const filled = isDark || !isWhite;
+    const backgroundColor = filled
+        ? (isDark ? colors.primary : Color.purpleSoft)
+        : Color.colorLightMode;
+    const iconColor = filled
+        ? (isDark ? colors.textInverse : Color.colorLightMode)
+        : Color.purpleSoft;
+    const successColor = isDark ? colors.success : '#4CAF50';
+    const onSuccessIconColor = isDark ? colors.textInverse : Color.colorLightMode;
 
     // Определяем текущие цвета на основе состояния загрузки
     const currentBackgroundColor = isLoading ? successColor : backgroundColor;
-    const currentIconColor = isLoading ? Color.colorLightMode : iconColor;
+    const currentIconColor = isLoading ? onSuccessIconColor : iconColor;
 
     const handlePress = useCallback(async () => {
         // Проверяем доступность корзины перед любыми действиями
@@ -203,22 +211,30 @@ const AddButtonComponent = ({
     }
 
     if (!isAvailable) {
+        const label = isOutOfStock ? 'Нет в наличии' : 'Недоступен';
+
         return (
-            <View style={[
-                styles.container,
-                { width: containerSize, height: containerSize },
-                style
-            ]}>
+            <View
+                style={[styles.unavailableWrap, style]}
+                accessibilityRole="text"
+                accessibilityLabel={label}
+            >
                 <View style={[
-                    styles.background,
-                    { backgroundColor: disabledColor }
-                ]} />
-                <View style={styles.buttonContent}>
-                    <Text style={[
-                        styles.disabledText,
-                        { fontSize: size === 'small' ? 8 : 10 }
-                    ]}>
-                        {isOutOfStock ? 'Нет' : 'Недоступен'}
+                    styles.unavailableBadge,
+                    {
+                        backgroundColor: colors.errorSubtle,
+                        borderColor: colors.errorBorder,
+                    }
+                ]}>
+                    <View style={[styles.unavailableDot, { backgroundColor: colors.error }]} />
+                    <Text
+                        style={[
+                            styles.unavailableLabel,
+                            { color: colors.error, fontSize: size === 'small' ? 10 : 11 }
+                        ]}
+                        numberOfLines={2}
+                    >
+                        {label}
                     </Text>
                 </View>
             </View>
@@ -239,7 +255,7 @@ const AddButtonComponent = ({
                 <View style={[
                     styles.background,
                     {
-                        backgroundColor: '#4CAF50',
+                        backgroundColor: successColor,
                     }
                 ]} />
                 <Pressable
@@ -251,16 +267,19 @@ const AddButtonComponent = ({
                         <Animated.View style={{ transform: [{ scale: iconScaleAnim }] }}>
                             <ActivityIndicator
                                 size="small"
-                                color={Color.colorLightMode}
+                                color={onSuccessIconColor}
                             />
                         </Animated.View>
                     ) : (
                         <Animated.View style={[{ transform: [{ scale: iconScaleAnim }] }, styles.cartButtonContent]}>
-                            <CartIconWhite size={24} />
+                            <CartIcon size={24} color={onSuccessIconColor} />
 
                             {quantity > 0 && (
-                                <View style={styles.quantityBadge}>
-                                    <Text style={styles.quantityBadgeText}>
+                                <View style={[
+                                    styles.quantityBadge,
+                                    { backgroundColor: isDark ? colors.cardBackground : Color.colorLightMode }
+                                ]}>
+                                    <Text style={[styles.quantityBadgeText, { color: successColor }]}>
                                         {quantity}
                                     </Text>
                                 </View>
@@ -296,7 +315,7 @@ const AddButtonComponent = ({
             >
                 <Animated.View style={{ transform: [{ scale: iconScaleAnim }] }}>
                     {isLoading ? (
-                        <CartIconWhite size={iconSize} />
+                        <CartIcon size={iconSize} color={currentIconColor} />
                     ) : (
                         <PlusIcon size={iconSize} color={currentIconColor} />
                     )}
@@ -342,12 +361,32 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         zIndex: 1,
     },
-    disabledText: {
+    unavailableWrap: {
+        alignSelf: 'flex-end',
+    },
+    unavailableBadge: {
+        maxWidth: 124,
+        minHeight: 36,
+        paddingHorizontal: 8,
+        paddingVertical: 6,
+        borderRadius: Border.br_3xs,
+        borderWidth: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    unavailableDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        marginRight: 6,
+    },
+    unavailableLabel: {
+        flexShrink: 1,
         fontFamily: FontFamily.sFProText,
         fontWeight: '600',
-        color: Color.textSecondary,
-        textAlign: 'center',
-        lineHeight: 12,
+        textAlign: 'left',
+        lineHeight: 13,
     },
     cartButtonContent: {
         alignItems: 'center',

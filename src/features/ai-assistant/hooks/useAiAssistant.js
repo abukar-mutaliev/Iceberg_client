@@ -71,6 +71,18 @@ const mapResponseProductMessage = (msg, role = 'assistant') => {
     };
 };
 
+const mapResponseOrderMessage = (msg, role = 'assistant') => {
+    if (!msg) return null;
+    const order = parseProductContent(msg.content) || (msg.orderId ? { orderId: msg.orderId } : null);
+    if (!order) return null;
+    return {
+        id: String(msg.id),
+        role,
+        type: 'order',
+        order,
+    };
+};
+
 const buildInitialMessages = (roomId) => {
     const cached = getCachedAssistantMessages(roomId);
     if (cached?.length) return cached;
@@ -155,7 +167,32 @@ export const useAiAssistant = (roomId = null) => {
                 const sorted = [...raw].sort(
                     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
                 );
-                setMessages(sorted.map((msg) => mapServerMessage(msg, currentUserId)));
+                const mapped = sorted.map((msg) => mapServerMessage(msg, currentUserId));
+                const assistantIds = mapped
+                    .filter((msg) => msg.role === 'assistant' && !msg.type && Number(msg.id) > 0)
+                    .map((msg) => Number(msg.id));
+                let feedbackById = {};
+                if (assistantIds.length > 0) {
+                    try {
+                        const feedbackResponse = await ChatApi.getAssistantFeedback(assistantIds);
+                        const feedbacks = feedbackResponse?.data?.data?.feedbacks
+                            || feedbackResponse?.data?.feedbacks
+                            || [];
+                        feedbackById = Object.fromEntries(
+                            feedbacks
+                                .filter((row) => row?.messageId != null)
+                                .map((row) => [String(row.messageId), row.userFeedback || 0])
+                        );
+                    } catch (feedbackError) {
+                        console.error('Ошибка загрузки оценок ИИ-помощника:', feedbackError);
+                    }
+                }
+                if (cancelled) return;
+                setMessages(mapped.map((msg) => (
+                    feedbackById[msg.id] != null
+                        ? { ...msg, userFeedback: feedbackById[msg.id] }
+                        : msg
+                )));
             } catch (error) {
                 console.error('Ошибка загрузки истории ИИ-помощника:', error);
                 fetchedRoomIdsRef.current.delete(cacheKey);
@@ -242,8 +279,10 @@ export const useAiAssistant = (roomId = null) => {
 
             const serverProductId = data?.productMessage?.id;
             const botProductMessage = mapResponseProductMessage(data?.botProductMessage);
+            const botOrderMessage = mapResponseOrderMessage(data?.botOrderMessage);
             const relatedProductId = data?.relatedProductId || null;
-            const suppressProductLink = Boolean(botProductMessage || data?.productMessage);
+            const relatedOrderId = data?.relatedOrderId || null;
+            const suppressProductLink = Boolean(botProductMessage || data?.productMessage || relatedOrderId);
             setMessages((prev) => {
                 const updated = prev.map((m) => {
                     if (m.id === placeholderId) {
@@ -251,7 +290,9 @@ export const useAiAssistant = (roomId = null) => {
                             id: data?.botMessage?.id || placeholderId,
                             role: 'assistant',
                             content: answer,
+                            userFeedback: 0,
                             relatedProductId: suppressProductLink ? null : relatedProductId,
+                            relatedOrderId,
                         };
                     }
                     if (m.id === productMsgId && serverProductId) {
@@ -260,7 +301,8 @@ export const useAiAssistant = (roomId = null) => {
                     return m;
                 });
 
-                return botProductMessage ? [...updated, botProductMessage] : updated;
+                const extras = [botOrderMessage, botProductMessage].filter(Boolean);
+                return extras.length ? [...updated, ...extras] : updated;
             });
 
             if (newRoomId && currentUserId) {
@@ -286,6 +328,30 @@ export const useAiAssistant = (roomId = null) => {
         }
     }, [sending, setMessages, currentUserId, dispatch]);
 
+    const rateAnswer = useCallback(async (messageId, feedback) => {
+        const numericId = Number(messageId);
+        if (!Number.isInteger(numericId) || numericId <= 0) return;
+        if (![-1, 0, 1].includes(feedback)) return;
+
+        let previous = 0;
+        setMessages((prev) => {
+            const current = prev.find((msg) => String(msg.id) === String(messageId));
+            previous = current?.userFeedback || 0;
+            return prev.map((msg) => (
+                String(msg.id) === String(messageId) ? { ...msg, userFeedback: feedback } : msg
+            ));
+        });
+
+        try {
+            await ChatApi.rateAssistant(numericId, feedback);
+        } catch (error) {
+            console.error('Ошибка оценки ответа ИИ-помощника:', error);
+            setMessages((prev) => prev.map((msg) => (
+                String(msg.id) === String(messageId) ? { ...msg, userFeedback: previous } : msg
+            )));
+        }
+    }, [setMessages]);
+
     return {
         messages,
         sending,
@@ -293,6 +359,7 @@ export const useAiAssistant = (roomId = null) => {
         escalationSuggested,
         developerContactSuggested,
         sendQuestion,
+        rateAnswer,
         roomId: resolvedRoomId,
         title: ASSISTANT_CHAT_TITLE,
     };

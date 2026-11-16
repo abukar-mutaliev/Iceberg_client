@@ -7,6 +7,7 @@ import { orderStateHelpers } from '@entities/order/lib/orderStateHelpers';
 import { CONSTANTS, isOrderStatusMatchingRole, canEmployeeTakeOrderByRole } from '@entities/order';
 import { useStaffOrdersScreen } from '../hooks/useStaffOrdersScreen';
 import { StatusUpdateModal } from '../ui/StatusUpdateModal';
+import { ConfirmPriceModal } from '../ui/ConfirmPriceModal';
 import { OrdersHeader } from '../ui/OrdersHeader';
 import { OrdersSkeleton } from '../ui/OrdersSkeleton';
 import { WaitingStockOrderCard } from '../../WaitingStockOrderCard';
@@ -242,6 +243,11 @@ const StaffOrdersScreenContent = () => {
     handleToggleMain,
     handleWeightFlowTab,
     handleCloseStatusModal,
+    handleClosePriceModal,
+    handlePriceConfirmed,
+    priceModalVisible,
+    priceOrder,
+    priceOrderLoading,
     handleStatusSelect,
     handleStatusCommentChange,
     filteredOrders,
@@ -440,6 +446,14 @@ const StaffOrdersScreenContent = () => {
             <ActivityIndicator size="small" color={colors.primary} style={styles.footerLoader} />
           ) : null
         }
+      />
+
+      <ConfirmPriceModal
+        visible={priceModalVisible}
+        order={priceOrder}
+        loading={priceOrderLoading}
+        onClose={handleClosePriceModal}
+        onConfirmed={handlePriceConfirmed}
       />
 
       <StatusUpdateModal

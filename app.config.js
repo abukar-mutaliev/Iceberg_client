@@ -6,7 +6,7 @@ export default {
     expo: {
         name: IS_DEV ? 'Iceberg (Dev)' : 'Iceberg',
         slug: 'iceberg',
-        version: '1.4.5',
+        version: '2.0.0',
         scheme: 'iceberg',
         icon: './assets/notification-icon.png',
         userInterfaceStyle: 'automatic',
@@ -106,8 +106,8 @@ export default {
         android: {
             googleServicesFile: './google-services.json',
             package: 'com.abuingush.iceberg',
-            versionCode: 57,
-            versionName: '1.5.7',
+            versionCode: 60,
+            versionName: '2.0.0',
             icon: './assets/icon.png',
             userInterfaceStyle: 'automatic',
             adaptiveIcon: {
@@ -171,7 +171,7 @@ export default {
             deploymentTarget: '15.1',
             icon: './assets/icon.png',
             bundleIdentifier: 'com.abuingush.iceberg',
-            buildNumber: '6',
+            buildNumber: '7',
             userInterfaceStyle: 'automatic',
             config: {
                 googleMapsApiKey: 'AIzaSyDev-AMb24bvlQn3a-b4DGsItiYB6su6_E',

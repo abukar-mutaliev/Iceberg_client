@@ -89,7 +89,7 @@ export const AssistantChatScreen = () => {
     const { hideTabBar, showTabBar } = useTabBar();
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
-    const { messages, sending, loadingHistory, escalationSuggested, developerContactSuggested, sendQuestion } = useAiAssistant(roomId);
+    const { messages, sending, loadingHistory, escalationSuggested, developerContactSuggested, sendQuestion, rateAnswer } = useAiAssistant(roomId);
     const { handleGoBack } = useAssistantChatNavigation(
         fromScreen,
         attachedProduct,
@@ -198,6 +198,15 @@ export const AssistantChatScreen = () => {
             const status = order.statusLabel || null;
             return (
                 <View style={[styles.bubbleRow, isUser ? styles.rowUser : styles.rowBot]}>
+                    {!isUser ? (
+                        <TouchableOpacity
+                            style={styles.messageAvatar}
+                            onPress={handleOpenProfile}
+                            activeOpacity={0.7}
+                        >
+                            <AssistantAvatar size="small" />
+                        </TouchableOpacity>
+                    ) : null}
                     <View style={[styles.bubbleWrapper, isUser && styles.bubbleWrapperUser]}>
                         <TouchableOpacity
                             style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleBot, styles.productBubble]}
@@ -279,7 +288,18 @@ export const AssistantChatScreen = () => {
                         ) : (
                             <Text style={styles.bubbleText}>{item.content}</Text>
                         )}
-                        {!isUser && item.relatedProductId ? (
+                        {!isUser && item.relatedOrderId ? (
+                            <TouchableOpacity
+                                style={styles.openProductButton}
+                                onPress={() => handleOpenOrder(item.relatedOrderId)}
+                                activeOpacity={0.8}
+                            >
+                                <Icon name="receipt-long" size={16} color={colors.primary} />
+                                <Text style={styles.openProductButtonText}>Открыть заказ</Text>
+                                <Icon name="chevron-right" size={18} color={colors.primary} />
+                            </TouchableOpacity>
+                        ) : null}
+                        {!isUser && !item.relatedOrderId && item.relatedProductId ? (
                             <TouchableOpacity
                                 style={styles.openProductButton}
                                 onPress={() => handleOpenProduct(item.relatedProductId)}
@@ -289,6 +309,34 @@ export const AssistantChatScreen = () => {
                                 <Text style={styles.openProductButtonText}>Открыть товар</Text>
                                 <Icon name="chevron-right" size={18} color={colors.primary} />
                             </TouchableOpacity>
+                        ) : null}
+                        {!isUser && !item.pending && !item.error && Number(item.id) > 0 ? (
+                            <View style={styles.feedbackRow}>
+                                <TouchableOpacity
+                                    style={styles.feedbackButton}
+                                    onPress={() => rateAnswer(item.id, item.userFeedback === 1 ? 0 : 1)}
+                                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                    accessibilityLabel="Полезный ответ"
+                                >
+                                    <Icon
+                                        name="thumb-up"
+                                        size={18}
+                                        color={item.userFeedback === 1 ? '#2E9E4F' : colors.textTertiary}
+                                    />
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={styles.feedbackButton}
+                                    onPress={() => rateAnswer(item.id, item.userFeedback === -1 ? 0 : -1)}
+                                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                    accessibilityLabel="Бесполезный ответ"
+                                >
+                                    <Icon
+                                        name="thumb-down"
+                                        size={18}
+                                        color={item.userFeedback === -1 ? '#E53935' : colors.textTertiary}
+                                    />
+                                </TouchableOpacity>
+                            </View>
                         ) : null}
                         {isUser ? (
                             <View style={styles.ownTailContainer}>
@@ -303,7 +351,7 @@ export const AssistantChatScreen = () => {
                 </View>
             </View>
         );
-    }, [styles, colors.primary, colors.textTertiary, handleOpenProfile, handleOpenProduct, handleOpenOrder]);
+    }, [styles, colors.primary, colors.textTertiary, handleOpenProfile, handleOpenProduct, handleOpenOrder, rateAnswer]);
 
     return (
         <SafeAreaView style={styles.container} edges={['left', 'right']}>
@@ -474,6 +522,19 @@ const createStyles = (colors, isDark) => StyleSheet.create({
 
     bubbleWrapper: { maxWidth: '85%', alignItems: 'flex-start' },
     bubbleWrapperUser: { alignItems: 'flex-end' },
+
+    feedbackRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginTop: 6,
+    },
+    feedbackButton: {
+        width: 28,
+        height: 28,
+        marginRight: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
 
     bubble: {
         paddingHorizontal: 9,

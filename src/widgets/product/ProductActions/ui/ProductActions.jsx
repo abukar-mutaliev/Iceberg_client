@@ -161,6 +161,8 @@ const useProductForEdit = (product) => {
             description: product.description || '',
             images: product.images || [],
             supplierId: productSupplierId,
+            isActive: product.isActive !== false,
+            status: product.status || null,
         };
     }, [product]);
 };

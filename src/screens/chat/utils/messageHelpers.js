@@ -2,6 +2,8 @@
  * Утилиты для работы с сообщениями
  */
 
+import { isAppSurveyMessage, APP_SURVEY_PREVIEW } from '@entities/chat/lib/appSurveyMessage';
+
 const parseJsonContent = (raw) => {
   if (!raw || typeof raw !== 'string') return null;
   const trimmed = raw.trim();
@@ -113,6 +115,11 @@ export const getChatListMessagePreview = (message) => {
     return preview;
   }
 
+  if (isAppSurveyMessage(message)) {
+    preview.messageContent = APP_SURVEY_PREVIEW;
+    return preview;
+  }
+
   if (message.content && String(message.content).trim()) {
     preview.messageContent = String(message.content).trim();
   }
@@ -125,8 +132,8 @@ export const getChatListMessagePreview = (message) => {
  */
 export const formatMessageForCopy = (message) => {
   switch (message.type) {
-    case 'TEXT': 
-      return message.content || '';
+    case 'TEXT':
+      return isAppSurveyMessage(message) ? APP_SURVEY_PREVIEW : (message.content || '');
     case 'IMAGE': 
       return message.content || message.text || message.caption || 
              message.attachments?.find(a => a.caption)?.caption || '[Изображение]';

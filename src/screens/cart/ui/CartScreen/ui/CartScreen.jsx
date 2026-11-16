@@ -47,6 +47,7 @@ import {
     clearCartCache,
 } from "@entities/cart";
 import { fetchPendingPaymentCount } from '@entities/order';
+import { isWeightBasedProduct } from '@shared/lib/isWeightBasedProduct';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -373,7 +374,8 @@ export const CartScreen = ({ navigation }) => {
                 totalAmount: 0,
                 totalPrice: 0,
                 finalPrice: 0,
-                totalSavings: 0
+                totalSavings: 0,
+                hasWeightBasedItems: false
             };
         }
 
@@ -383,6 +385,7 @@ export const CartScreen = ({ navigation }) => {
         let totalItems = 0;
         let totalPrice = 0;
         let totalSavings = 0;
+        let hasWeightBasedItems = false;
 
         selectedCartItems.forEach(item => {
             const quantity = item.quantity || 1; // количество коробок
@@ -406,6 +409,9 @@ export const CartScreen = ({ navigation }) => {
             totalItems += quantity * itemsPerBox;
             totalPrice += finalBoxPrice * quantity;
             totalSavings += itemSavings;
+            if (isWeightBasedProduct(product)) {
+                hasWeightBasedItems = true;
+            }
         });
 
         return {
@@ -414,7 +420,8 @@ export const CartScreen = ({ navigation }) => {
             totalAmount: totalPrice,
             totalPrice,
             finalPrice: totalPrice,
-            totalSavings
+            totalSavings,
+            hasWeightBasedItems
         };
     }, [items, selectedItems, clientType]);
 

@@ -4,6 +4,8 @@ import {View, Text, TouchableOpacity, StyleSheet, Image} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { getImageUrl } from '@shared/api/api';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { getAssistantSenderName } from '@features/ai-assistant';
+import { isAppSurveyMessage, APP_SURVEY_PREVIEW } from '@entities/chat/lib/appSurveyMessage';
 
 /**
  * Компонент для отображения превью сообщения, на которое отвечаем
@@ -39,6 +41,8 @@ export const ReplyPreview = ({
 
   const getNameFromUser = (user) => {
     if (!user) return null;
+    const assistantName = getAssistantSenderName(user);
+    if (assistantName) return assistantName;
     const name = user.client?.name ||
                  user.admin?.name ||
                  user.employee?.name ||
@@ -122,7 +126,7 @@ export const ReplyPreview = ({
 
     switch (replyTo.type) {
       case 'TEXT':
-        return replyTo.content || '';
+        return isAppSurveyMessage(replyTo) ? APP_SURVEY_PREVIEW : (replyTo.content || '');
       case 'IMAGE':
         return '📷 Изображение';
       case 'VOICE':

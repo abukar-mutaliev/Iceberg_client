@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Switch, Platform } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { Color, FontFamily } from '@app/styles/GlobalStyles';
 
@@ -66,6 +66,9 @@ export const AdminProductEditForm = ({
 
     // Определяем источник данных о продукте
     const sourceProduct = product || displayProduct;
+    const canChangeStorefrontVisibility = Boolean(user?.admin?.isSuperAdmin || user?.isSuperAdmin)
+        && sourceProduct?.moderationStatus === 'APPROVED'
+        && sourceProduct?.status !== 'ARCHIVED';
 
     // Используем formData напрямую без локального состояния для лучшей производительности
     const currentFormData = formData || {};
@@ -142,6 +145,7 @@ export const AdminProductEditForm = ({
                 images: imagesList,
                 supplierId: supplierId,
                 sku: sourceProduct.sku || '',
+                isActive: sourceProduct.isActive !== false,
                 warehouseStocks: [] // Будем загружать асинхронно
             };
 
@@ -447,6 +451,36 @@ export const AdminProductEditForm = ({
                 />
             </FormSection>
 
+            {canChangeStorefrontVisibility && (
+                <FormSection title="Витрина">
+                    <View style={styles.visibilityRow}>
+                        <View style={styles.visibilityText}>
+                            <Text style={styles.visibilityTitle}>Показывать на витрине</Text>
+                            <Text style={styles.visibilityHint}>
+                                {currentFormData.isActive === false
+                                    ? 'Товар скрыт от покупателей и остаётся в управлении.'
+                                    : 'Выключите, чтобы снять товар с витрины.'}
+                            </Text>
+                        </View>
+                        <Switch
+                            value={currentFormData.isActive !== false}
+                            onValueChange={(value) => onFieldChange('isActive', value)}
+                            disabled={isLoading}
+                            trackColor={{
+                                false: isDark ? colors.surfaceElevated : '#767577',
+                                true: colors.primary
+                            }}
+                            thumbColor={
+                                Platform.OS === 'android'
+                                    ? (currentFormData.isActive !== false ? '#FFFFFF' : (isDark ? colors.textSecondary : '#f4f3f4'))
+                                    : undefined
+                            }
+                            ios_backgroundColor={isDark ? colors.surfaceElevated : '#3e3e3e'}
+                        />
+                    </View>
+                </FormSection>
+            )}
+
             {/* Кнопка сохранения */}
             <TouchableOpacity
                 style={[styles.submitButton, isLoading && styles.disabledButton]}
@@ -526,6 +560,27 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         color: '#FFFFFF',
         fontSize: normalizeFont(16),
         fontWeight: '500',
+        fontFamily: FontFamily.sFProText,
+    },
+    visibilityRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: normalize(12),
+    },
+    visibilityText: {
+        flex: 1,
+    },
+    visibilityTitle: {
+        fontSize: normalizeFont(15),
+        fontWeight: '700',
+        color: colors.textPrimary,
+        fontFamily: FontFamily.sFProDisplay,
+        marginBottom: normalize(4),
+    },
+    visibilityHint: {
+        fontSize: normalizeFont(12),
+        lineHeight: normalize(16),
+        color: colors.textSecondary,
         fontFamily: FontFamily.sFProText,
     },
     totalQuantityContainer: {

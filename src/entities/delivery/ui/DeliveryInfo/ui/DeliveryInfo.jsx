@@ -87,15 +87,13 @@ export const DeliveryInfo = ({
                 <View style={styles.headerTextContainer}>
                     <Text style={styles.headerTitle}>Стоимость доставки</Text>
                     <Text style={styles.headerSubtitle}>
-                        Доставка по всем районам — единая цена
+                        Доставка по всем районам — по тарифам курьерской службы
                     </Text>
                 </View>
             </View>
 
             <View style={styles.priceContainer}>
-                <Text style={styles.price}>
-                    {`${Number(deliveryCost || 0).toFixed(0)} ₽`}
-                </Text>
+               
             </View>
         </View>
     );

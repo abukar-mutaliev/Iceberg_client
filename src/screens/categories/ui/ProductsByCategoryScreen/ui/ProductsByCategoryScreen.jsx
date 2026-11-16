@@ -25,11 +25,6 @@ import { AndroidShadow } from '@shared/ui/Shadow';
 import { ScrollableBackgroundGradient } from "@shared/ui/BackgroundGradient";
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
-import {
-    logCategoryProducts,
-    summarizeProducts,
-    summarizeReduxProductsByCategory,
-} from '@entities/category/lib/categoryProductsDebug';
 
 import {
     loadCategoryProducts,
@@ -477,53 +472,6 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
     const hasMoreProducts = useSelector((state) => selectProductsByCategoryHasMore(state, categoryId));
     const currentPage = useSelector((state) => selectProductsByCategoryCurrentPage(state, categoryId));
     const error = useSelector((state) => selectProductsByCategoryError(state, categoryId));
-    const categoryStateSnapshot = useSelector((state) => state.category);
-
-    useEffect(() => {
-        logCategoryProducts('ProductsByCategoryScreen.mount', {
-            routeParams: route.params,
-            rawCategoryId,
-            normalizedCategoryId: categoryId,
-            categoryName,
-        });
-    }, []);
-
-    useEffect(() => {
-        const hasProducts = Array.isArray(products) && products.length > 0;
-        const contentBranch = (isLoading && !refreshing && !hasProducts)
-            ? 'loading'
-            : hasProducts
-                ? 'list'
-                : (error && !refreshing)
-                    ? 'error'
-                    : (!refreshing && !isLoading)
-                        ? 'empty'
-                        : 'refreshing-placeholder';
-
-        logCategoryProducts('ProductsByCategoryScreen.state', {
-            normalizedCategoryId: categoryId,
-            categoryName,
-            contentBranch,
-            selectorProducts: summarizeProducts(products),
-            isLoading,
-            isLoadingMore,
-            hasMoreProducts,
-            currentPage,
-            error,
-            redux: summarizeReduxProductsByCategory(categoryStateSnapshot),
-        });
-    }, [
-        categoryId,
-        categoryName,
-        products,
-        isLoading,
-        isLoadingMore,
-        hasMoreProducts,
-        currentPage,
-        error,
-        refreshing,
-        categoryStateSnapshot,
-    ]);
 
     const getRootNavigation = useCallback(() => {
         let current = navigation;
@@ -568,20 +516,8 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
 
     const requestCategoryProducts = useCallback((options = {}) => {
         if (!categoryId || !dispatch) {
-            logCategoryProducts('ProductsByCategoryScreen.load.skip', {
-                categoryId,
-                hasDispatch: !!dispatch,
-                options,
-            });
             return null;
         }
-
-        logCategoryProducts('ProductsByCategoryScreen.load.dispatch', {
-            categoryId,
-            categoryName,
-            page: options.page ?? 1,
-            limit: PRODUCTS_PER_PAGE,
-        });
 
         return dispatch(loadCategoryProducts({
             categoryId,
@@ -595,11 +531,6 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
         if (!categoryId || !dispatch) {
             return;
         }
-
-        logCategoryProducts('ProductsByCategoryScreen.effect.load', {
-            categoryId,
-            categoryName,
-        });
 
         dispatch(loadCategoryProducts({
             categoryId,
@@ -635,22 +566,8 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
             return;
         }
         if (!hasMoreProducts || isLoading || isLoadingMore) {
-            logCategoryProducts('ProductsByCategoryScreen.loadMore.skip', {
-                categoryId,
-                hasMoreProducts,
-                isLoading,
-                isLoadingMore,
-                currentPage,
-            });
             return;
         }
-
-        logCategoryProducts('ProductsByCategoryScreen.loadMore.dispatch', {
-            categoryId,
-            categoryName,
-            nextPage: currentPage + 1,
-            currentProductsCount: products?.length ?? 0,
-        });
 
         dispatch(loadCategoryProducts({
             categoryId,
@@ -658,7 +575,7 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
             page: currentPage + 1,
             limit: PRODUCTS_PER_PAGE,
         }));
-    }, [dispatch, categoryId, categoryName, hasMoreProducts, isLoading, isLoadingMore, currentPage, products?.length]);
+    }, [dispatch, categoryId, categoryName, hasMoreProducts, isLoading, isLoadingMore, currentPage]);
 
     const onRefresh = useCallback(async () => {
         if (!categoryId) {

@@ -29,7 +29,7 @@ import { MainScreen } from "@screens/main/ui/MainScreen";
 import { ProfileScreen } from "@/screens/profile";
 import { ProfileEdit } from "@features/profile/ui/ProfileEdit";
 import { ChangePasswordScreen, SettingsScreen, NotificationSettings, AboutAppScreen } from "@features/profile";
-import { HelpCenterScreen, SupportAvatar, isOfficialSupportRoom } from "@features/help";
+import { HelpCenterScreen, AppWishesScreen, SupportAvatar, isOfficialSupportRoom } from "@features/help";
 import { AssistantChatScreen, AssistantProfileScreen } from "@features/ai-assistant";
 import { ProductListScreen } from "@screens/product/ProductListScreen/ProductListScreen";
 import { ProductDetailScreen } from "@screens/product/ProductDetailScreen";
@@ -388,6 +388,11 @@ const ProfileStackScreen = () => {
             name="HelpCenter"
             component={HelpCenterScreen}
             options={createScreenOptions({ title: 'Центр помощи' })}
+        />
+        <ProfileStack.Screen
+            name="AppWishes"
+            component={AppWishesScreen}
+            options={createScreenOptions({ title: 'Ваши пожелания' })}
         />
         <ProfileStack.Screen
             name="AboutApp"

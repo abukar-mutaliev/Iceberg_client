@@ -22,6 +22,9 @@ export const OrderHeader = ({ order }) => {
 
     if (!order) return null;
 
+    const progress = getOrderProgress(order.status);
+    const showProgress = progress > 0;
+
     return (
         <View style={styles.headerContainer}>
             <View style={styles.headerGradient}>
@@ -55,23 +58,22 @@ export const OrderHeader = ({ order }) => {
                    
                     </View>
 
-                    {/* Прогресс-бар */}
-                    {['PENDING', 'CONFIRMED', 'WAITING_STOCK', 'IN_DELIVERY', 'DELIVERED'].includes(order.status) && (
+                    {showProgress && (
                         <View style={styles.progressContainer}>
                             <View style={styles.progressBar}>
                                 <View
                                     style={[
                                         styles.progressFill,
                                         {
-                                            width: `${getOrderProgress(order.status)}%`,
+                                            width: `${progress}%`,
                                             backgroundColor: ORDER_STATUS_COLORS[order.status],
-                                            borderRadius: getOrderProgress(order.status) === 100 ? 0 : 3
+                                            borderRadius: progress === 100 ? 0 : 3
                                         }
                                     ]}
                                 />
                             </View>
                             <Text style={styles.progressText}>
-                                {getOrderProgress(order.status)}% выполнено
+                                {progress}% выполнено
                             </Text>
                         </View>
                     )}

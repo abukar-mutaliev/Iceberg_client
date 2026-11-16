@@ -81,10 +81,11 @@ export const AdminWarehouseInfo = ({
     productId,
     productBasePrice,
     canManagePrices,
-    onPriceUpdated
+    onPriceUpdated,
+    compact = false,
 }) => {
     const { colors, isDark } = useTheme();
-    const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
+    const styles = useMemo(() => createStyles(colors, isDark, compact), [colors, isDark, compact]);
     // Обогащаем данные складов информацией о ценах для редактирования
     const enrichedWarehouses = warehousesWithStock?.map(warehouse => {
         const normalized = normalizeWarehouse(warehouse);
@@ -153,14 +154,14 @@ export const AdminWarehouseInfo = ({
     );
 };
 
-const createStyles = (colors, isDark) => StyleSheet.create({
+const createStyles = (colors, isDark, compact = false) => StyleSheet.create({
     container: {
-        marginVertical: normalize(16),
+        marginVertical: compact ? normalize(8) : normalize(16),
     },
     priceEditorsContainer: {
         marginTop: normalize(16),
-        paddingHorizontal: normalize(16),
-        paddingBottom: 90
+        paddingHorizontal: compact ? 0 : normalize(16),
+        paddingBottom: compact ? normalize(8) : 90
     },
     priceEditorsTitle: {
         fontSize: FontSize.size_lg,

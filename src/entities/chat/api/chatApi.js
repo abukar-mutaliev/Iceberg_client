@@ -46,6 +46,18 @@ const ChatApi = {
       { headers: { 'Content-Type': 'application/json' } }
     ),
 
+  getAssistantFeedback: (messageIds) =>
+    chatApiModule.get('/ai/feedback', {
+      messageIds: (Array.isArray(messageIds) ? messageIds : []).join(','),
+    }),
+
+  rateAssistant: (messageId, feedback) =>
+    chatApiModule.post(
+      '/ai/feedback',
+      { messageId, feedback },
+      { headers: { 'Content-Type': 'application/json' } }
+    ),
+
   deleteMessage: (messageId, payload = {}) => chatApiModule.delete(`/messages/${messageId}`, payload),
 
   hideMessage: (messageId) => chatApiModule.post(`/messages/${messageId}/hide`),

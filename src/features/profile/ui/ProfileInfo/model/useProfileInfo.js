@@ -88,6 +88,12 @@ export const useProfileInfo = (isAuthenticated, tokens, currentUser, navigation)
             onPress: () => navigation.navigate('HelpCenter'),
         },
         {
+            id: 'wishes',
+            title: 'Ваши пожелания',
+            icon: <Icon name="lightbulb-outline" size={24} color="#666666" />,
+            onPress: () => navigation.navigate('AppWishes'),
+        },
+        {
             id: 'about',
             title: 'О приложении',
             icon: <IconInfo />,

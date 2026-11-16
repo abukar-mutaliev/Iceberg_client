@@ -3388,14 +3388,17 @@ const chatSlice = createSlice({
               const recentlyMarkedRead = lastMarkedReadAt && (Date.now() - lastMarkedReadAt) < 120000;
 
               if (page === 1) {
-                const roomType = String(
-                  room.type || state.rooms.byId[roomId]?.type || ''
-                ).toUpperCase();
-                const keepLocalZero = localUnread === 0 && serverUnread > 0 && !forceRefresh && (
-                  recentlyMarkedRead || roomType === 'GROUP' || roomType === 'BROADCAST'
-                );
-                if (keepLocalZero) {
+                // Ноль после markAsRead не отдаём обратно: ответ списка мог уйти
+                // раньше, чем сервер обнулил unreadCount.
+                // Для каналов и групп серверный unreadCount — источник бейджа.
+                // Игнорировать его нельзя: превью нового поста обновляется, а
+                // бейдж остаётся пустым, как будто сообщение уже прочитано.
+                // Локальный счётчик выше серверного — сокет успел прибавить
+                // сообщение, пока шёл этот запрос.
+                if (recentlyMarkedRead && localUnread === 0 && !forceRefresh) {
                   state.unreadByRoomId[roomId] = 0;
+                } else if (!forceRefresh && localUnread > serverUnread) {
+                  state.unreadByRoomId[roomId] = localUnread;
                 } else {
                   state.unreadByRoomId[roomId] = serverUnread;
                 }

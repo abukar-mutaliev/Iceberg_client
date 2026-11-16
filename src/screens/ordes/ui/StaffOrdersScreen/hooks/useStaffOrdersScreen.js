@@ -18,7 +18,8 @@ import {
     updateOrderInList, 
     selectWaitingStockCountCombined, 
     fetchStaffOrders, 
-    clearStaffOrdersData 
+    clearStaffOrdersData,
+    OrderApi,
 } from '@entities/order';
 import { getAvailableStatuses, getNextStatusAfterComplete } from '@entities/order';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
@@ -47,11 +48,16 @@ export const useStaffOrdersScreen = () => {
     const [selectedStatus, setSelectedStatus] = useState('');
     const [statusComment, setStatusComment] = useState('');
     const [updatingStatus, setUpdatingStatus] = useState(false);
+    const [priceModalVisible, setPriceModalVisible] = useState(false);
+    const [priceOrder, setPriceOrder] = useState(null);
+    const [priceOrderLoading, setPriceOrderLoading] = useState(false);
 
     // Refs
     const isMountedRef = useRef(true);
     const loadMoreTimeoutRef = useRef(null);
     const lastLoadMoreTimeRef = useRef(0);
+    const loadMoreInFlightRef = useRef(false);
+    const statusScanPagesRef = useRef(0);
     
     // Cleanup при размонтировании
     useEffect(() => {
@@ -179,41 +185,67 @@ export const useStaffOrdersScreen = () => {
     }, [filteredOrders?.length, staffOrdersSource?.length]);
     
     
-    // Обертка для loadMore с учетом текущего режима просмотра
+    const clearStatusFilter = useCallback(() => {
+        setFilters((prev) => {
+            if (!prev?.status) return prev;
+            const next = { ...prev };
+            delete next.status;
+            return next;
+        });
+    }, []);
+
+    const handleFiltersChange = useCallback((nextFilters) => {
+        setFilters(nextFilters || {});
+        if (nextFilters?.status) {
+            setWeightFlowTab(null);
+        }
+    }, []);
+
+    // Обертка для loadMore с учетом текущего режима просмотра.
+    // page/hasMore лежат во вложенных списках, не в корне staffOrders.
     const loadMoreWithMode = useCallback(async () => {
-        const state = dispatch((_, getState) => getState());
-        const orderState = state.order?.staffOrders;
-        
-        if (!orderState || loadingMore || isLoading) {
+        if (loadMoreInFlightRef.current || loadingMore || isLoading) {
             return;
         }
-        
-        const currentPage = orderState.page || 1;
-        const totalPages = orderState.pages || 1;
-        const hasMore = orderState.hasMore !== false && currentPage < totalPages;
-        
+
+        const state = dispatch((_, getState) => getState());
+        const orderState = state.order?.staffOrders;
+        const storage = showHistory
+            ? orderState?.historyOrders
+            : (showWaitingStock ? orderState?.waitingStockOrders : orderState?.activeOrders);
+
+        if (!storage) {
+            return;
+        }
+
+        const currentPage = storage.page || 1;
+        const totalPages = storage.pages || 1;
+        const hasMore = storage.hasMore !== false && currentPage < totalPages;
+
         if (!hasMore) {
             return;
         }
-        
+
+        loadMoreInFlightRef.current = true;
         try {
-            const nextPage = currentPage + 1;
-            const params = { 
-                page: nextPage,
-                forceRefresh: false 
+            const params = {
+                page: currentPage + 1,
+                forceRefresh: false
             };
-            
+
             if (showHistory) {
                 params.history = true;
+            } else if (showWaitingStock) {
+                params.status = 'WAITING_STOCK';
             }
-            // Не передаем status - WAITING_STOCK фильтруется на клиенте
-            
+
             await dispatch(fetchStaffOrders(params)).unwrap();
-            
         } catch (error) {
             console.error('❌ Ошибка при загрузке следующей страницы:', error);
+        } finally {
+            loadMoreInFlightRef.current = false;
         }
-    }, [dispatch, loadingMore, isLoading, showHistory]);
+    }, [dispatch, loadingMore, isLoading, showHistory, showWaitingStock]);
     
     // Условный loadMore
     const conditionalLoadMore = useCallback(() => {
@@ -222,7 +254,7 @@ export const useStaffOrdersScreen = () => {
             return;
         }
         
-        if (emptyPagesCountRef.current >= 3 && (filteredOrders?.length || 0) === 0) {
+        if (!filters?.status && emptyPagesCountRef.current >= 3 && (filteredOrders?.length || 0) === 0) {
             if (emptyPagesCountRef.current === 3) {
                 console.log('🛑 Прекращаем загрузку: 3+ пустых страниц подряд');
             }
@@ -241,7 +273,41 @@ export const useStaffOrdersScreen = () => {
             lastLoadMoreTimeRef.current = Date.now();
             loadMoreWithMode();
         }, 300);
-    }, [loadMoreWithMode, filteredOrders?.length, isLoading, loadingMore, isRefreshing]);
+    }, [loadMoreWithMode, filteredOrders?.length, filters?.status, isLoading, loadingMore, isRefreshing]);
+
+    useEffect(() => {
+        statusScanPagesRef.current = 0;
+    }, [filters.status, showHistory, showWaitingStock]);
+
+    // Если выбранного статуса нет на уже загруженной странице, дочитываем следующие.
+    // Пустой список не вызывает onEndReached, поэтому пагинация сама не продолжится.
+    useEffect(() => {
+        if (!filters?.status || showWaitingStock) return;
+        if ((filteredOrders?.length || 0) > 0) return;
+        if (isLoading || loadingMore || loadMoreInFlightRef.current) return;
+        if (statusScanPagesRef.current >= 15) return;
+
+        const state = dispatch((_, getState) => getState());
+        const root = state.order?.staffOrders;
+        const storage = showHistory ? root?.historyOrders : root?.activeOrders;
+        const currentPage = storage?.page || 1;
+        const totalPages = storage?.pages || 1;
+        const hasMore = storage?.hasMore !== false && currentPage < totalPages;
+        if (!hasMore) return;
+
+        statusScanPagesRef.current += 1;
+        loadMoreWithMode();
+    }, [
+        filters?.status,
+        filteredOrders?.length,
+        staffOrdersSource?.length,
+        isLoading,
+        loadingMore,
+        showHistory,
+        showWaitingStock,
+        dispatch,
+        loadMoreWithMode
+    ]);
     
     // Мемоизированные значения
     const stableLocalOrderActions = useMemo(() => localOrderActions || {}, [localOrderActions]);
@@ -400,11 +466,33 @@ export const useStaffOrdersScreen = () => {
     }, [downloadInvoice, showSuccess, showError]);
 
     // Обработчики модального окна статуса
-    const handleStatusUpdate = useCallback((orderId) => {
+    const handleStatusUpdate = useCallback(async (orderId) => {
         const order = stableFilteredOrders?.find(o => o.id === orderId) || stableStaffOrders?.find(o => o.id === orderId);
 
         if (!order) {
             showError('Ошибка', 'Заказ не найден. Попробуйте обновить экран.');
+            return;
+        }
+
+        // Весовой заказ: цену указывает менеджер после взвешивания, как на экране заказа.
+        if (canConfirmOrderPrice && order.status === 'AWAITING_CONFIRMATION') {
+            setPriceModalVisible(true);
+            setPriceOrder(null);
+            setPriceOrderLoading(true);
+            try {
+                const response = await OrderApi.getOrderById(order.id);
+                const fullOrder = response?.data?.order || response?.data || response?.order || null;
+                if (!fullOrder) {
+                    throw new Error('Не удалось загрузить состав заказа');
+                }
+                setPriceOrder(fullOrder);
+            } catch (error) {
+                setPriceModalVisible(false);
+                setPriceOrder(null);
+                showError('Ошибка', error.message || 'Не удалось загрузить заказ');
+            } finally {
+                setPriceOrderLoading(false);
+            }
             return;
         }
 
@@ -425,7 +513,7 @@ export const useStaffOrdersScreen = () => {
         setSelectedStatus('');
         setStatusComment('');
         setStatusModalVisible(true);
-    }, [stableFilteredOrders, stableStaffOrders, canViewAllOrders, actualProcessingRole, showError, showInfo]);
+    }, [stableFilteredOrders, stableStaffOrders, canViewAllOrders, canConfirmOrderPrice, actualProcessingRole, showError, showInfo]);
 
     const handleConfirmStatusChange = useCallback(async () => {
         if (!selectedOrder) {
@@ -527,6 +615,7 @@ export const useStaffOrdersScreen = () => {
             to: newShowHistory 
         });
         
+        clearStatusFilter();
         setShowHistory(newShowHistory);
         
         if (newShowHistory) {
@@ -545,7 +634,7 @@ export const useStaffOrdersScreen = () => {
             }
         }
         // Если переключаемся С истории на активные - ничего не делаем, данные уже есть
-    }, [showHistory, historyDataLoaded, dispatch]);
+    }, [showHistory, historyDataLoaded, dispatch, clearStatusFilter]);
 
     const handleToggleWaitingStock = useCallback(async () => {
         emptyPagesCountRef.current = 0;
@@ -560,6 +649,7 @@ export const useStaffOrdersScreen = () => {
             alreadyLoaded: waitingStockDataLoaded
         });
         
+        clearStatusFilter();
         setShowWaitingStock(newShowWaitingStock);
         setShowHistory(false);
         setWeightFlowTab(null);
@@ -576,7 +666,7 @@ export const useStaffOrdersScreen = () => {
         } else if (newShowWaitingStock) {
             console.log('✅ WAITING_STOCK уже загружены, используем кэш');
         }
-    }, [showWaitingStock, waitingStockDataLoaded, dispatch, activeOrders?.length]);
+    }, [showWaitingStock, waitingStockDataLoaded, dispatch, activeOrders?.length, clearStatusFilter]);
 
     const handleToggleMain = useCallback(() => {
         console.log('🔍 handleToggleMain: переключаем на активные');
@@ -584,18 +674,45 @@ export const useStaffOrdersScreen = () => {
         emptyPagesCountRef.current = 0;
         prevFilteredCountRef.current = 0;
         
+        clearStatusFilter();
         setShowHistory(false);
         setShowWaitingStock(false);
         setWeightFlowTab(null);
-    }, []);
+    }, [clearStatusFilter]);
 
     const handleWeightFlowTab = useCallback((tab) => {
         emptyPagesCountRef.current = 0;
         prevFilteredCountRef.current = 0;
+        clearStatusFilter();
         setShowHistory(false);
         setShowWaitingStock(false);
         setWeightFlowTab((current) => (current === tab ? null : tab));
-    }, []);
+    }, [clearStatusFilter]);
+
+    const handleClosePriceModal = useCallback(() => {
+        if (priceOrderLoading) return;
+        setPriceModalVisible(false);
+        setPriceOrder(null);
+    }, [priceOrderLoading]);
+
+    const handlePriceConfirmed = useCallback((updatedOrder) => {
+        if (updatedOrder?.id) {
+            dispatch(updateOrderInList({
+                orderId: updatedOrder.id,
+                updates: {
+                    status: updatedOrder.status || 'PENDING_PAYMENT',
+                    totalAmount: updatedOrder.totalAmount,
+                    deliveryFee: updatedOrder.deliveryFee,
+                    priceConfirmedAt: updatedOrder.priceConfirmedAt || new Date().toISOString(),
+                    isEstimatedPrice: false,
+                    awaitingPriceConfirmation: false,
+                }
+            }));
+        }
+        setPriceModalVisible(false);
+        setPriceOrder(null);
+        handleRefreshData();
+    }, [dispatch, handleRefreshData]);
 
     const handleCloseStatusModal = useCallback(() => {
         setStatusModalVisible(false);
@@ -632,7 +749,7 @@ export const useStaffOrdersScreen = () => {
     return {
         // Состояние
         filters,
-        setFilters,
+        setFilters: handleFiltersChange,
         showHistory,
         showWaitingStock,
         downloadingInvoices: stableDownloadingInvoices,
@@ -641,6 +758,9 @@ export const useStaffOrdersScreen = () => {
 
         // Модальное окно статуса
         statusModalVisible,
+        priceModalVisible,
+        priceOrder,
+        priceOrderLoading,
         selectedOrder,
         availableStatuses,
         selectedStatus,
@@ -680,6 +800,8 @@ export const useStaffOrdersScreen = () => {
         handleToggleMain,
         handleWeightFlowTab,
         handleCloseStatusModal,
+        handleClosePriceModal,
+        handlePriceConfirmed,
         handleStatusSelect,
         handleStatusCommentChange,
     };

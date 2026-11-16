@@ -26,16 +26,42 @@ import {
     selectAllAppFeedbacks,
     selectAllAppFeedbacksLoading
 } from '@entities/appFeedback';
-import { AppFeedbackForm } from '@entities/appFeedback/ui/AppFeedbackForm';
+import { AppFeedbackForm, APP_WISH_QUESTIONS } from '@entities/appFeedback/ui/AppFeedbackForm';
 import CustomButton from '@shared/ui/Button/CustomButton';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import RatingStarSvg from '@shared/ui/Icon/SupplierScreenIcons/RatingStarSvg';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 
+const WishAnswers = ({ item, styles }) => (
+    <View>
+        {item.comment ? (
+            <View style={styles.answerBlock}>
+                <Text style={styles.answerLabel}>Комментарий</Text>
+                <Text style={styles.commentText}>{item.comment}</Text>
+            </View>
+        ) : null}
+        {APP_WISH_QUESTIONS.map((question) => {
+            const value = item[question.key];
+            if (!value) return null;
+            return (
+                <View key={question.key} style={styles.answerBlock}>
+                    <Text style={styles.answerLabel}>{question.label}</Text>
+                    <Text style={styles.commentText}>{value}</Text>
+                </View>
+            );
+        })}
+    </View>
+);
+
 /**
- * Компонент секции отзывов о приложении
+ * Опрос «Ваши пожелания к приложению».
  */
-export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
+export const AppFeedbackSection = ({
+    onFeedbackFieldFocus,
+    showTitle = true,
+    showOthers = true,
+    onSubmitted,
+}) => {
     const dispatch = useDispatch();
     const { currentUser } = useAuth();
     const { showSuccess, showError, showConfirm } = useCustomAlert();
@@ -50,6 +76,19 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
 
     const [isEditing, setIsEditing] = useState(false);
     const [showForm, setShowForm] = useState(false);
+    const [thanksVisible, setThanksVisible] = useState(false);
+
+    const initialAnswers = useMemo(() => ({
+        satisfiedWith: feedback?.satisfiedWith || '',
+        dissatisfiedWith: feedback?.dissatisfiedWith || '',
+        suggestions: feedback?.suggestions || '',
+        functionalityToChange: feedback?.functionalityToChange || '',
+    }), [
+        feedback?.satisfiedWith,
+        feedback?.dissatisfiedWith,
+        feedback?.suggestions,
+        feedback?.functionalityToChange,
+    ]);
 
     const isSuperAdmin =
         currentUser?.role === 'ADMIN' &&
@@ -62,8 +101,10 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
     // Загрузка отзыва при монтировании
     useEffect(() => {
         dispatch(fetchMyAppFeedback());
-        dispatch(fetchAllAppFeedbacks());
-    }, [dispatch]);
+        if (showOthers) {
+            dispatch(fetchAllAppFeedbacks());
+        }
+    }, [dispatch, showOthers]);
 
     // Управление отображением формы и отзыва
     useEffect(() => {
@@ -90,25 +131,27 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
                 })).unwrap();
 
                 if (result) {
-                    showSuccess('Успешно', 'Отзыв обновлен');
                     setIsEditing(false);
                     setShowForm(false);
+                    setThanksVisible(true);
+                    onSubmitted?.();
                 }
             } else {
-                // Создаем новый отзыв
                 const result = await dispatch(createAppFeedback(feedbackData)).unwrap();
 
                 if (result) {
-                    showSuccess('Успешно', 'Спасибо за ваш отзыв!');
                     setShowForm(false);
+                    setThanksVisible(true);
+                    onSubmitted?.();
                 }
             }
         } catch (err) {
-            showError('Ошибка', err || 'Не удалось сохранить отзыв');
+            showError('Ошибка', err || 'Не удалось сохранить пожелания');
         }
     };
 
     const handleEdit = () => {
+        setThanksVisible(false);
         setIsEditing(true);
         setShowForm(true);
     };
@@ -122,12 +165,13 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
 
     const handleDelete = () => {
         showConfirm(
-            'Удалить отзыв?',
-            'Вы уверены, что хотите удалить свой отзыв?',
+            'Удалить пожелания?',
+            'Вы уверены, что хотите удалить свои ответы?',
             async () => {
                 try {
                     await dispatch(deleteAppFeedback(feedback.id)).unwrap();
-                    showSuccess('Успешно', 'Отзыв удален');
+                    showSuccess('Успешно', 'Пожелания удалены');
+                    setThanksVisible(false);
                     setShowForm(true);
                 } catch (err) {
                     showError('Ошибка', err || 'Не удалось удалить отзыв');
@@ -156,7 +200,9 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
     if (loading) {
         return (
             <View style={styles.container}>
-                <Text style={styles.sectionTitle}>Отзыв о приложении</Text>
+                {showTitle && (
+                    <Text style={styles.sectionTitle}>Ваши пожелания</Text>
+                )}
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="small" color={colors.primary} />
                     <Text style={styles.loadingText}>Загрузка...</Text>
@@ -167,7 +213,22 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
 
     return (
         <View style={styles.container}>
-            <Text style={styles.sectionTitle}>Отзыв о приложении</Text>
+            {showTitle && (
+                <Text style={styles.sectionTitle}>Ваши пожелания</Text>
+            )}
+            {thanksVisible && !showForm ? (
+                <View style={styles.thanksCard}>
+                    <Icon name="favorite" size={28} color={colors.primary} />
+                    <Text style={styles.thanksTitle}>Спасибо за ваши пожелания</Text>
+                    <Text style={styles.thanksText}>
+                        Мы их прочитаем и учтём, когда будем улучшать приложение.
+                    </Text>
+                </View>
+            ) : (
+                <Text style={styles.intro}>
+                    Расскажите, как вам приложение: чем довольны, чего не хватает и что стоит изменить.
+                </Text>
+            )}
             
             {error && !loading && (
                 <View style={styles.errorContainer}>
@@ -187,11 +248,12 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
                 <View style={styles.formContainer}>
                     <AppFeedbackForm
                         initialRating={feedback?.rating || 0}
-                        initialComment={feedback?.comment || ''}
+                        initialAnswers={initialAnswers}
                         onSubmit={handleSubmit}
-                        onCancel={feedback && !isEditing ? handleCancel : undefined}
+                        onCancel={isEditing ? handleCancel : undefined}
                         submitting={submitting}
                         onCommentFocus={onFeedbackFieldFocus}
+                        submitLabel={feedback ? 'Сохранить' : 'Отправить пожелания'}
                     />
                 </View>
             )}
@@ -200,18 +262,21 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
                 <View style={styles.feedbackContainer}>
                     <View style={styles.feedbackHeader}>
                         <View style={styles.ratingDisplay}>
-                            <View style={styles.starsContainer}>
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                    <RatingStarSvg
-                                        key={star}
-                                        filled={star <= feedback.rating}
-                                        width={20}
-                                        height={20}
-                                        color={colors.primary}
-                                    />
-                                ))}
+                            <Text style={styles.answerLabel}>Как работает приложение?</Text>
+                            <View style={styles.starsRow}>
+                                <View style={styles.starsContainer}>
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                        <RatingStarSvg
+                                            key={star}
+                                            filled={star <= feedback.rating}
+                                            width={20}
+                                            height={20}
+                                            color={colors.primary}
+                                        />
+                                    ))}
+                                </View>
+                                <Text style={styles.ratingText}>{feedback.rating}/5</Text>
                             </View>
-                            <Text style={styles.ratingText}>{feedback.rating}/5</Text>
                         </View>
                         <View style={styles.actionsContainer}>
                             <TouchableOpacity
@@ -232,11 +297,7 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
                             </TouchableOpacity>
                         </View>
                     </View>
-                    {feedback.comment && (
-                        <View style={styles.commentContainer}>
-                            <Text style={styles.commentText}>{feedback.comment}</Text>
-                        </View>
-                    )}
+                    <WishAnswers item={feedback} styles={styles} />
                     <Text style={styles.dateText}>
                         {new Date(feedback.createdAt).toLocaleDateString('ru-RU', {
                             year: 'numeric',
@@ -248,7 +309,7 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
             )}
 
             {/* Список отзывов других пользователей */}
-            {allFeedbacks && allFeedbacks.length > 0 && (
+            {showOthers && allFeedbacks && allFeedbacks.length > 0 && (
                 <View style={styles.allFeedbacksContainer}>
                     <Text style={styles.allFeedbacksTitle}>Отзывы других пользователей</Text>
                     {loadingAll ? (
@@ -303,11 +364,7 @@ export const AppFeedbackSection = ({ onFeedbackFieldFocus }) => {
                                             )}
                                         </View>
                                     </View>
-                                    {item.comment && (
-                                        <Text style={styles.otherFeedbackComment}>
-                                            {item.comment}
-                                        </Text>
-                                    )}
+                                    <WishAnswers item={item} styles={styles} />
                                     {item.user && (
                                         <Text style={styles.otherFeedbackUser}>
                                             {item.user.client?.name || 
@@ -345,7 +402,48 @@ const createStyles = (colors) => StyleSheet.create({
         fontWeight: '600',
         color: colors.textPrimary,
         fontFamily: FontFamily.sFProText,
-        marginBottom: normalize(20),
+        marginBottom: normalize(8),
+    },
+    intro: {
+        fontSize: normalizeFont(15),
+        color: colors.textSecondary,
+        fontFamily: FontFamily.sFProText,
+        lineHeight: normalizeFont(22),
+        marginBottom: normalize(16),
+    },
+    thanksCard: {
+        alignItems: 'center',
+        backgroundColor: colors.surfaceElevated,
+        borderRadius: normalize(12),
+        paddingHorizontal: normalize(20),
+        paddingVertical: normalize(24),
+        marginBottom: normalize(16),
+    },
+    thanksTitle: {
+        marginTop: normalize(12),
+        fontSize: normalizeFont(18),
+        fontWeight: '600',
+        color: colors.textPrimary,
+        fontFamily: FontFamily.sFProText,
+        textAlign: 'center',
+    },
+    thanksText: {
+        marginTop: normalize(8),
+        fontSize: normalizeFont(15),
+        color: colors.textSecondary,
+        fontFamily: FontFamily.sFProText,
+        lineHeight: normalizeFont(22),
+        textAlign: 'center',
+    },
+    answerBlock: {
+        marginTop: normalize(12),
+    },
+    answerLabel: {
+        fontSize: normalizeFont(13),
+        fontWeight: '600',
+        color: colors.textSecondary,
+        fontFamily: FontFamily.sFProText,
+        marginBottom: normalize(4),
     },
     loadingContainer: {
         flexDirection: 'row',
@@ -399,9 +497,11 @@ const createStyles = (colors) => StyleSheet.create({
         marginBottom: normalize(12),
     },
     ratingDisplay: {
+        marginBottom: normalize(12),
+    },
+    starsRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: normalize(12),
     },
     starsContainer: {
         flexDirection: 'row',

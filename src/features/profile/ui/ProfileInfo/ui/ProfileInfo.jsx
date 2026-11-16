@@ -304,7 +304,6 @@ export const ProfileInfo = ({ onProductPress }) => {
 
 const createStyles = (colors) => StyleSheet.create({
     container: {
-        flex: 1,
         backgroundColor: colors.background,
     },
     centered: {

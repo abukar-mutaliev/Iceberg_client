@@ -280,6 +280,9 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
     );
     const isClientProfile = user?.role === 'CLIENT';
     const canViewClientContact = !isClientProfile || isSuperAdmin || currentUser?.id === user?.id;
+    const clientCannotMessageStaff = currentUser?.role === 'CLIENT'
+        && (user?.role === 'EMPLOYEE' || user?.role === 'DRIVER');
+    const canStartDirectChat = !clientCannotMessageStaff;
     const displayName = useMemo(() => getDisplayName(user), [user, isSuperAdmin, currentUser?.id]);
 
     const handleGoBack = () => {
@@ -616,7 +619,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
                 </View>
 
                 {/* Phone Section - показываем только если есть права доступа */}
-                {getPhoneNumber(user) && canViewSensitiveInfo && canViewClientContact && (
+                {getPhoneNumber(user) && canViewSensitiveInfo && canViewClientContact && canStartDirectChat && (
                     <View style={styles.infoSection}>
                         <View style={styles.infoRow}>
                             <Text style={styles.sectionLabel}>Телефон</Text>
@@ -631,13 +634,15 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
                                 >
                                     <CallIcon width={22} height={22} color="#FFFFFF" />
                                 </TouchableOpacity>
-                                <TouchableOpacity 
-                                    style={styles.phoneAction} 
-                                    activeOpacity={0.7}
-                                    onPress={handleStartChat}
-                                >
-                                    <ChatIcon width={24} height={24} color="#FFFFFF" />
-                                </TouchableOpacity>
+                                {canStartDirectChat && (
+                                    <TouchableOpacity 
+                                        style={styles.phoneAction} 
+                                        activeOpacity={0.7}
+                                        onPress={handleStartChat}
+                                    >
+                                        <ChatIcon width={24} height={24} color="#FFFFFF" />
+                                    </TouchableOpacity>
+                                )}
                             </View>
                         </View>
                     </View>
@@ -785,7 +790,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
                 )}
 
                 {/* Кнопка для начала чата - показываем всем авторизованным пользователям */}
-                {currentUser && currentUser.id !== user?.id && canViewClientContact && (
+                {currentUser && currentUser.id !== user?.id && canViewClientContact && canStartDirectChat && (
                     <View style={styles.actionsSection}>
                         <TouchableOpacity 
                             style={styles.actionItem} 

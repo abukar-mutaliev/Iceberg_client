@@ -26,6 +26,7 @@ export const ProfileScreen = ({ onProductPress }) => {
     const profileRequestSent = useRef(false);
 
     const screenKey = `profile-screen-${currentUser?.id || 'no-user'}`;
+    const tabBarHeight = 80 + insets.bottom;
 
     const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -103,13 +104,16 @@ export const ProfileScreen = ({ onProductPress }) => {
     }
 
     return (
-        <SafeAreaView style={styles.container} key={screenKey} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} key={screenKey} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
             <ScrollView
+                style={styles.scroll}
                 contentContainerStyle={[
                     styles.scrollContent,
-                    { paddingBottom: insets.bottom + normalize(48) },
+                    { paddingBottom: tabBarHeight + normalize(16) },
                 ]}
+                scrollIndicatorInsets={{ bottom: tabBarHeight }}
+                showsVerticalScrollIndicator
             >
                 {isAuthenticated && (
                     <ProfileHeader />
@@ -131,12 +135,14 @@ const createStyles = (colors) => StyleSheet.create({
         flex: 1,
         backgroundColor: colors.background,
     },
-    content: {
+    scroll: {
         flex: 1,
+    },
+    content: {
         marginTop: normalize(8),
     },
     scrollContent: {
-        paddingBottom: normalize(32),
+        flexGrow: 1,
     },
     loadingContainer: {
         flex: 1,

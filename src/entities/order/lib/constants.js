@@ -88,6 +88,38 @@ export const getActiveOrderStatuses = (processingRole) => {
     return CONSTANTS.ACTIVE_ORDER_STATUSES;
 };
 
+const HISTORY_FILTER_STATUSES = ['DELIVERED', 'CANCELLED', 'RETURNED'];
+const PICKER_HISTORY_FILTER_STATUSES = ['IN_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURNED'];
+
+/**
+ * Статусы для фильтра на экране обработки.
+ * Упаковка, проверка качества и «готов к доставке» из флоу убраны.
+ * На вкладке показываются только статусы, которые в ней реально бывают.
+ */
+export const getStaffStatusFilterOptions = ({
+    showHistory = false,
+    showWaitingStock = false,
+    processingRole = null,
+    canViewAllOrders = false
+} = {}) => {
+    if (showWaitingStock) return [];
+
+    if (showHistory) {
+        return processingRole === 'PICKER'
+            ? PICKER_HISTORY_FILTER_STATUSES
+            : HISTORY_FILTER_STATUSES;
+    }
+
+    if (!canViewAllOrders && processingRole === 'PICKER') {
+        return CONSTANTS.ROLE_STATUS_MAPPING.PICKER;
+    }
+    if (!canViewAllOrders && processingRole === 'COURIER') {
+        return [];
+    }
+
+    return CONSTANTS.ACTIVE_ORDER_STATUSES;
+};
+
 // Статусы заказа, используемые в упрощённом флоу.
 export const PROCESSING_STAGES = {
     ORDER_RECEIVED: 'ORDER_RECEIVED',

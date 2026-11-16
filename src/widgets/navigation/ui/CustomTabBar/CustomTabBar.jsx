@@ -15,7 +15,12 @@ import {
 } from '@shared/ui/Icon/TabBarIcons';
 import { useCartAvailability } from '@entities/cart';
 import { useAuth } from '@entities/auth/hooks/useAuth';
-import { selectWaitingStockCountCombined, selectSupplierWaitingStockCount, selectPendingPaymentCount } from '@entities/order';
+import {
+    selectSupplierWaitingStockCount,
+    selectPendingPaymentCount,
+    selectActiveOrdersCount,
+    useOrderCountsBackground,
+} from '@entities/order';
 import { selectRoomsList } from '@entities/chat/model/selectors';
 // Важно: используем тот же экземпляр контекста, что и экраны (иначе hideTabBar() не влияет на CustomTabBar)
 // Импортируем напрямую из контекста, чтобы избежать циклической зависимости
@@ -60,6 +65,7 @@ const useKeyboardVisibility = () => {
 export const CustomTabBar = ({ state, descriptors, navigation }) => {
     const store = useStore();
     useChatRoomsBootstrap();
+    useOrderCountsBackground();
     const insets = useSafeAreaInsets();
     const tabBarHeight = 80 + insets.bottom;
     const { isCartAvailable } = useCartAvailability();
@@ -116,8 +122,8 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
     // Получаем ID поставщика, если пользователь является поставщиком
     const supplierId = currentUser?.supplier?.id;
     
-    // Получаем количество заказов, ожидающих поступления товара (комбинированный селектор)
-    const waitingStockCount = useSelector(selectWaitingStockCountCombined);
+    // Активные заказы — тот же счётчик, что бейдж «Заказы» в профиле
+    const activeOrdersCount = useSelector(selectActiveOrdersCount);
     const pendingPaymentCount = useSelector(selectPendingPaymentCount);
     
     // Получаем количество заказов, ожидающих товары от конкретного поставщика
@@ -187,44 +193,37 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
         return currentUser?.role === 'CLIENT';
     }, [currentUser?.role]);
     
-    // Вычисляем количество для отображения в бейдже и флаг показа
+    // Бейдж на «Кабинет»: активные заказы у админов и менеджеров,
+    // у курьера — заказы в доставке (IN_DELIVERY). Сборщикам бейдж не показываем.
     const { shouldShowBadge, badgeCount } = useMemo(() => {
         const role = currentUser?.role;
         const processingRole = currentUser?.employee?.processingRole;
-        
-        // Для администраторов - показываем заказы WAITING_STOCK
-        if (role === 'ADMIN' && waitingStockCount > 0) {
+        const managerRoles = ['MANAGER', 'SUPERVISOR'];
+        const isAdmin = role === 'ADMIN';
+        const isManager = role === 'EMPLOYEE' && (
+            managerRoles.includes(processingRole) || !processingRole
+        );
+        const isCourier = role === 'EMPLOYEE' && processingRole === 'COURIER';
+
+        if ((isAdmin || isManager || isCourier) && activeOrdersCount > 0) {
             return {
                 shouldShowBadge: true,
-                badgeCount: waitingStockCount
+                badgeCount: activeOrdersCount
             };
         }
-        
-        // Для обычных сотрудников (SUPERVISOR и без processingRole)
-        // НЕ показываем для PICKER и COURIER
-        if (role === 'EMPLOYEE' && waitingStockCount > 0) {
-            const restrictedRoles = ['PICKER', 'COURIER'];
-            if (!restrictedRoles.includes(processingRole)) {
-                return {
-                    shouldShowBadge: true,
-                    badgeCount: waitingStockCount
-                };
-            }
-        }
-        
-        // Для поставщиков
+
         if (role === 'SUPPLIER' && supplierWaitingStockCount > 0) {
             return {
                 shouldShowBadge: true,
                 badgeCount: supplierWaitingStockCount
             };
         }
-        
+
         return {
             shouldShowBadge: false,
             badgeCount: 0
         };
-    }, [currentUser?.role, currentUser?.employee?.processingRole, waitingStockCount, supplierWaitingStockCount]);
+    }, [currentUser?.role, currentUser?.employee?.processingRole, activeOrdersCount, supplierWaitingStockCount]);
 
     // Фильтруем скрытые вкладки
     const visibleRoutes = useMemo(() => {
@@ -358,7 +357,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
                     const actualIndex = state.routes.findIndex(r => r.key === route.key);
                     const isActive = state.index === actualIndex;
                     
-                    // Бейдж на ProfileTab — заказы, ожидающие товар
+                    // Бейдж на ProfileTab — активные заказы (админ / менеджер) или ожидание товара у поставщика
                     const showProfileBadge = route.name === 'ProfileTab' && shouldShowBadge;
                     // Бейдж на ChatList — непрочитанные сообщения
                     const showChatBadge = route.name === 'ChatList' && totalUnreadChats > 0;

@@ -59,12 +59,19 @@ export const ProductManagementCard = ({ product, onViewProduct, onProductUpdated
                 color: isDark ? '#FF7B7B' : '#C62828'
             };
         }
+        if (product.isActive === false) {
+            return {
+                label: 'Скрыт с витрины',
+                backgroundColor: isDark ? 'rgba(255, 149, 0, 0.18)' : '#FFF4E5',
+                color: isDark ? '#FFB020' : '#B26A00'
+            };
+        }
         return {
             label: 'Опубликован',
             backgroundColor: isDark ? 'rgba(76, 217, 100, 0.15)' : '#EAF9EF',
             color: isDark ? '#4CD964' : '#1E8E3E'
         };
-    }, [product.moderationStatus, isDark]);
+    }, [product.moderationStatus, product.isActive, isDark]);
 
     const handlePress = useCallback(() => {
         if (isNavigatingRef.current) {

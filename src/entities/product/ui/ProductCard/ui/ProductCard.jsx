@@ -388,7 +388,10 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
         if (availableBoxes === 0) {
             return (
                 <View style={[styles.statusBadge, styles.statusOutOfStock, compact && styles.statusBadgeCompact]}>
-                    <Text style={[styles.statusText, compact && styles.statusTextCompact]}>Нет в наличии</Text>
+                    <View style={styles.statusDot} />
+                    <Text style={[styles.statusText, styles.statusTextOutOfStock, compact && styles.statusTextCompact]}>
+                        Нет в наличии
+                    </Text>
                 </View>
             );
         }
@@ -670,7 +673,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                 </View>
             </Pressable>
 
-            {!hideAddToCart && (
+            {!hideAddToCart && isActive && availableBoxes > 0 && (
                 <AddToCartButton
                     style={[styles.addButton, isSmallScreen && styles.addButtonSmall]}
                     product={product}
@@ -882,6 +885,8 @@ const createStyles = (colors, isDark) => {
             position: 'absolute',
             top: isTablet ? 10 : (isSmallScreen ? 6 : 8),
             right: isTablet ? 10 : (isSmallScreen ? 6 : 8),
+            flexDirection: 'row',
+            alignItems: 'center',
             paddingHorizontal: isTablet ? 10 : (isSmallScreen ? 6 : 8),
             paddingVertical: isTablet ? 5 : (isSmallScreen ? 3 : 4),
             borderRadius: isTablet ? 14 : (isSmallScreen ? 10 : 12),
@@ -899,7 +904,16 @@ const createStyles = (colors, isDark) => {
             backgroundColor: colors.error,
         },
         statusOutOfStock: {
-            backgroundColor: isDark ? colors.surfaceElevated : 'rgba(242, 243, 255, 1)',
+            backgroundColor: colors.errorSubtle,
+            borderWidth: 1,
+            borderColor: colors.errorBorder,
+        },
+        statusDot: {
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+            marginRight: 6,
+            backgroundColor: colors.error,
         },
         statusText: {
             fontSize: isTablet ? 12 : (isSmallScreen ? 9 : 10),
@@ -907,6 +921,9 @@ const createStyles = (colors, isDark) => {
             fontWeight: '600',
             color: brandAccent,
             textAlign: 'center',
+        },
+        statusTextOutOfStock: {
+            color: colors.error,
         },
         statusTextInactive: {
             color: '#FFFFFF',

@@ -17,45 +17,14 @@ import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@shared/ui/OrderDetailsStyles';
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
 import { districtApi } from '@entities/district/api/districtApi';
+import {
+    ORDER_STATUSES,
+    ORDER_STATUS_LABELS,
+    ORDER_STATUS_COLORS,
+    ORDER_STATUS_ICONS
+} from '@entities/order/lib/utils';
 
-const { width, height } = Dimensions.get('window');
-
-// Константы статусов заказов
-const ORDER_STATUSES = {
-    PENDING: 'PENDING',
-    CONFIRMED: 'CONFIRMED',
-    IN_DELIVERY: 'IN_DELIVERY',
-    DELIVERED: 'DELIVERED',
-    CANCELLED: 'CANCELLED',
-    RETURNED: 'RETURNED'
-};
-
-const ORDER_STATUS_LABELS = {
-    'PENDING': 'Ожидает обработки',
-    'CONFIRMED': 'Подтвержден',
-    'IN_DELIVERY': 'В доставке',
-    'DELIVERED': 'Доставлен',
-    'CANCELLED': 'Отменен',
-    'RETURNED': 'Возвращен'
-};
-
-const ORDER_STATUS_COLORS = {
-    PENDING: '#FFA726',
-    CONFIRMED: '#42A5F5', 
-    IN_DELIVERY: '#5C6BC0',
-    DELIVERED: '#66BB6A',
-    CANCELLED: '#EF5350',
-    RETURNED: '#78909C'
-};
-
-const ORDER_STATUS_ICONS = {
-    PENDING: 'schedule',
-    CONFIRMED: 'check-circle',
-    IN_DELIVERY: 'local-shipping',
-    DELIVERED: 'done-all',
-    CANCELLED: 'cancel',
-    RETURNED: 'undo'
-};
+const { height } = Dimensions.get('window');
 
 /**
  * Компонент фильтров для заказов
@@ -73,6 +42,7 @@ export const OrdersFilters = React.memo(({
                            onFiltersExpandedChange,
                            embeddedInDarkHeader = false,
                            integratedInHeader = false,
+                           statuses,
                            style
                        }) => {
     const { colors, isDark } = useTheme();
@@ -101,12 +71,30 @@ export const OrdersFilters = React.memo(({
     const [optionsError, setOptionsError] = useState('');
     const [activePicker, setActivePicker] = useState(null);
     const [pickerQuery, setPickerQuery] = useState('');
+    const onFiltersChangeRef = useRef(onFiltersChange);
+    const pendingFiltersRef = useRef(null);
+
+    const availableStatuses = useMemo(() => {
+        if (Array.isArray(statuses)) return statuses;
+        return Object.values(ORDER_STATUSES);
+    }, [statuses]);
+
+    useEffect(() => {
+        onFiltersChangeRef.current = onFiltersChange;
+    }, [onFiltersChange]);
 
     // Синхронизация с внешними фильтрами
     useEffect(() => {
         setLocalFilters(filters);
         searchValueRef.current = filters.search || '';
     }, [filters]);
+
+    useEffect(() => {
+        if (!pendingFiltersRef.current) return;
+        const nextFilters = pendingFiltersRef.current;
+        pendingFiltersRef.current = null;
+        onFiltersChangeRef.current?.(nextFilters);
+    }, [localFilters]);
 
     useEffect(() => {
         if (type !== 'staff') return undefined;
@@ -174,11 +162,16 @@ export const OrdersFilters = React.memo(({
     // Обработчик изменения фильтра
     const handleFilterChange = useCallback((key, value) => {
         setLocalFilters(prevFilters => {
-            const newFilters = { ...prevFilters, [key]: value };
-            onFiltersChange?.(newFilters);
+            const newFilters = { ...prevFilters };
+            if (value === null || value === undefined || value === '') {
+                delete newFilters[key];
+            } else {
+                newFilters[key] = value;
+            }
+            pendingFiltersRef.current = newFilters;
             return newFilters;
         });
-    }, [onFiltersChange]);
+    }, []);
 
     // Обработчик очистки фильтров
     const handleClearFilters = useCallback(() => {
@@ -364,34 +357,35 @@ export const OrdersFilters = React.memo(({
                         </TouchableOpacity>
                     ))}
 
-                    {/* Статус */}
-                    <TouchableOpacity
-                        style={[
-                            styles.statusFilterButton,
-                            localFilters.status && [
-                                styles.statusFilterButtonActive,
-                                { backgroundColor: ORDER_STATUS_COLORS[localFilters.status] }
-                            ]
-                        ]}
-                        onPress={handleOpenStatusModal}
-                        activeOpacity={0.8}
-                    >
-                        <Icon
-                            name={localFilters.status ? ORDER_STATUS_ICONS[localFilters.status] : 'tune'}
-                            size={16}
-                            color={localFilters.status ? onPrimaryColor : accentColor}
-                        />
-                        <Text style={[
-                            styles.statusFilterText,
-                            localFilters.status && styles.statusFilterTextActive
-                        ]}>
-                            {localFilters.status ? ORDER_STATUS_LABELS[localFilters.status] : 'Статус'}
-                        </Text>
-                    </TouchableOpacity>
+                    {availableStatuses.length > 0 && (
+                        <TouchableOpacity
+                            style={[
+                                styles.statusFilterButton,
+                                localFilters.status && [
+                                    styles.statusFilterButtonActive,
+                                    { backgroundColor: ORDER_STATUS_COLORS[localFilters.status] || accentColor }
+                                ]
+                            ]}
+                            onPress={handleOpenStatusModal}
+                            activeOpacity={0.8}
+                        >
+                            <Icon
+                                name={localFilters.status ? (ORDER_STATUS_ICONS[localFilters.status] || 'tune') : 'tune'}
+                                size={16}
+                                color={localFilters.status ? onPrimaryColor : accentColor}
+                            />
+                            <Text style={[
+                                styles.statusFilterText,
+                                localFilters.status && styles.statusFilterTextActive
+                            ]}>
+                                {localFilters.status ? (ORDER_STATUS_LABELS[localFilters.status] || localFilters.status) : 'Статус'}
+                            </Text>
+                        </TouchableOpacity>
+                    )}
                 </ScrollView>
             </View>
         );
-    }, [type, localFilters, handleFilterChange, handleOpenStatusModal, styles, accentColor, onPrimaryColor]);
+    }, [type, localFilters, availableStatuses, handleFilterChange, handleOpenStatusModal, styles, accentColor, onPrimaryColor]);
 
     // Рендер расширенных фильтров
     const renderAdvancedFilters = useCallback(() => {
@@ -585,7 +579,7 @@ export const OrdersFilters = React.memo(({
                             )}
                         </TouchableOpacity>
 
-                        {Object.values(ORDER_STATUSES).map((status) => (
+                        {availableStatuses.map((status) => (
                             <TouchableOpacity
                                 key={status}
                                 style={[
@@ -598,19 +592,19 @@ export const OrdersFilters = React.memo(({
                                 <View style={styles.statusOptionContent}>
                                     <View style={[
                                         styles.statusIconContainer,
-                                        { backgroundColor: ORDER_STATUS_COLORS[status] + '20' }
+                                        { backgroundColor: (ORDER_STATUS_COLORS[status] || accentColor) + '20' }
                                     ]}>
                                         <Icon 
-                                            name={ORDER_STATUS_ICONS[status]} 
+                                            name={ORDER_STATUS_ICONS[status] || 'help'} 
                                             size={20} 
-                                            color={ORDER_STATUS_COLORS[status]} 
+                                            color={ORDER_STATUS_COLORS[status] || accentColor} 
                                         />
                                     </View>
                                     <Text style={[
                                         styles.statusOptionText,
                                         localFilters.status === status && styles.statusOptionTextSelected
                                     ]}>
-                                        {ORDER_STATUS_LABELS[status]}
+                                        {ORDER_STATUS_LABELS[status] || status}
                                     </Text>
                                 </View>
                                 {localFilters.status === status && (
@@ -622,7 +616,7 @@ export const OrdersFilters = React.memo(({
                 </View>
             </View>
         </Modal>
-    ), [showStatusModal, handleCloseStatusModal, localFilters, handleStatusSelect, styles, accentColor, mutedIconColor]);
+    ), [showStatusModal, handleCloseStatusModal, localFilters, availableStatuses, handleStatusSelect, styles, accentColor, mutedIconColor]);
 
     const renderOptionPicker = useCallback(() => {
         const isWarehouse = activePicker === 'warehouse';

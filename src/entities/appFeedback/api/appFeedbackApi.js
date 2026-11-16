@@ -24,7 +24,7 @@ const AppFeedbackApi = {
     deleteFeedback: (id) => appFeedbackApiModule.delete(`/${id}`),
 
     /**
-     * Получить все отзывы (только для админов)
+     * Получить все отзывы (для авторизованных пользователей)
      */
     getAllFeedbacks: (params = {}) => appFeedbackApiModule.get('/', params),
 };

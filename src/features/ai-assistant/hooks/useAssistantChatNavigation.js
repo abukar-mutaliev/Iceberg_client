@@ -2,16 +2,38 @@ import { useCallback, useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
 import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 
+const getRouteNames = (navigation) => {
+    const routeNames = navigation?.getState?.()?.routeNames;
+    return Array.isArray(routeNames) ? routeNames : [];
+};
+
 const findTabNavigator = (navigation) => {
     let nav = navigation;
     while (nav) {
-        const routeNames = nav.getState?.()?.routeNames;
-        if (Array.isArray(routeNames) && routeNames.includes('ChatList') && routeNames.includes('Cart')) {
+        const routeNames = getRouteNames(nav);
+        if (routeNames.includes('ChatList') && routeNames.includes('Cart')) {
             return nav;
         }
         nav = nav.getParent?.();
     }
     return null;
+};
+
+const isChatStack = (navigation) => getRouteNames(navigation).includes('ChatMain');
+
+const goToChatList = (navigation) => {
+    if (isChatStack(navigation)) {
+        navigation.navigate('ChatMain');
+        return;
+    }
+
+    const tabNav = findTabNavigator(navigation);
+    if (tabNav) {
+        tabNav.navigate('ChatList');
+        return;
+    }
+
+    navigation.navigate('Main', { screen: 'ChatList' });
 };
 
 /**
@@ -28,6 +50,7 @@ export const useAssistantChatNavigation = (
 ) => {
     const navigation = useNavigation();
     const isNavigatingRef = useRef(false);
+    const openedAtRef = useRef(Date.now());
 
     const handleGoBack = useCallback(() => {
         if (isNavigatingRef.current) return;
@@ -35,6 +58,27 @@ export const useAssistantChatNavigation = (
 
         try {
             if (fromScreen === 'OrderDetails') {
+                const openedInsideChatStack = isChatStack(navigation);
+
+                // С заказа помощник пушится в AppStack поверх OrderDetails.
+                // ChatMain там нет — обычный goBack возвращает на заказ.
+                if (!openedInsideChatStack) {
+                    if (navigation.canGoBack()) {
+                        navigation.goBack();
+                        return;
+                    }
+
+                    let nav = navigation;
+                    for (let depth = 0; depth < 8 && nav; depth += 1) {
+                        const parent = nav.getParent?.();
+                        if (parent?.canGoBack?.()) {
+                            parent.goBack();
+                            return;
+                        }
+                        nav = parent;
+                    }
+                }
+
                 const tabNav = findTabNavigator(navigation);
                 const orderParams = returnOrderId
                     ? { screen: 'OrderDetails', params: { orderId: returnOrderId } }
@@ -49,12 +93,14 @@ export const useAssistantChatNavigation = (
                     });
                 }
 
-                navigation.dispatch(
-                    CommonActions.reset({
-                        index: 0,
-                        routes: [{ name: 'ChatMain' }],
-                    })
-                );
+                if (openedInsideChatStack) {
+                    navigation.dispatch(
+                        CommonActions.reset({
+                            index: 0,
+                            routes: [{ name: 'ChatMain' }],
+                        })
+                    );
+                }
                 return;
             }
 
@@ -88,7 +134,7 @@ export const useAssistantChatNavigation = (
                     }
                     break;
                 case 'ChatRoom':
-                    navigation.navigate('ChatMain');
+                    goToChatList(navigation);
                     break;
                 case 'GroupInfo':
                     if (groupRoomId) {
@@ -112,10 +158,10 @@ export const useAssistantChatNavigation = (
                     }
                     break;
                 case 'ChatList':
-                    navigation.navigate('ChatMain');
+                    goToChatList(navigation);
                     break;
                 default:
-                    navigation.navigate('ChatMain');
+                    goToChatList(navigation);
                     break;
             }
         } finally {
@@ -129,12 +175,19 @@ export const useAssistantChatNavigation = (
         const unsubscribe = navigation.addListener('beforeRemove', (e) => {
             if (isNavigatingRef.current) return;
 
-            if (fromScreen !== 'OrderDetails' && navigation.canGoBack()) {
+            const actionType = e.data?.action?.type;
+            if (actionType !== 'GO_BACK' && actionType !== 'POP') {
                 return;
             }
 
-            const actionType = e.data?.action?.type;
-            if (actionType !== 'GO_BACK' && actionType !== 'POP') {
+            // Жест открытия не должен сразу выталкивать экран и сбрасывать стек.
+            if (Date.now() - openedAtRef.current < 400) {
+                e.preventDefault();
+                return;
+            }
+
+            const shouldReturnToOrder = fromScreen === 'OrderDetails' && isChatStack(navigation);
+            if (!shouldReturnToOrder && navigation.canGoBack()) {
                 return;
             }
 
@@ -147,7 +200,11 @@ export const useAssistantChatNavigation = (
 
     useFocusEffect(
         useCallback(() => {
+            openedAtRef.current = Date.now();
             const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+                if (Date.now() - openedAtRef.current < 400) {
+                    return true;
+                }
                 handleGoBack();
                 return true;
             });

@@ -26,7 +26,7 @@ import { getImageUrl } from '@shared/api/api';
 import { debounce } from 'lodash';
 import { getProductChatShareBlockReason } from '@shared/lib/productChatShare';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { AssistantAvatar, isAssistantRoom } from '@features/ai-assistant';
+import { AssistantAvatar, getAssistantSenderName, isAssistantRoom } from '@features/ai-assistant';
 import { buildAssistantChatTabParams } from '@features/ai-assistant/lib/assistantNavigation';
 
 export const RepostProductContent = ({ product, currentUser, onClose }) => {
@@ -780,7 +780,8 @@ export const RepostProductContent = ({ product, currentUser, onClose }) => {
       const isOwnMessage = lastMessage.senderId === currentUserId;
       
       if (item.type === 'GROUP' && lastMessage.sender) {
-        const senderName = lastMessage.sender.name ||
+        const senderName = getAssistantSenderName(lastMessage.sender) ||
+          lastMessage.sender.name ||
           lastMessage.sender.client?.name ||
           lastMessage.sender.admin?.name ||
           lastMessage.sender.employee?.name ||

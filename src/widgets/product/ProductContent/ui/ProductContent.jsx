@@ -345,8 +345,9 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     },
     quantityControl: {
         position: 'absolute',
-        top: 6,
-        right: 5,
+        top: 4,
+        right: 0,
+        zIndex: 2,
     },
     avatarsContainer: {
         flexDirection: 'row',

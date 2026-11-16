@@ -21,7 +21,7 @@ import {Ionicons} from '@expo/vector-icons';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { hideClientPhoneFields } from '@shared/lib/hideClientPhone';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
-import { ASSISTANT_CHAT_TITLE, AssistantAvatar, isAssistantRoom } from '@features/ai-assistant';
+import { ASSISTANT_CHAT_TITLE, AssistantAvatar, getAssistantSenderName, isAssistantRoom } from '@features/ai-assistant';
 import { getChatListMessagePreview } from '../utils/messageHelpers';
 import { isOfficialSupportRoom, SupportAvatar } from '@features/help';
 
@@ -909,7 +909,8 @@ export const ChatListScreen = ({navigation}) => {
             // Для групповых чатов показываем имя отправителя в превью
             // НО не для системных сообщений, так как имя уже содержится в тексте
             if (item.type === 'GROUP' && lastMessage.sender && lastMessage.type !== 'SYSTEM') {
-                const senderName = lastMessage.sender.name ||
+                const senderName = getAssistantSenderName(lastMessage.sender) ||
+                    lastMessage.sender.name ||
                     lastMessage.sender.client?.name ||
                     lastMessage.sender.admin?.name ||
                     lastMessage.sender.employee?.name ||

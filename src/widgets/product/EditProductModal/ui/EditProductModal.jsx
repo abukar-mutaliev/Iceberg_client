@@ -7,6 +7,7 @@ import {
     TouchableOpacity,
     TextInput,
     ScrollView,
+    Switch,
     InteractionManager,
     Platform,
 } from 'react-native';
@@ -21,6 +22,8 @@ import { updateProductWithImages, uploadProductWithImages } from '@shared/api/up
 import ProductsService from '@entities/product/api/productsApi';
 import { ReusableModal } from "@shared/ui/Modal/ui/ReusableModal";
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
+import { useProductStock } from '@entities/warehouse';
+import { AdminWarehouseInfo } from '@widgets/warehouse/AdminWarehouseInfo';
 import { CustomAlert } from '@shared/ui/CustomAlert/CustomAlert';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 
@@ -75,12 +78,25 @@ const ProductFormContent = React.memo(({
     user,
     canManageWarehouseLayout,
     canSetWarehousePrice,
+    canChangeStorefrontVisibility,
     allowedWarehouseIds,
+    warehousesWithStock,
+    totalStock,
+    availableStock,
+    stockLoading,
+    stockError,
+    onWarehousePriceUpdated,
     styles,
     colors,
     isDark
 }) => {
     const isFormEditable = !isSubmitting && !isInteracting;
+    const productId = product?.id;
+    const productBasePrice = formData.boxPrice
+        ? parseFloat(String(formData.boxPrice).replace(',', '.'))
+        : (formData.price && formData.itemsPerBox
+            ? parseFloat(String(formData.price).replace(',', '.')) * parseInt(formData.itemsPerBox, 10)
+            : null);
 
     const renderSection = (title, children, zIndex = 1) => (
         <View style={[styles.section, { zIndex }]}>
@@ -231,7 +247,9 @@ const ProductFormContent = React.memo(({
                     )}
                     <View style={styles.additionalPriceInfo}>
                         <Text style={styles.additionalPriceNote}>
-                            💡 Цены для складов и фургонов указываются при выборе складов
+                            {productId
+                                ? '💡 Закупочные цены складов редактируются в блоке «Управление ценами на складах» ниже'
+                                : '💡 Цены для складов указываются при выборе складов'}
                         </Text>
                     </View>
                 </>
@@ -243,9 +261,9 @@ const ProductFormContent = React.memo(({
                         <WarehouseSelectionInline
                             selectedWarehouseQuantities={formData.warehouseQuantities}
                             onSelectWarehouseQuantities={handleWarehouseQuantitiesChange}
-                            basePrice={formData.boxPrice ? parseFloat(formData.boxPrice) : null}
+                            basePrice={productBasePrice && !Number.isNaN(productBasePrice) ? productBasePrice : null}
                             isAdmin={user?.role === 'ADMIN'}
-                            canSetWarehousePrice={canSetWarehousePrice}
+                            canSetWarehousePrice={canSetWarehousePrice && !productId}
                             allowedWarehouseIds={allowedWarehouseIds}
                         />
                         {errors.warehouseQuantities ? (
@@ -272,7 +290,68 @@ const ProductFormContent = React.memo(({
                 </>
             ), 96) : null}
 
-            {canPublish ? (
+            {productId && canManageWarehouseLayout ? (
+                <View style={styles.warehousePricesSection}>
+                    <AdminWarehouseInfo
+                        warehousesWithStock={warehousesWithStock}
+                        totalStock={totalStock}
+                        availableStock={availableStock}
+                        loading={stockLoading}
+                        error={stockError}
+                        productId={productId}
+                        productBasePrice={productBasePrice && !Number.isNaN(productBasePrice) ? productBasePrice : null}
+                        canManagePrices={canSetWarehousePrice}
+                        onPriceUpdated={onWarehousePriceUpdated}
+                        compact
+                    />
+                </View>
+            ) : null}
+
+            {canChangeStorefrontVisibility ? (
+                <View style={styles.visibilityCard}>
+                    <View style={styles.visibilityText}>
+                        <Text style={styles.visibilityTitle}>Показывать на витрине</Text>
+                        <Text style={styles.visibilityHint}>
+                            {formData.isActive === false
+                                ? 'Товар скрыт: покупатели его не увидят. В списке управления он останется.'
+                                : 'Товар виден покупателям. Выключите, чтобы снять его с витрины.'}
+                        </Text>
+                    </View>
+                    <Switch
+                        value={formData.isActive !== false}
+                        onValueChange={(value) => handleChange('isActive', value)}
+                        disabled={!isFormEditable}
+                        trackColor={{
+                            false: isDark ? colors.surfaceElevated : '#767577',
+                            true: colors.primary
+                        }}
+                        thumbColor={
+                            Platform.OS === 'android'
+                                ? (formData.isActive !== false ? '#FFFFFF' : (isDark ? colors.textSecondary : '#f4f3f4'))
+                                : undefined
+                        }
+                        ios_backgroundColor={isDark ? colors.surfaceElevated : '#3e3e3e'}
+                    />
+                </View>
+            ) : null}
+
+            {canChangeStorefrontVisibility && formData.isActive === false ? (
+                <TouchableOpacity
+                    style={[styles.submitButton, styles.hideButton, !isFormEditable && styles.disabledButton]}
+                    onPress={handleSubmit}
+                    activeOpacity={0.7}
+                    disabled={!isFormEditable}
+                >
+                    {isSubmitting && submitAction === 'save' ? (
+                        <View style={styles.submitButtonContent}>
+                            <ActivityIndicator size="small" color="#FFFFFF" style={styles.submitButtonLoader} />
+                            <Text style={styles.submitButtonText}>Сохранение...</Text>
+                        </View>
+                    ) : (
+                        <Text style={styles.submitButtonText}>Сохранить и скрыть с витрины</Text>
+                    )}
+                </TouchableOpacity>
+            ) : canPublish ? (
                 <TouchableOpacity
                     style={[styles.submitButton, styles.publishButton, !isFormEditable && styles.disabledButton]}
                     onPress={handlePublish}
@@ -332,8 +411,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
         showCloseButton: true,
     });
 
-    console.log('[EditProductModal] Открытие модального окна', { visible, productId: product?.id });
-
     // Определяем, может ли пользователь менять поставщика
     const canChangeSupplier = useMemo(() =>
             user && (user.role === 'ADMIN' || user.role === 'EMPLOYEE'),
@@ -348,7 +425,25 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
             user?.role === 'ADMIN' && !!product?.id,
         [user?.role, product?.id]
     );
+    const canChangeStorefrontVisibility = useMemo(() => (
+        Boolean(user?.admin?.isSuperAdmin || user?.isSuperAdmin)
+        && !!product?.id
+        && product?.moderationStatus === 'APPROVED'
+        && product?.status !== 'ARCHIVED'
+    ), [user?.admin?.isSuperAdmin, user?.isSuperAdmin, product?.id, product?.moderationStatus, product?.status]);
 
+    const {
+        warehousesWithStock,
+        totalStock,
+        availableStock,
+        loading: stockLoading,
+        error: stockError,
+        refreshProductStock,
+    } = useProductStock(product?.id, {
+        autoLoad: Boolean(visible && product?.id),
+        findWarehouses: true,
+        includeInactiveWarehouses: true,
+    });
 
     const [formData, setFormData] = useState({
         name: '',
@@ -480,10 +575,8 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
 
     // Функция для загрузки складов продукта с количествами
     const loadProductWarehouses = useCallback(async (productId) => {
-        console.log('[EditProductModal] Начинаем загрузку складов для товара:', productId);
         try {
             setLoadingWarehouses(true);
-            console.log('[EditProductModal] Вызываем API findWarehousesWithProduct с productId:', productId);
             const response = await WarehouseService.getProductStock(productId, { includeInactive: true });
             const stocks = response?.data?.stocks;
             if (Array.isArray(stocks) && stocks.length > 0) {
@@ -496,9 +589,7 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 }));
             }
             return [];
-        } catch (error) {
-            console.error('[EditProductModal] Ошибка загрузки складов продукта:', error);
-            console.error('[EditProductModal] Детали ошибки:', error.response?.data || error.message);
+        } catch {
             return [];
         } finally {
             setLoadingWarehouses(false);
@@ -508,10 +599,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
     // Инициализируем данные формы при изменении product или visible
     useEffect(() => {
         if (product && visible) {
-            console.log('[EditProductModal] Инициализация данных формы:', product);
-            console.log('[EditProductModal] Product ID:', product.id);
-            console.log('[EditProductModal] Product type:', typeof product.id);
-
             // Извлекаем категории из продукта
             let categoryIds = [];
             if (product.categories && Array.isArray(product.categories)) {
@@ -529,14 +616,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 const categoryId = extractCategoryId(product.category);
                 if (categoryId) categoryIds = [categoryId];
             }
-
-            console.log('[EditProductModal] Извлеченные категории:', {
-                originalCategories: product.categories,
-                originalCategory: product.category,
-                extractedCategoryIds: categoryIds,
-                categoryIdsType: typeof categoryIds,
-                categoryIdsIsArray: Array.isArray(categoryIds)
-            });
 
             // Подготавливаем массив изображений
             let imagesList = [];
@@ -564,13 +643,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 supplierId = product.supplier.id.toString();
             }
 
-            console.log('[EditProductModal] Подготовленные данные:', {
-                name: product.name,
-                categories: categoryIds,
-                images: imagesList.length,
-                supplierId
-            });
-
             // Для поставщика при PENDING/REJECTED показываем предложенные цены,
             // иначе кажется, что изменения "не сохранились" (так как approved-цены остаются прежними до модерации).
             const shouldUseSupplierProposedPrices =
@@ -596,31 +668,20 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 images: imagesList,
                 originalImages: [...imagesList], // Сохраняем копию для отслеживания удаленных
                 supplierId: supplierId,
-                warehouseQuantities: [] // Будем загружать асинхронно
+                warehouseQuantities: [], // Будем загружать асинхронно
+                isActive: product.isActive !== false
             };
 
             setFormData(baseFormData);
-            
-            console.log('[EditProductModal] Форма инициализирована:', {
-                categories: baseFormData.categories,
-                categoriesLength: baseFormData.categories?.length
-            });
 
             // Загружаем склады продукта с количествами асинхронно
             if (product.id) {
-                console.log('[EditProductModal] Товар имеет ID, загружаем склады:', product.id);
                 loadProductWarehouses(product.id).then(warehouseQuantities => {
-                    console.log('[EditProductModal] Загружены склады с количествами для формы:', warehouseQuantities);
-                    console.log('[EditProductModal] Устанавливаем warehouseQuantities в форму:', warehouseQuantities);
                     setFormData(prev => ({
                         ...prev,
                         warehouseQuantities: warehouseQuantities
                     }));
-                }).catch(error => {
-                    console.error('[EditProductModal] Ошибка при загрузке складов для формы:', error);
                 });
-            } else {
-                console.log('[EditProductModal] Товар не имеет ID, пропускаем загрузку складов:', product);
             }
 
             // Сбрасываем список удаленных изображений и ошибки
@@ -642,7 +703,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
     // Улучшенный handleClose с защитой от повторных вызовов
     const handleClose = useCallback(() => {
         if (closeRequestPending || isSubmitting) {
-            console.log('[EditProductModal] Закрытие уже в процессе или идет сохранение');
             return;
         }
 
@@ -673,8 +733,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
         if (isSubmitting || isInteracting) {
             return;
         }
-
-        console.log(`[EditProductModal] Изменение поля ${field}:`, value);
 
         setFormData(prev => {
             const newData = {
@@ -712,18 +770,8 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
 
     // Обработчик изменения категорий
     const handleCategoriesChange = useCallback((categoryIds) => {
-        console.log(`[EditProductModal] Изменение категорий:`, {
-            received: categoryIds,
-            type: typeof categoryIds,
-            isArray: Array.isArray(categoryIds)
-        });
-
         setFormData(prev => {
             const newCategories = Array.isArray(categoryIds) ? categoryIds : [categoryIds];
-            console.log(`[EditProductModal] Устанавливаем категории:`, {
-                previous: prev.categories,
-                new: newCategories
-            });
             return {
                 ...prev,
                 categories: newCategories
@@ -736,8 +784,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
 
     // Обработчик изменения поставщика
     const handleSupplierChange = useCallback((supplierId) => {
-        console.log(`[EditProductModal] Изменение поставщика:`, supplierId);
-
         setFormData(prev => ({
             ...prev,
             supplierId: supplierId
@@ -747,17 +793,22 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
 
     // Обработчик изменения складов с количествами
     const handleWarehouseQuantitiesChange = useCallback((warehouseQuantities) => {
-        console.log('[EditProductModal] Изменение складов с количествами:', {
-            warehouseQuantities,
-            isArray: Array.isArray(warehouseQuantities),
-            length: warehouseQuantities?.length
-        });
         setFormData(prev => ({
             ...prev,
             warehouseQuantities: warehouseQuantities
         }));
         setErrors(prev => ({ ...prev, warehouseQuantities: '' }));
     }, []);
+
+    const handleWarehousePriceUpdated = useCallback(async () => {
+        refreshProductStock();
+        if (!product?.id) return;
+        const warehouseQuantities = await loadProductWarehouses(product.id);
+        setFormData((prev) => ({
+            ...prev,
+            warehouseQuantities,
+        }));
+    }, [product?.id, refreshProductStock, loadProductWarehouses]);
 
     useEffect(() => {
         if (formData.warehouseQuantities && formData.warehouseQuantities.length > 0) {
@@ -774,8 +825,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
 
     // Обработчик изменения изображений
     const handleImagesChange = useCallback((newImages) => {
-        console.log(`[EditProductModal] Изменение изображений:`, newImages?.length);
-
         setFormData(prev => {
             // Определяем, какие изображения были удалены
             const deletedImages = prev.originalImages.filter(
@@ -909,18 +958,12 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
         const isValid = validateForm();
 
         if (!isValid || isSubmitting || isInteracting) {
-            console.log('[EditProductModal] Отправка заблокирована:', { 
-                isValid, 
-                isSubmitting, 
-                isInteracting 
-            });
             return;
         }
 
         setSubmitAction(shouldPublish ? 'publish' : 'save');
         setIsSubmitting(true);
         setIsInteracting(true);
-        console.log('[EditProductModal] Начало отправки формы', { shouldPublish });
 
         try {
             // Готовим данные для отправки
@@ -938,6 +981,10 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 supplierId: canChangeSupplier ? formData.supplierId : undefined,
             };
 
+            if (canChangeStorefrontVisibility) {
+                productData.isActive = formData.isActive !== false;
+            }
+
             if (canManageWarehouseLayout && hasWarehouseQuantities) {
                 const payload = formData.warehouseQuantities.map((item) => ({
                     warehouseId: item.warehouseId,
@@ -952,23 +999,9 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 }
             }
 
-            console.log('[EditProductModal] Данные для отправки:', {
-                ...productData,
-                warehousesDetail: {
-                    original: formData.warehouseQuantities,
-                    isArray: Array.isArray(formData.warehouseQuantities),
-                    length: formData.warehouseQuantities?.length,
-                    final: productData.warehouses,
-                    finalType: typeof productData.warehouses,
-                    finalIsArray: Array.isArray(productData.warehouses)
-                }
-            });
-
             let result;
 
             if (product && product.id) {
-                // Обновляем существующий продукт
-                console.log('[EditProductModal] Обновление существующего продукта');
                 result = await updateProductWithImages({
                     productId: product.id,
                     formData: productData,
@@ -976,19 +1009,18 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                     removeImages: removedImages || []
                 });
             } else {
-                // Создаем новый продукт
-                console.log('[EditProductModal] Создание нового продукта');
                 result = await uploadProductWithImages({
                     formData: productData,
                     images: formData.images || []
                 });
             }
 
-            console.log('[EditProductModal] Результат от API:', result);
-
             // Проверяем результат
             if (result && (result.status === 'success' || result.success)) {
-                if (shouldPublish && product?.id && user?.role === 'ADMIN') {
+                const hideFromStorefront = canChangeStorefrontVisibility && formData.isActive === false;
+                const publishRequested = shouldPublish && !hideFromStorefront;
+
+                if (publishRequested && product?.id && user?.role === 'ADMIN') {
                     const publishPrice = parseFloat(productData.price);
                     const publishItemsPerBox = parseInt(productData.itemsPerBox, 10) || 1;
                     const publishBoxPrice = productData.boxPrice
@@ -1021,8 +1053,10 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                     discount: productData.discount ? parseFloat(productData.discount) : (product?.discount || null),
                     stockQuantity: parseInt(productData.stockQuantity, 10) || product?.stockQuantity || 0,
                     images: formData.images, // Обновленные изображения
-                    isActive: shouldPublish ? true : product?.isActive,
-                    moderationStatus: shouldPublish ? 'APPROVED' : product?.moderationStatus,
+                    isActive: publishRequested
+                        ? true
+                        : (canChangeStorefrontVisibility ? formData.isActive !== false : product?.isActive),
+                    moderationStatus: publishRequested ? 'APPROVED' : product?.moderationStatus,
                 };
 
                 if (apiUpdatedProduct?.supplierProposedPrice !== undefined) {
@@ -1031,8 +1065,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 if (apiUpdatedProduct?.supplierProposedBoxPrice !== undefined) {
                     updatedProductData.supplierProposedBoxPrice = apiUpdatedProduct.supplierProposedBoxPrice;
                 }
-
-                console.log('[EditProductModal] Передаем обновленные данные в onSave:', updatedProductData);
 
                 if (user?.role === 'SUPPLIER') {
                     showCustomAlert({
@@ -1046,7 +1078,19 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                         }],
                         showCloseButton: false,
                     });
-                } else if (shouldPublish && user?.role === 'ADMIN') {
+                } else if (hideFromStorefront) {
+                    showCustomAlert({
+                        type: 'success',
+                        title: 'Товар скрыт с витрины',
+                        message: 'Покупатели больше не увидят этот товар. Вернуть его можно тем же переключателем.',
+                        buttons: [{
+                            text: 'OK',
+                            style: 'primary',
+                            onPress: () => finalizeSave(updatedProductData),
+                        }],
+                        showCloseButton: false,
+                    });
+                } else if (publishRequested && user?.role === 'ADMIN') {
                     showCustomAlert({
                         type: 'success',
                         title: 'Товар опубликован',
@@ -1084,7 +1128,6 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 });
             }
         } catch (error) {
-            console.error('EditProductModal: Ошибка при отправке формы:', error);
             const errorMessage = error?.message || "Произошла ошибка при сохранении данных";
             showCustomAlert({
                 type: 'error',
@@ -1097,7 +1140,7 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
             setIsInteracting(false);
             setSubmitAction('save');
         }
-    }, [formData, product, removedImages, validateForm, isSubmitting, isInteracting, user?.role, finalizeSave, showCustomAlert]);
+    }, [formData, product, removedImages, validateForm, isSubmitting, isInteracting, user?.role, canChangeSupplier, canManageWarehouseLayout, canSetWarehousePrice, canChangeStorefrontVisibility, finalizeSave, showCustomAlert]);
 
     // Не рендерим ничего, если модальное окно не видимо или не готово
     if (!visible || !isModalReady) {
@@ -1145,7 +1188,14 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                         user={user}
                         canManageWarehouseLayout={canManageWarehouseLayout}
                         canSetWarehousePrice={canSetWarehousePrice}
+                        canChangeStorefrontVisibility={canChangeStorefrontVisibility}
                         allowedWarehouseIds={allowedWarehouseIds}
+                        warehousesWithStock={warehousesWithStock}
+                        totalStock={totalStock}
+                        availableStock={availableStock}
+                        stockLoading={stockLoading}
+                        stockError={stockError}
+                        onWarehousePriceUpdated={handleWarehousePriceUpdated}
                         styles={styles}
                         colors={colors}
                         isDark={isDark}
@@ -1344,6 +1394,11 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         lineHeight: 18,
     },
 
+    warehousePricesSection: {
+        marginTop: 8,
+        marginBottom: 8,
+    },
+
     // Stock Summary
     stockSummaryCard: {
         backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#F0F9FF',
@@ -1389,6 +1444,42 @@ const createStyles = (colors, isDark) => StyleSheet.create({
             android: {
                 elevation: isDark ? 0 : 6,
             },
+        }),
+    },
+    visibilityCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: isDark ? colors.surface : '#FFFFFF',
+        borderRadius: 12,
+        padding: 16,
+        marginBottom: 8,
+        borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+        borderColor: isDark ? colors.border : 'transparent',
+        gap: 12,
+    },
+    visibilityText: {
+        flex: 1,
+    },
+    visibilityTitle: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: colors.textPrimary,
+        fontFamily: FontFamily.sFProDisplay,
+        marginBottom: 4,
+    },
+    visibilityHint: {
+        fontSize: 13,
+        lineHeight: 18,
+        color: colors.textSecondary,
+        fontFamily: FontFamily.sFProText,
+    },
+    hideButton: {
+        backgroundColor: colors.warning || '#F59E0B',
+        ...Platform.select({
+            ios: {
+                shadowColor: colors.warning || '#F59E0B',
+            },
+            android: {},
         }),
     },
     publishButton: {

@@ -114,19 +114,37 @@ export const getStopDistrictId = (stop) => {
     return Number.isFinite(numeric) ? numeric : null;
 };
 
+const isSameLocalDay = (value, now) => {
+    const date = parseStopDateTime(value);
+    if (!date) return false;
+    return date.getFullYear() === now.getFullYear()
+        && date.getMonth() === now.getMonth()
+        && date.getDate() === now.getDate();
+};
+
 export const hasPublicVisibleTime = (stop, now = new Date()) => {
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const today = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0);
+    const todayEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+    const status = String(stop?.status || '').toUpperCase();
+    const skippedBySchedule = (stop?.schedule?.skips || []).some((skip) => (
+        isSameLocalDay(skip?.date ?? skip, today)
+    ));
 
     if (stop.schedule?.daysOfWeek?.length) {
         const days = stop.schedule.daysOfWeek
             .map((day) => Number(day))
             .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
         const start = parseStopDateTime(stop.startTime);
-        const isSkipToday = (stop.status || '').toUpperCase() === 'SKIPPED' ||
+        const isSkipToday = status === 'SKIPPED' ||
+            skippedBySchedule ||
             (stop.skipReason && start && start >= todayStart && start <= todayEnd);
 
-        return days.includes(now.getDay()) && !isSkipToday;
+        return days.includes(today.getDay()) && !isSkipToday;
+    }
+
+    if (status === 'SKIPPED' || status === 'CANCELLED' || skippedBySchedule) {
+        return false;
     }
 
     const start = parseStopDateTime(stop.startTime);

@@ -11,5 +11,5 @@ export {
     ASSISTANT_CAPABILITIES,
     ASSISTANT_ESCALATION_HINT,
 } from './constants';
-export { isAssistantRoom, isAssistantUser, ASSISTANT_BOT_EMAIL } from './lib/isAssistantRoom';
+export { isAssistantRoom, isAssistantUser, getAssistantSenderName, ASSISTANT_BOT_EMAIL } from './lib/isAssistantRoom';
 export { navigateToAssistantChat } from './lib/assistantNavigation';

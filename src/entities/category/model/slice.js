@@ -1,11 +1,5 @@
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
 import {categoryApi} from '@entities/category/api/categoryApi';
-import {
-    logCategoryProducts,
-    summarizeProducts,
-    summarizePagination,
-    summarizeReduxProductsByCategory,
-} from '@entities/category/lib/categoryProductsDebug';
 
 const PRODUCTS_BY_CATEGORY_PAGE_SIZE = 20;
 
@@ -42,12 +36,9 @@ const applyCategoryProductsResult = (state, { categoryId, products, pagination, 
     state.productsLoadingByCategory[normalizedId] = false;
     state.productsLoadingMoreByCategory[normalizedId] = false;
 
-    const incomingCount = Array.isArray(products) ? products.length : 0;
     const validProducts = Array.isArray(products)
         ? products.filter((product) => product?.id)
         : [];
-    const droppedCount = incomingCount - validProducts.length;
-    const previousCount = state.productsByCategory[normalizedId]?.length ?? 0;
 
     if (page === 1) {
         state.productsByCategory[normalizedId] = validProducts;
@@ -66,17 +57,6 @@ const applyCategoryProductsResult = (state, { categoryId, products, pagination, 
             hasMore: pagination.hasMore,
         };
     }
-
-    logCategoryProducts('redux.productsApplied', {
-        normalizedId,
-        page,
-        incomingCount,
-        storedCount: state.productsByCategory[normalizedId]?.length ?? 0,
-        previousCount,
-        droppedWithoutId: droppedCount,
-        pagination: state.productsPaginationByCategory[normalizedId],
-        allCategoryKeys: Object.keys(state.productsByCategory),
-    });
 };
 
 const isCacheValid = (lastFetchTime) => {
@@ -219,12 +199,6 @@ export const fetchProductsByCategory = createAsyncThunk(
         try {
             const normalizedCategoryId = normalizeCategoryId(categoryId);
             if (!normalizedCategoryId) {
-                logCategoryProducts('thunk.reject.invalidCategoryId', {
-                    rawCategoryId: categoryId,
-                    categoryName,
-                    page,
-                    limit,
-                });
                 return rejectWithValue('Некорректный идентификатор категории');
             }
 
@@ -233,16 +207,6 @@ export const fetchProductsByCategory = createAsyncThunk(
                 limit,
                 ...params,
             };
-
-            logCategoryProducts('thunk.start', {
-                rawCategoryId: categoryId,
-                normalizedCategoryId,
-                categoryName,
-                page,
-                limit,
-                refresh,
-                requestParams,
-            });
 
             const response = await categoryApi.getProductsByCategory(normalizedCategoryId, requestParams);
 
@@ -294,41 +258,13 @@ export const fetchProductsByCategory = createAsyncThunk(
 
             if (response && response.status === 'success') {
                 if (response.data && response.data.products) {
-                    const apiProducts = response.data.products || [];
-                    let products = apiProducts;
-                    let usedFallback = false;
-
-                    logCategoryProducts('thunk.apiProducts', {
-                        normalizedCategoryId,
-                        categoryName,
-                        page,
-                        apiProducts: summarizeProducts(apiProducts),
-                        pagination: summarizePagination(response.data.pagination),
-                    });
+                    let products = response.data.products || [];
 
                     if (page === 1 && products.length === 0) {
                         products = pickFallbackProducts();
-                        usedFallback = products.length > 0;
-                        logCategoryProducts('thunk.fallbackCatalog', {
-                            normalizedCategoryId,
-                            categoryName,
-                            fallback: summarizeProducts(products),
-                            catalogTotal: getState()?.products?.items?.length ?? 0,
-                        });
                     }
 
                     const pagination = buildPagination(response.data.pagination, products.length);
-                    const withoutId = products.filter((product) => !product?.id).length;
-
-                    logCategoryProducts('thunk.return', {
-                        normalizedCategoryId,
-                        categoryName,
-                        page,
-                        usedFallback,
-                        finalProducts: summarizeProducts(products),
-                        pagination: summarizePagination(pagination),
-                        droppedWithoutId: withoutId,
-                    });
 
                     return {
                         categoryId: normalizedCategoryId,
@@ -342,11 +278,6 @@ export const fetchProductsByCategory = createAsyncThunk(
                 if (response.data && Array.isArray(response.data)) {
                     const products = response.data;
                     const inferredHasMore = products.length >= limit;
-
-                    logCategoryProducts('thunk.return.arrayFormat', {
-                        normalizedCategoryId,
-                        products: summarizeProducts(products),
-                    });
 
                     return {
                         categoryId: normalizedCategoryId,
@@ -363,20 +294,8 @@ export const fetchProductsByCategory = createAsyncThunk(
                 }
             }
 
-            logCategoryProducts('thunk.invalidResponse', {
-                normalizedCategoryId,
-                responseStatus: response?.status,
-                responseKeys: response ? Object.keys(response) : [],
-                dataKeys: response?.data ? Object.keys(response.data) : [],
-            });
             return rejectWithValue('Некорректный формат ответа от сервера');
         } catch (error) {
-            logCategoryProducts('thunk.error', {
-                normalizedCategoryId: normalizeCategoryId(categoryId),
-                categoryName,
-                page,
-                message: error?.message || String(error),
-            });
             return rejectWithValue(handleError(error));
         }
     }
@@ -476,8 +395,6 @@ const categorySlice = createSlice({
                     return;
                 }
 
-                logCategoryProducts('redux.loading', { normalizedId, page });
-
                 if (page === 1) {
                     state.productsLoadingByCategory[normalizedId] = true;
                 } else {
@@ -501,7 +418,6 @@ const categorySlice = createSlice({
                     state.productsLoadingMoreByCategory[normalizedId] = false;
                 }
 
-                logCategoryProducts('redux.error', { normalizedId, page, error });
                 state.productsErrorByCategory[normalizedId] = error;
             },
         },
@@ -544,18 +460,11 @@ const categorySlice = createSlice({
                 .addCase(fetchCategoryById.rejected, setRejected)
 
                 .addCase(fetchProductsByCategory.pending, (state, action) => {
-                    const { categoryId, categoryName, page = 1 } = action.meta.arg || {};
+                    const { categoryId, page = 1 } = action.meta.arg || {};
                     const normalizedId = normalizeCategoryId(categoryId);
                     if (!normalizedId) {
                         return;
                     }
-
-                    logCategoryProducts('redux.pending', {
-                        normalizedId,
-                        categoryName,
-                        page,
-                        previousCount: state.productsByCategory[normalizedId]?.length ?? 0,
-                    });
 
                     if (page === 1) {
                         state.productsLoadingByCategory[normalizedId] = true;
@@ -568,7 +477,7 @@ const categorySlice = createSlice({
                     applyCategoryProductsResult(state, action.payload);
                 })
                 .addCase(fetchProductsByCategory.rejected, (state, action) => {
-                    const { categoryId, categoryName, page = 1 } = action.meta.arg || {};
+                    const { categoryId, page = 1 } = action.meta.arg || {};
                     const normalizedId = normalizeCategoryId(categoryId);
                     if (!normalizedId) {
                         return;
@@ -579,14 +488,6 @@ const categorySlice = createSlice({
                     } else {
                         state.productsLoadingMoreByCategory[normalizedId] = false;
                     }
-
-                    logCategoryProducts('redux.rejected', {
-                        normalizedId,
-                        categoryName,
-                        page,
-                        aborted: !!action.meta.aborted,
-                        error: action.payload,
-                    });
 
                     if (action.meta.aborted) {
                         return;

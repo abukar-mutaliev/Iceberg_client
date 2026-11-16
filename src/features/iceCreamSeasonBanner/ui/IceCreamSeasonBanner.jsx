@@ -4,10 +4,10 @@ import {
   Text,
   StyleSheet,
   Animated,
-  Platform,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@app/providers/themeProvider/ThemeProvider";
+import { CategoryIcon } from "@entities/category/ui/CategoryIcon";
 
 export default function IceCreamSeasonBanner() {
   const scaleAnim = useRef(new Animated.Value(0.92)).current;
@@ -18,6 +18,7 @@ export default function IceCreamSeasonBanner() {
   const gradientColors = isDark
     ? ["#4A2F3A", "#5C4733"]
     : ["#f4b0c4", "#fce0b8"];
+  const iconColor = isDark ? "#F4E3D7" : "#3a2c2c";
 
   useEffect(() => {
     Animated.parallel([
@@ -50,14 +51,23 @@ export default function IceCreamSeasonBanner() {
         end={{ x: 1, y: 0.5 }}
         style={styles.gradient}
       >
-        <View style={styles.iconWrapper}>
-          <Text style={styles.icon}>🍦</Text>
+        <View style={styles.iconRow}>
+          <CategoryIcon type="рожок" size={32} color={iconColor} />
+          <Text style={styles.arrow}>+</Text>
+          <CategoryIcon type="рыба" size={30} color={iconColor} />
         </View>
 
         <View style={styles.textBlock}>
-          <Text style={styles.title}>Сезон мороженого стартовал!</Text>
-          <Text style={styles.subtitle}>
-             Ассортимент мороженого будет пополняться каждый день
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.72}
+          >
+            В продаже мороженое и рыба
+          </Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            Мороженое пока ещё в ассортименте
           </Text>
         </View>
       </LinearGradient>
@@ -67,11 +77,11 @@ export default function IceCreamSeasonBanner() {
 
 const createStyles = (isDark) => StyleSheet.create({
   container: {
-    marginHorizontal: 10,
+    marginHorizontal: 8,
     marginTop: 0,
     marginBottom: 10,
-    borderRadius: 16,
-    elevation: 4,
+    borderRadius: 12,
+    elevation: 3,
     shadowColor: "#000",
     shadowOpacity: isDark ? 0.4 : 0.1,
     shadowRadius: 8,
@@ -81,27 +91,27 @@ const createStyles = (isDark) => StyleSheet.create({
   gradient: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingLeft: 14,
-    paddingRight: 18,
-    borderRadius: 16,
+    paddingVertical: 10,
+    paddingLeft: 12,
+    paddingRight: 12,
+    borderRadius: 12,
     overflow: "hidden",
     borderWidth: isDark ? 1 : 0,
     borderColor: isDark ? "rgba(244, 176, 196, 0.2)" : "transparent",
   },
 
-  iconWrapper: {
-    width: 56,
-    height: 56,
-    justifyContent: "center",
+  iconRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginRight: 12,
+    marginRight: 10,
   },
 
-  icon: {
-    fontSize: Platform.OS === "ios" ? 42 : 38,
-    lineHeight: Platform.OS === "ios" ? 50 : 46,
-    textAlign: "center",
+  arrow: {
+    fontSize: 13,
+    lineHeight: 16,
+    marginHorizontal: 4,
+    color: isDark ? "rgba(244, 227, 215, 0.7)" : "#5f4b4b",
+    fontWeight: "700",
   },
 
   textBlock: {
@@ -109,14 +119,14 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   title: {
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "700",
     color: isDark ? "#F4E3D7" : "#3a2c2c",
   },
 
   subtitle: {
-    fontSize: 13,
+    fontSize: 12,
     color: isDark ? "rgba(244, 227, 215, 0.75)" : "#5f4b4b",
-    marginTop: 3,
+    marginTop: 1,
   },
 });

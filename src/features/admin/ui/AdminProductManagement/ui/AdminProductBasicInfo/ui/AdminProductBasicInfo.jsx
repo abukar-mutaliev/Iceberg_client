@@ -79,8 +79,8 @@ export const AdminProductBasicInfo = ({
                     <InfoCard
                         icon="📊"
                         title="Статус"
-                        value={product.isActive !== false ? 'Активен' : 'Неактивен'}
-                        subtitle={product.isActive !== false ? 'Товар доступен для продажи' : 'Товар скрыт от покупателей'}
+                        value={product.isActive !== false ? 'На витрине' : 'Скрыт с витрины'}
+                        subtitle={product.isActive !== false ? 'Товар виден покупателям' : 'Товар не отображается на витрине'}
                         fullWidth={true}
                     />
                 </View>

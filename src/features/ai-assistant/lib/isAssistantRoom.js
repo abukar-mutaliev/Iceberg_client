@@ -48,6 +48,10 @@ export const isAssistantUser = (user) => {
     return getUserDisplayName(user) === ASSISTANT_CHAT_TITLE;
 };
 
+export const getAssistantSenderName = (user) => (
+    isAssistantUser(user) ? ASSISTANT_CHAT_TITLE : null
+);
+
 /**
  * Определяет, является ли комната диалогом с ИИ-помощником.
  * Проверяет type/roomType, title/displayName и email бота среди участников.

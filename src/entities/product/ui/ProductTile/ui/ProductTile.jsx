@@ -47,10 +47,6 @@ class ProductTileErrorBoundary extends React.Component {
         return { hasError: true, error };
     }
 
-    componentDidCatch(error, errorInfo) {
-        console.error('ProductTile Error:', error, errorInfo);
-    }
-
     render() {
         if (this.state.hasError) {
             return (
@@ -111,7 +107,6 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
     }, [navigation]);
 
     if (!product || typeof product !== 'object' || !product.id) {
-        console.warn('ProductTile: Невалидный продукт:', product);
         return (
             <View style={[styles.errorContainer, themedStyles.errorContainer]}>
                 <Text style={[styles.errorText, themedStyles.errorText]}>Нет данных</Text>
@@ -127,8 +122,7 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
                 fromScreen: safeString(route?.params?.fromScreen),
                 previousProductId: route?.params?.previousProductId || null
             };
-        } catch (error) {
-            console.warn('ProductTile: Ошибка при получении параметров маршрута:', error);
+        } catch {
             return {
                 currentRoute: 'Unknown',
                 currentProductId: null,
@@ -350,8 +344,7 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
                 isActive: product.isActive !== false,
                 priceInfo: priceInfo // Сохраняем priceInfo для возможного использования
             };
-        } catch (error) {
-            console.error('ProductTile: Ошибка при обработке данных продукта:', error);
+        } catch {
             return {
                 id: product.id,
                 name: 'Товар',
@@ -365,17 +358,6 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
         }
     }, [product, imageArray, getImageSource]);
 
-    // Убираем избыточное логирование, которое может вызывать проблемы производительности
-    // if (process.env.NODE_ENV === 'development') {
-    //     console.log('ProductTile - Маршрут:', {
-    //         name: routeParams.currentRoute,
-    //         productId: routeParams.currentProductId,
-    //         fromScreen: routeParams.fromScreen,
-    //         previousProductId: routeParams.previousProductId,
-    //         targetProductId: productData?.id
-    //     });
-    // }
-
     const handleProductPress = useCallback(() => {
         try {
             // Блокируем переход если происходит прокрутка или свайп
@@ -386,31 +368,21 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
             // Защита от множественных нажатий с использованием timestamp
             const now = Date.now();
             if (now - lastPressTimeRef.current < 500) {
-                console.log('ProductTile: Двойное нажатие обнаружено, игнорируем');
                 return;
             }
             lastPressTimeRef.current = now;
             
             // Защита от множественных нажатий
             if (isNavigatingRef.current) {
-                console.log('ProductTile: Навигация уже в процессе, игнорируем нажатие');
                 return;
             }
 
-            console.log('ProductTile: Нажатие на продукт:', { 
-                id: productData?.id, 
-                name: productData?.name,
-                hasOnPress: typeof onPress === 'function'
-            });
-
             if (onPress && typeof onPress === 'function') {
-                console.log('ProductTile: Вызываем кастомный onPress с полным объектом продукта');
                 onPress(productData);
                 return;
             }
 
             if (!productData?.id) {
-                console.warn('ProductTile: отсутствует ID продукта');
                 return;
             }
 
@@ -419,7 +391,6 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
 
             // УПРОЩАЕМ ЛОГИКУ: всегда используем navigate вместо replace
             // Это предотвращает конфликты ViewState при переходах между продуктами
-            console.log('ProductTile: Навигация к ProductDetail');
             navigation.navigate('ProductDetail', {
                 productId: productData.id,
                 fromScreen: routeParams.currentRoute || 'ProductTile',
@@ -430,8 +401,7 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
             setTimeout(() => {
                 isNavigatingRef.current = false;
             }, 450);
-        } catch (error) {
-            console.error('ProductTile: Ошибка при навигации:', error);
+        } catch {
             isNavigatingRef.current = false;
         }
     }, [onPress, navigation, productData, routeParams, isScrolling]);
@@ -455,8 +425,7 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
             if (!productData?.price || productData.price === 0) return { rubles: '0', kopecks: '00' };
 
             return formatPriceWithKopecks(productData.price);
-        } catch (error) {
-            console.warn('ProductTile: Ошибка форматирования цены:', error);
+        } catch {
             return { rubles: String(productData?.price || 0), kopecks: '00' };
         }
     }, [productData?.price, formatPriceWithKopecks]);
@@ -593,7 +562,11 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
                 ) : null}
             </TouchableOpacity>
             {!hideAddToCart && (
-                <View style={styles.addButtonContainer}>
+                <View style={
+                    productData.isActive && productData.availableQuantity > 0
+                        ? styles.addButtonContainer
+                        : styles.unavailableButtonContainer
+                }>
                     <AddToCartButton 
                         product={productData}
                         size="small"
@@ -618,8 +591,7 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
         if (prevProps.testID !== nextProps.testID) return false;
 
         return true;
-    } catch (error) {
-        console.error('ProductTile: Ошибка в функции сравнения:', error);
+    } catch {
         return false; 
     }
 });
@@ -642,8 +614,7 @@ function getProductImage(product) {
             return normalizeImageSource(product.image) || placeholderImage;
         }
         return placeholderImage;
-    } catch (error) {
-        console.warn('Ошибка при получении изображения продукта:', error);
+    } catch {
         return placeholderImage;
     }
 }
@@ -775,6 +746,13 @@ const styles = StyleSheet.create({
         width: 45,
         height: 40,
         zIndex: 2,
+    },
+    unavailableButtonContainer: {
+        position: 'absolute',
+        right: 8,
+        bottom: 8,
+        zIndex: 2,
+        maxWidth: '72%',
     },
     errorContainer: {
         width: normalize(192),

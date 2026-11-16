@@ -19,6 +19,9 @@ import {fetchProductById} from '@entities/product/model/slice';
 import {PROCESSING_ROLE_LABELS} from '@entities/admin/lib/constants';
 import {useTheme} from '@app/providers/themeProvider/ThemeProvider';
 import {formatAmount} from '@shared/lib/orderUtils';
+import {getAssistantSenderName} from '@features/ai-assistant';
+import {parseAppSurveyMessage} from '@entities/chat/lib/appSurveyMessage';
+import {AppSurveyChatModal} from '@features/help/ui/AppSurveyChatModal';
 
 // ============= ТЕМИЗАЦИЯ СТИЛЕЙ =============
 
@@ -1794,6 +1797,7 @@ export const MessageBubble = memo(({
                                        onSenderNamePress = null
                                    }) => {
     const styles = useMessageStyles();
+    const [surveyOpen, setSurveyOpen] = useState(false);
     const senderId = message?.senderId ?? message?.sender?.id;
     const isOwn = senderId != null && currentUserId != null
         && Number(senderId) === Number(currentUserId);
@@ -1858,6 +1862,9 @@ export const MessageBubble = memo(({
         if (roomTypeUpper !== 'GROUP' && roomTypeUpper !== 'BROADCAST') {
             return null;
         }
+
+        const assistantName = getAssistantSenderName(message?.sender);
+        if (assistantName) return assistantName;
 
         // Проверяем данные из message.sender
         if (message?.sender) {
@@ -2676,9 +2683,90 @@ export const MessageBubble = memo(({
         );
     }
 
+    const surveyPayload = parseAppSurveyMessage(message);
+    if (surveyPayload) {
+        return (
+            <>
+                <BubbleContainer
+                    isOwn={isOwn}
+                    time={time}
+                    status={status}
+                    avatarUri={avatarUri}
+                    showAvatar={showAvatar}
+                    text={''}
+                    hasImage={false}
+                    isSelectionMode={isSelectionMode}
+                    isSelected={isSelected}
+                    isHighlighted={isHighlighted}
+                    isPressed={isPressed}
+                    isContextMenuActive={isContextMenuActive}
+                    canDelete={canDelete}
+                    onToggleSelection={onToggleSelection}
+                    onLongPress={onLongPress}
+                    onPress={onPress}
+                    onAvatarPress={onAvatarPress}
+                    replyTo={message.replyTo}
+                    onReplyPress={onReplyPress}
+                    onReply={() => onReply?.(message)}
+                    currentUserId={currentUserId}
+                    showSenderName={showSenderName}
+                    senderName={senderName}
+                    senderId={senderId}
+                    senderNameColor={senderNameColor}
+                    onSenderNamePress={onSenderNamePress}
+                    isForwarded={isForwarded}
+                >
+                    <TouchableOpacity
+                        style={styles.orderCard}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                            if (isSelectionMode) {
+                                onToggleSelection?.();
+                                return;
+                            }
+                            setSurveyOpen(true);
+                        }}
+                    >
+                        <View style={styles.orderCardHeader}>
+                            <Ionicons name="chatbubble-ellipses-outline" size={18} color={styles.orderCardTitle.color} />
+                            <Text style={styles.orderCardTitle} numberOfLines={1}>
+                                {surveyPayload.title || 'Ваши пожелания'}
+                            </Text>
+                        </View>
+                        <Text style={styles.orderCardMeta}>
+                            {surveyPayload.subtitle || 'Как работает приложение, чем довольны и что стоит изменить'}
+                        </Text>
+                        <Text style={styles.orderCardHint}>Пройти опрос</Text>
+                    </TouchableOpacity>
+                </BubbleContainer>
+                {message?.reactions && message.reactions.length > 0 && (
+                    <View style={[styles.reactionsWrapper, isOwn ? styles.reactionsWrapperOwn : styles.reactionsWrapperOther]}>
+                        <MessageReactions
+                            reactions={message.reactions}
+                            currentUserId={currentUserId}
+                            messageId={message.id}
+                            onReactionPress={onAddReaction}
+                            onReactionLongPress={onAddReaction}
+                        />
+                    </View>
+                )}
+                {surveyOpen && (
+                    <AppSurveyChatModal visible onClose={() => setSurveyOpen(false)} />
+                )}
+            </>
+        );
+    }
+
+    const rawText = typeof message?.content === 'string' ? message.content : '';
+    const assistantName = getAssistantSenderName(message?.sender);
+    const legacyPrefix = assistantName ? `${assistantName}: ` : '';
+    const text = legacyPrefix && rawText.startsWith(legacyPrefix)
+        ? rawText.slice(legacyPrefix.length)
+        : rawText;
+
     return (
         <TextMessage
-            text={message?.content || ''}
+            text={text}
             isOwn={isOwn}
             time={time}
             status={status}

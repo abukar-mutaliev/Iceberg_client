@@ -118,15 +118,6 @@ export const fetchCart = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при загрузке корзины');
             }
         } catch (error) {
-            // Не логируем ошибки 401 для корзины (корзина скрыта в первой версии приложения)
-            const is401Error = error.response?.status === 401 || 
-                              error.message?.includes('401') || 
-                              error.message?.includes('токена истек') ||
-                              error.message?.includes('Срок действия токена');
-            
-            if (!is401Error) {
-                console.error('Ошибка при загрузке корзины:', error);
-            }
             return rejectWithValue(error.message || 'Ошибка при загрузке корзины');
         }
     }
@@ -167,7 +158,6 @@ export const fetchCartStats = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при загрузке статистики корзины');
             }
         } catch (error) {
-            console.error('Ошибка при загрузке статистики корзины:', error);
             return rejectWithValue(error.message || 'Ошибка при загрузке статистики корзины');
         }
     }
@@ -185,13 +175,11 @@ export const fetchDetailedCartStats = createAsyncThunk(
             const isCartAvailable = userRole === 'CLIENT' || !isAuthenticated;
 
             if (!isCartAvailable) {
-                console.log(`🛒 fetchDetailedCartStats: Detailed cart stats not available for role ${userRole || 'unknown'}, skipping fetch`);
                 return rejectWithValue('Детальная статистика корзины недоступна для данной роли');
             }
 
             // Для неавторизованных пользователей возвращаем базовую статистику
             if (!isAuthenticated) {
-                console.log(`🛒 fetchDetailedCartStats: Guest user detected, returning basic stats`);
                 return {
                     bySupplier: {},
                     byCategory: {},
@@ -208,7 +196,6 @@ export const fetchDetailedCartStats = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при загрузке детальной статистики');
             }
         } catch (error) {
-            console.error('Ошибка при детальной статистики:', error);
             return rejectWithValue(error.message || 'Ошибка при загрузке детальной статистики');
         }
     }
@@ -245,7 +232,6 @@ export const addToCart = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при добавлении товара в корзину');
             }
         } catch (error) {
-            console.error('Ошибка при добавлении товара в корзину:', error);
             return rejectWithValue(error.message || 'Ошибка при добавлении товара в корзину');
         }
     }
@@ -274,7 +260,6 @@ export const updateCartItem = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при обновлении товара в корзине');
             }
         } catch (error) {
-            console.error('Ошибка при обновлении товара в корзине:', error);
             return rejectWithValue(error.message || 'Ошибка при обновлении товара в корзине');
         }
     }
@@ -299,7 +284,6 @@ export const removeFromCart = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при удалении товара из корзины');
             }
         } catch (error) {
-            console.error('Ошибка при удалении товара из корзины:', error);
             return rejectWithValue(error.message || 'Ошибка при удалении товара из корзины');
         }
     }
@@ -325,7 +309,6 @@ export const clearCart = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при очистке корзины');
             }
         } catch (error) {
-            console.error('Ошибка при очистке корзины:', error);
             return rejectWithValue(error.message || 'Ошибка при очистке корзины');
         }
     }
@@ -343,7 +326,6 @@ export const validateCart = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при валидации корзины');
             }
         } catch (error) {
-            console.error('Ошибка при валидации корзины:', error);
             return rejectWithValue(error.message || 'Ошибка при валидации корзины');
         }
     }
@@ -361,7 +343,6 @@ export const validateCartDetailed = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при детальной валидации корзины');
             }
         } catch (error) {
-            console.error('Ошибка при детальной валидации корзины:', error);
             return rejectWithValue(error.message || 'Ошибка при детальной валидации корзины');
         }
     }
@@ -379,7 +360,6 @@ export const checkout = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при создании заказа');
             }
         } catch (error) {
-            console.error('Ошибка при создании заказа:', error);
             return rejectWithValue(error.message || 'Ошибка при создании заказа');
         }
     }
@@ -397,7 +377,6 @@ export const prepareCheckout = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при подготовке заказа');
             }
         } catch (error) {
-            console.error('Ошибка при подготовке заказа:', error);
             return rejectWithValue(error.message || 'Ошибка при подготовке заказа');
         }
     }
@@ -433,7 +412,6 @@ export const mergeCart = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при объединении корзин');
             }
         } catch (error) {
-            console.error('Ошибка при объединении корзин:', error);
             return rejectWithValue(error.message || 'Ошибка при объединении корзин');
         }
     }
@@ -472,7 +450,6 @@ export const setClientType = createAsyncThunk(
                 }
             }
         } catch (error) {
-            console.error('Ошибка при изменении типа клиента:', error);
             return rejectWithValue(error.message || 'Ошибка при изменении типа клиента');
         }
     }
@@ -490,7 +467,6 @@ export const bulkUpdateQuantities = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при массовом обновлении количества');
             }
         } catch (error) {
-            console.error('Ошибка при массовом обновлении количества:', error);
             return rejectWithValue(error.message || 'Ошибка при массовом обновлении количества');
         }
     }
@@ -508,7 +484,6 @@ export const bulkRemoveItems = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при массовом удалении товаров');
             }
         } catch (error) {
-            console.error('Ошибка при массовом удалении товаров:', error);
             return rejectWithValue(error.message || 'Ошибка при массовом удалении товаров');
         }
     }
@@ -526,7 +501,6 @@ export const calculateShipping = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при расчете доставки');
             }
         } catch (error) {
-            console.error('Ошибка при расчете доставки:', error);
             return rejectWithValue(error.message || 'Ошибка при расчете доставки');
         }
     }
@@ -544,7 +518,6 @@ export const applyDiscount = createAsyncThunk(
                 throw new Error(response.message || 'Ошибка при применении скидки');
             }
         } catch (error) {
-            console.error('Ошибка при применении скидки:', error);
             return rejectWithValue(error.message || 'Ошибка при применении скидки');
         }
     }
@@ -653,14 +626,11 @@ const removeFromGuestCart = async (itemId, getState) => {
 // Вспомогательная функция для подсчета статистики
 const calculateCartStats = (items = [], clientType = 'RETAIL') => {
     const validItems = items.filter(item => item?.product && item.quantity > 0);
-    console.log(`🛒 calculateCartStats: Processing ${validItems.length} valid items`);
 
     return validItems.reduce((acc, item) => {
         const product = item.product;
         const itemsPerBox = product.itemsPerBox || 1;
         const boxPrice = product.boxPrice || (product.price * itemsPerBox);
-
-        console.log(`🛒 calculateCartStats: Item ${product.name}, quantity: ${item.quantity}, price: ${product.price}, boxPrice: ${boxPrice}, itemsPerBox: ${itemsPerBox}`);
 
         let finalBoxPrice = boxPrice;
         let itemSavings = 0;
@@ -676,8 +646,6 @@ const calculateCartStats = (items = [], clientType = 'RETAIL') => {
 
         const itemTotal = item.quantity * finalBoxPrice;
         const totalItemsForThisProduct = item.quantity * itemsPerBox;
-
-        console.log(`🛒 calculateCartStats: Item total: ${itemTotal}, finalBoxPrice: ${finalBoxPrice}`);
 
         return {
             totalBoxes: acc.totalBoxes + item.quantity, // Количество коробок
@@ -805,8 +773,6 @@ const cartSlice = createSlice({
                     state.removedItems = data.removedItems || [];
                     state.updatedItems = data.updatedItems || [];
                     state.lastFetchTime = Date.now();
-                } else {
-                    console.log('🔄 fetchCart.fulfilled: Skipping update because data is from cache');
                 }
             })
             .addCase(fetchCart.rejected, (state, action) => {
@@ -857,7 +823,6 @@ const cartSlice = createSlice({
                     state.totalAmount = calculatedStats.totalAmount;
                     state.totalSavings = calculatedStats.totalSavings;
                     state.itemsCount = calculatedStats.itemsCount;
-                    console.log(`🛒 addToCart.fulfilled: Guest cart updated, totalAmount: ${calculatedStats.totalAmount}`);
                 } else {
                     // Для обычной корзины - оптимистическое обновление массива items
                     if (product && !Array.isArray(state.items)) {
@@ -1096,15 +1061,9 @@ const cartSlice = createSlice({
                 const shouldKeepCart = requiresClientChoice || isOnlinePayment;
                 
                 if (shouldKeepCart) {
-                    console.log('🛒 Корзина НЕ очищается:', {
-                        requiresClientChoice,
-                        isOnlinePayment,
-                        orderStatus
-                    });
                     // Сбрасываем кэш для возможной перезагрузки
                     state.lastFetchTime = null;
                 } else {
-                    console.log('🗑️ Корзина очищается - заказ успешно оформлен (не онлайн оплата)');
                     state.items = [];
                     state.totalItems = 0;
                     state.totalAmount = 0;

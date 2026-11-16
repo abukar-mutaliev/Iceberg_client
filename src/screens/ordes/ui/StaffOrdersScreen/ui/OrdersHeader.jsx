@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { OrdersFilters } from '@features/order/ui/OrdersFilters';
 import ArrowBackIcon from '@shared/ui/Icon/Common/ArrowBackIcon';
+import { getStaffStatusFilterOptions } from '@entities/order/lib/constants';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@shared/ui/OrderDetailsStyles';
@@ -36,6 +37,15 @@ export const OrdersHeader = ({
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
     const headerForeground = isDark ? ON_PRIMARY_COLOR : colors.textPrimary;
+    const statusOptions = useMemo(
+        () => getStaffStatusFilterOptions({
+            showHistory,
+            showWaitingStock,
+            processingRole: actualProcessingRole,
+            canViewAllOrders
+        }),
+        [showHistory, showWaitingStock, actualProcessingRole, canViewAllOrders]
+    );
 
     const renderTabs = (containerStyle) => (
         (currentUser?.role === 'EMPLOYEE' || currentUser?.role === 'ADMIN') && (
@@ -162,6 +172,7 @@ export const OrdersHeader = ({
                     type="staff"
                     filters={filters}
                     onFiltersChange={onFiltersChange}
+                    statuses={statusOptions}
                     showProcessingToggle={false}
                     embeddedInDarkHeader={isDark}
                     integratedInHeader

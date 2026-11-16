@@ -20,6 +20,8 @@ import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 
 import { CartService, clearCart, clearCartCache } from '@entities/cart';
 import { fetchPendingPaymentCount } from '@entities/order';
+import ProductsService from '@entities/product/api/productsApi';
+import { isWeightBasedProduct } from '@shared/lib/isWeightBasedProduct';
 import { AddressPickerModal, DeliveryAddressApi } from '@entities/deliveryAddress';
 import { useDelivery, DeliveryTypeSelector, DeliveryInfo } from '@entities/delivery';
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
@@ -61,6 +63,101 @@ export const CheckoutScreen = ({ navigation, route }) => {
         paymentMethod: 'ONLINE'
     });
     const [selectedWarehouse, setSelectedWarehouse] = useState(null);
+    const [fetchedFish, setFetchedFish] = useState(false);
+    const [categoryLookupDone, setCategoryLookupDone] = useState(false);
+
+    const catalogById = useSelector((state) => state.products?.byId);
+    const catalogItems = useSelector((state) => state.products?.items);
+
+    const itemIdsKey = useMemo(
+        () => items
+            .map((item) => item.productId || item.product?.id)
+            .filter(Boolean)
+            .join(','),
+        [items]
+    );
+
+    // В ответе корзины категории нет, поэтому рыбу ищем ещё в каталоге и в карточке товара.
+    const knownFish = useMemo(() => {
+        if (stats.hasWeightBasedItems === true) return true;
+
+        const findCatalogProduct = (id) => {
+            if (id == null) return null;
+            return catalogById?.[id]
+                || catalogById?.[String(id)]
+                || (Array.isArray(catalogItems)
+                    ? catalogItems.find((product) => String(product?.id) === String(id))
+                    : null)
+                || null;
+        };
+
+        return items.some((item) => {
+            const id = item.productId || item.product?.id;
+            return isWeightBasedProduct(item?.product)
+                || isWeightBasedProduct(item)
+                || isWeightBasedProduct(findCatalogProduct(id));
+        });
+    }, [items, stats.hasWeightBasedItems, catalogById, catalogItems]);
+
+    const needsCategoryLookup = useMemo(() => {
+        if (knownFish || items.length === 0) return false;
+
+        const hasCategorySignal = (source) => Boolean(
+            source
+            && (
+                source.isWeightBased != null
+                || source.boxInfo?.isWeightBased != null
+                || Array.isArray(source.categories)
+                || source.category != null
+            )
+        );
+
+        return items.some((item) => {
+            const id = item.productId || item.product?.id;
+            const catalogProduct = id == null
+                ? null
+                : (catalogById?.[id]
+                    || catalogById?.[String(id)]
+                    || (Array.isArray(catalogItems)
+                        ? catalogItems.find((product) => String(product?.id) === String(id))
+                        : null));
+            return !hasCategorySignal(item?.product) && !hasCategorySignal(catalogProduct);
+        });
+    }, [knownFish, items, catalogById, catalogItems]);
+
+    useEffect(() => {
+        if (!needsCategoryLookup) {
+            setCategoryLookupDone(true);
+            return undefined;
+        }
+
+        let cancelled = false;
+        setCategoryLookupDone(false);
+
+        const ids = [...new Set(itemIdsKey.split(',').filter(Boolean))];
+        Promise.all(ids.map(async (id) => {
+            try {
+                const response = await ProductsService.getProductById(id);
+                const product = response?.data || response?.product || response;
+                return isWeightBasedProduct(product);
+            } catch (error) {
+                console.warn('Не удалось определить категорию товара', id, error?.message);
+                return false;
+            }
+        })).then((flags) => {
+            if (cancelled) return;
+            setFetchedFish(flags.some(Boolean));
+            setCategoryLookupDone(true);
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [needsCategoryLookup, itemIdsKey]);
+
+    const hasFishItems = knownFish || fetchedFish;
+    // Пока категория не известна, цену доставки не показываем: иначе блок рыбы успевает мелькнуть.
+    const hideDeliveryPrice = hasFishItems || (needsCategoryLookup && !categoryLookupDone);
 
 
     useEffect(() => {
@@ -313,34 +410,20 @@ export const CheckoutScreen = ({ navigation, route }) => {
                             )}
                             
                             {/* Сумма товаров */}
-                            {stats.hasWeightBasedItems ? (
+                            {hasFishItems ? (
                                 <Text style={[styles.orderLabel, { marginBottom: 8 }]}>
                                     В заказе есть весовой товар. Итоговую цену сообщит менеджер после взвешивания, оплата — после подтверждения.
                                 </Text>
                             ) : null}
                             <View style={styles.orderRow}>
                                 <Text style={styles.orderLabel}>
-                                    {stats.hasWeightBasedItems ? 'Сумма товаров ≈' : 'Сумма товаров:'}
+                                    {hasFishItems ? 'Сумма товаров ≈' : 'Сумма товаров:'}
                                 </Text>
                                 <Text style={styles.orderValue}>
                                     {formatPrice(stats.totalAmount || 0)}
                                 </Text>
                             </View>
                             
-                            {/* Стоимость доставки с сервера */}
-                            {deliveryType === 'DELIVERY' && (
-                                <View style={styles.orderRow}>
-                                    <Text style={styles.orderLabel}>Доставка:</Text>
-                                    {calculating ? (
-                                        <ActivityIndicator size="small" color={colors.primary} />
-                                    ) : (
-                                        <Text style={styles.orderValue}>
-                                            {formatPrice(deliveryCost)}
-                                        </Text>
-                                    )}
-                                </View>
-                            )}
-
                             {/* Для самовывоза показываем информацию о бесплатной доставке */}
                             {deliveryType === 'PICKUP' && (
                                 <View style={styles.orderRow}>
@@ -350,14 +433,10 @@ export const CheckoutScreen = ({ navigation, route }) => {
                             )}
                             <View style={[styles.orderRow, styles.totalRow]}>
                                 <Text style={styles.totalLabel}>
-                                    {stats.hasWeightBasedItems ? 'Итого ≈' : 'Итого:'}
+                                    {hasFishItems ? 'Итого ≈' : 'Итого:'}
                                 </Text>
                                 <Text style={styles.totalValue}>
-                                    {(() => {
-                                        const baseAmount = stats.finalPrice || stats.totalAmount || 0;
-                                        const deliveryAmount = deliveryType === 'DELIVERY' ? deliveryCost : 0;
-                                        return formatPrice(baseAmount + deliveryAmount);
-                                    })()}
+                                    {formatPrice(stats.finalPrice || stats.totalAmount || 0)}
                                 </Text>
                             </View>
                         </View>
@@ -425,8 +504,8 @@ export const CheckoutScreen = ({ navigation, route }) => {
                         )}
 
 
-                        {/* Информация о доставке — только для доставки */}
-                        {deliveryType === 'DELIVERY' && (
+                        {/* Информация о доставке — только для доставки. Для рыбы цену не показываем. */}
+                        {deliveryType === 'DELIVERY' && !hideDeliveryPrice && (
                             <View style={styles.deliveryAddressSection}>
                                 <View style={styles.deliveryInfoSection}>
                                     <DeliveryInfo
@@ -486,7 +565,7 @@ export const CheckoutScreen = ({ navigation, route }) => {
                                 <View style={styles.paymentMethodContent}>
                                     <Text style={styles.paymentMethodTitle}>Онлайн оплата</Text>
                                     <Text style={styles.paymentMethodDescription}>
-                                        Безопасная оплата через Т-Бизнес
+                                        Безопасная оплата через T-Pay или СПБ
                                     </Text>
                                 </View>
                             </View>
@@ -494,9 +573,9 @@ export const CheckoutScreen = ({ navigation, route }) => {
                             <View style={styles.preauthorizationInfo}>
                                 <Icon name="security" size={16} color={colors.success} />
                                 <Text style={styles.preauthorizationText}>
-                                    {stats.hasWeightBasedItems
+                                    {hasFishItems
                                         ? 'Сначала менеджер подтвердит итоговую сумму, затем вы оплатите заказ в приложении. Сотрудник не имеет права принимать перевод на личную карту.'
-                                        : 'Оплата только в приложении через Т-Банк. Сотрудник не имеет права просить перевод на личную карту.'}
+                                        : 'Оплата только в приложении. Сотрудник не имеет права просить перевод на личную карту.'}
                                 </Text>
                             </View>
                         </View>
@@ -751,7 +830,7 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     },
 
     paymentMethodDescription: {
-        fontSize: normalize(14),
+        fontSize: normalize(13),
         fontFamily: FontFamily.sFProText || 'SF Pro Text',
         color: colors.textSecondary,
     },
