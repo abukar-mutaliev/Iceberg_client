@@ -29,6 +29,7 @@ export default {
             'expo-asset',
             'expo-audio',
             'expo-sharing',
+            'expo-status-bar',
             'expo-sqlite',
             [
                 'expo-location',
