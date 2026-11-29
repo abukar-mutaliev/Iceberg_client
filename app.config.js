@@ -100,7 +100,7 @@ export default {
             rustoreProjectId: process.env.EXPO_PUBLIC_RUSTORE_PROJECT_ID || 'lTkNaNfvb3nRgzw9vqtltesSJyeNgaBH',
         },
         owner: 'abuingush',
-        runtimeVersion: '1.0.0',
+        runtimeVersion: '2.0.0',
         updates: {
             enabled: true,
             fallbackToCacheTimeout: 0,

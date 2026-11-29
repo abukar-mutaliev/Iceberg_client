@@ -63,6 +63,7 @@
     "expo-sharing": "~58.0.24",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.23",
     "lodash": "^4.17.21",
     "lucide-react-native": "^0.503.0",
