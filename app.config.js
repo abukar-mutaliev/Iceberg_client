@@ -46,6 +46,7 @@ export default {
                     android: {
                         minSdkVersion: 24,
                         compileSdkVersion: 37,
+                        kotlinVersion: '2.4.0',
                         targetSdkVersion: 36,
                         // Старый artifactory-external.vkpartner.ru больше не отдаёт ru.rustore.sdk:pushclient.
                         // rustore-exposed — актуальный репозиторий SDK, vkteam — tracer-manifest 1.0.1.

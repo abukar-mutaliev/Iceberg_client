@@ -368,56 +368,6 @@ post_install do |installer|${fixCode}end
 };
 
 /**
- * Исправление: FirebaseCoreInternal (Swift pod) зависит от GoogleUtilities,
- * который не определяет module maps. При сборке static libraries это обязательно.
- * Добавляем modular_headers для проблемных Firebase-зависимостей в Podfile.
- */
-const withFirebaseModularHeaders = (config) => {
-  return withDangerousMod(config, [
-    'ios',
-    async (config) => {
-      const podfilePath = path.join(config.modRequest.platformProjectRoot, 'Podfile');
-
-      if (fs.existsSync(podfilePath)) {
-        let podfileContent = fs.readFileSync(podfilePath, 'utf8');
-
-        const marker = '# FIREBASE FIX: modular headers for GoogleUtilities';
-        if (!podfileContent.includes(marker)) {
-          const modularHeadersBlock = [
-            '',
-            marker,
-            "pod 'GoogleUtilities', :modular_headers => true",
-            "pod 'FirebaseCore', :modular_headers => true",
-            "pod 'FirebaseCoreInternal', :modular_headers => true",
-            "pod 'FirebaseCoreExtension', :modular_headers => true",
-            "pod 'FirebaseInstallations', :modular_headers => true",
-            "pod 'FirebaseMessaging', :modular_headers => true",
-            "pod 'GoogleDataTransport', :modular_headers => true",
-            "pod 'nanopb', :modular_headers => true",
-            '',
-          ].join('\n  ');
-
-          const targetRegex = /target ['"]Iceberg['"] do/;
-          const targetMatch = podfileContent.match(targetRegex);
-
-          if (targetMatch) {
-            podfileContent = podfileContent.replace(
-              targetRegex,
-              `${targetMatch[0]}\n  ${modularHeadersBlock}`
-            );
-          }
-
-          fs.writeFileSync(podfilePath, podfileContent, 'utf8');
-          console.log('✅ [Firebase Fix] Добавлены modular headers для GoogleUtilities и Firebase pods');
-        }
-      }
-
-      return config;
-    },
-  ]);
-};
-
-/**
  * Плагин для настройки RuStore Push SDK (VKPNS) — fallback для FCM в России.
  * Добавляет meta-data в AndroidManifest и инициализацию в MainApplication.
  */
@@ -528,7 +478,6 @@ module.exports = (config) => {
   config = withAndroidWindowSoftInputMode(config);
   config = withAndroid15Compatibility(config);
   config = withFirebaseNotificationIcon(config);
-  config = withFirebaseModularHeaders(config);
   config = withReactNativeMapsFix(config);
   config = withNotificationIcons(config);
   config = withRuStorePush(config);
