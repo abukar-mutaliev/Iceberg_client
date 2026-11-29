@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { View, StyleSheet, FlatList, ActivityIndicator, Text, TouchableOpacity, InteractionManager, StatusBar } from 'react-native';
+import { View, StyleSheet, FlatList, ActivityIndicator, Text, TouchableOpacity, StatusBar } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '@entities/auth/hooks/useAuth';
@@ -34,7 +35,7 @@ export const ProductManagementScreen = ({ route }) => {
 
     // Управление жизненным циклом компонента
     useEffect(() => {
-        const task = InteractionManager.runAfterInteractions(() => {
+        const task = runAfterInteractions(() => {
             if (isMountedRef.current) {
                 console.log('ProductManagementScreen initialized with params:', route?.params);
                 setIsInitialized(true);
@@ -81,7 +82,7 @@ export const ProductManagementScreen = ({ route }) => {
         isNavigatingRef.current = true;
 
         // Используем InteractionManager для безопасной навигации
-        InteractionManager.runAfterInteractions(() => {
+        runAfterInteractions(() => {
             if (isMountedRef.current) {
                 if (navigation.canGoBack()) {
                     navigation.goBack();
@@ -126,7 +127,7 @@ export const ProductManagementScreen = ({ route }) => {
 
         try {
             // Используем InteractionManager для безопасной навигации
-            InteractionManager.runAfterInteractions(() => {
+            runAfterInteractions(() => {
                 if (isMountedRef.current) {
                     navigation.navigate('AdminProductDetail', {
                         productId: parseInt(productId, 10),

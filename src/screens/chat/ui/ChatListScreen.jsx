@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {View, FlatList, TouchableOpacity, Text, StyleSheet, RefreshControl, Image, InteractionManager, Platform} from 'react-native';
+import {View, FlatList, TouchableOpacity, Text, StyleSheet, RefreshControl, Image, Platform} from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import {useFocusEffect, CommonActions} from '@react-navigation/native';
 import { useTabBar } from '@widgets/navigation/context';
 import {useDispatch, useSelector, useStore} from 'react-redux';
@@ -780,7 +781,7 @@ export const ChatListScreen = ({navigation}) => {
             const assistantRoomId = room?.isAssistantPlaceholder ? null : rid;
             isNavigatingRef.current = true;
             requestAnimationFrame(() => {
-                InteractionManager.runAfterInteractions(() => {
+                runAfterInteractions(() => {
                     navigation.navigate('AssistantChat', { roomId: assistantRoomId, fromScreen: 'ChatList' });
                     setTimeout(() => {
                         isNavigatingRef.current = false;
@@ -806,7 +807,7 @@ export const ChatListScreen = ({navigation}) => {
         // Используем комбинацию requestAnimationFrame и InteractionManager
         // для максимально плавной навигации без визуальных артефактов
         requestAnimationFrame(() => {
-            InteractionManager.runAfterInteractions(() => {
+            runAfterInteractions(() => {
                 (rootNavigation || navigation).navigate('ChatRoom', {
                     roomId: rid,
                     roomTitle: room?.title,

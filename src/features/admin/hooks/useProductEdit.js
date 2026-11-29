@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { useDispatch } from 'react-redux';
-import { Alert, InteractionManager } from 'react-native';
+import { Alert } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { fetchProducts } from '@entities/product';
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
 
@@ -149,7 +150,7 @@ export const useProductEdit = (productId, displayProduct) => {
 
         initializeEditForm();
 
-        InteractionManager.runAfterInteractions(() => {
+        runAfterInteractions(() => {
             if (isMountedRef.current) {
                 setIsEditMode(true);
             }
@@ -159,7 +160,7 @@ export const useProductEdit = (productId, displayProduct) => {
     const handleCancelEdit = useCallback(() => {
         if (!isMountedRef.current) return;
 
-        InteractionManager.runAfterInteractions(() => {
+        runAfterInteractions(() => {
             if (isMountedRef.current) {
                 setIsEditMode(false);
                 setEditFormData({});
@@ -327,7 +328,7 @@ export const useProductEdit = (productId, displayProduct) => {
                 // Обновляем список продуктов в store
                 dispatch(fetchProducts(true)); // Принудительное обновление
 
-                InteractionManager.runAfterInteractions(() => {
+                runAfterInteractions(() => {
                     if (isMountedRef.current) {
                         setIsEditMode(false);
                         setEditFormData({});

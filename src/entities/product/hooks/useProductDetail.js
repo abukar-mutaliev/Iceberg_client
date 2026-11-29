@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { InteractionManager } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 // Импортируем напрямую из файлов, чтобы избежать циклической зависимости
 import {
     fetchProductById,
@@ -281,7 +281,7 @@ export const useProductDetail = (productId) => {
     // Эффект для загрузки дополнительных данных
     useEffect(() => {
         if (product && !isLoading && product.id === validProductId) {
-            const task = InteractionManager.runAfterInteractions(() => {
+            const task = runAfterInteractions(() => {
                 if (isMountedRef.current) {
                     loadSupplierData();
                     loadFeedbacksData();

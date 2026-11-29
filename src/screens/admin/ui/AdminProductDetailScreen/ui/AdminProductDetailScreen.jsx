@@ -6,7 +6,8 @@ import {
     Alert,
     Text,
     TouchableOpacity,
-    InteractionManager} from 'react-native';
+} from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
@@ -196,7 +197,7 @@ export const AdminProductDetailScreen = () => {
 
     // Отложенная инициализация
     useEffect(() => {
-        const task = InteractionManager.runAfterInteractions(() => {
+        const task = runAfterInteractions(() => {
             if (isMountedRef.current) {
                 setIsInitialized(true);
             }

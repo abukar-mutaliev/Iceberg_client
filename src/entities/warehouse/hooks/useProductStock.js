@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useRef, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { InteractionManager } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import {
     fetchProductStock,
     findWarehousesWithProduct,
@@ -204,8 +204,7 @@ export const useProductStock = (productId, {
     useEffect(() => {
         if (!autoLoad || !validProductId) return;
 
-        // Используем InteractionManager для отложенной загрузки
-        const task = InteractionManager.runAfterInteractions(() => {
+    const task = runAfterInteractions(() => {
             if (!isMountedRef.current) return;
 
             const stockKey = `stock-${validProductId}`;

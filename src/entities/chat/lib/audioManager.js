@@ -13,7 +13,7 @@ class AudioManager {
   /**
    * Регистрирует новое воспроизведение
    * @param {string} soundId - Уникальный идентификатор аудио (например, messageId)
-   * @param {Audio.Sound} sound - Объект Sound из expo-av
+   * @param sound - Плеер с getStatusAsync / stopAsync / setPositionAsync (обёртка expo-audio)
    */
   async registerSound(soundId, sound) {
     // Если уже играет другое аудио, останавливаем его

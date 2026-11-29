@@ -10,7 +10,6 @@ import {
     Keyboard,
     Alert
 } from 'react-native';
-import ImageResizer from 'react-native-image-resizer';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
@@ -238,26 +237,6 @@ export const StopForm = memo(({
         isAdminOrEmployee,
         selectedDriver
     ]);
-
-    const compressImage = async (imageUri) => {
-        try {
-            const resizedImage = await ImageResizer.createResizedImage(
-                imageUri,
-                800,
-                600,
-                'JPEG',
-                80,
-                0,
-                undefined,
-                false,
-                { mode: 'contain', onlyScaleDown: true }
-            );
-            return resizedImage.uri;
-        } catch (error) {
-            console.log('Ошибка при сжатии изображения:', error);
-            return imageUri;
-        }
-    };
 
     useEffect(() => {
         if (!isFormInitialized.current) {

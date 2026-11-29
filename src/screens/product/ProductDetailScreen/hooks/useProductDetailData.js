@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { InteractionManager } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
     selectSimilarProducts,
@@ -91,7 +91,7 @@ export const useProductDetailData = (productId, isMountedRef, createSafeTimeout,
 
     // Загрузка категорий и товаров — откладываем до завершения анимации перехода
     useEffect(() => {
-        const task = InteractionManager.runAfterInteractions(() => {
+        const task = runAfterInteractions(() => {
             if (!categories || categories.length === 0) {
                 dispatch(fetchCategories());
             }

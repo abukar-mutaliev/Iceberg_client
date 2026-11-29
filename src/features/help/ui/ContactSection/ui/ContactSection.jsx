@@ -5,8 +5,8 @@ import {
     StyleSheet,
     ActivityIndicator,
     Platform,
-    InteractionManager,
 } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { useNavigation } from '@react-navigation/native';
 import { useDispatch } from 'react-redux';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
@@ -128,7 +128,7 @@ export const ContactSection = () => {
 
         return new Promise((resolve) => {
             requestAnimationFrame(() => {
-                InteractionManager.runAfterInteractions(() => {
+                runAfterInteractions(() => {
                     (rootNavigation || navigation).navigate('ChatRoom', navParams);
                     resolve();
                 });
@@ -158,7 +158,7 @@ export const ContactSection = () => {
 
         return new Promise((resolve) => {
             requestAnimationFrame(() => {
-                InteractionManager.runAfterInteractions(() => {
+                runAfterInteractions(() => {
                     (rootNavigation || navigation).navigate('ChatRoom', navParams);
                     resolve();
                 });

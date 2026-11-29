@@ -1,28 +1,36 @@
 /**
- * Утилита для воспроизведения звука входящего сообщения (как в WhatsApp)
+ * Звук входящего сообщения в открытом чате.
  */
 
-import { Audio } from 'expo-av';
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
 let isInitialized = false;
-let currentSound = null;
+let currentPlayer = null;
+let currentSubscription = null;
 
-/**
- * Инициализирует звук входящего сообщения
- */
+const releasePlayer = () => {
+  try {
+    currentSubscription?.remove();
+  } catch (_) {}
+  currentSubscription = null;
+  try {
+    currentPlayer?.pause();
+    currentPlayer?.remove();
+  } catch (_) {}
+  currentPlayer = null;
+};
+
 const initializeReceiveSound = async () => {
   if (isInitialized) return;
-  
+
   try {
-    // Настраиваем режим аудио для воспроизведения системных звуков
-    await Audio.setAudioModeAsync({
-      allowsRecordingIOS: false,
-      playsInSilentModeIOS: true,
-      playThroughEarpieceAndroid: false,
-      staysActiveInBackground: false,
-      shouldDuckAndroid: true,
+    await setAudioModeAsync({
+      allowsRecording: false,
+      playsInSilentMode: true,
+      shouldRouteThroughEarpiece: false,
+      shouldPlayInBackground: false,
+      interruptionMode: 'duckOthers',
     });
-    
     isInitialized = true;
   } catch (error) {
     if (__DEV__) {
@@ -31,85 +39,42 @@ const initializeReceiveSound = async () => {
   }
 };
 
-/**
- * Воспроизводит звук входящего сообщения
- * Используется когда приходит новое сообщение в открытом чате
- */
+const playSource = (source, volume) => {
+  const player = createAudioPlayer(source);
+  player.volume = volume;
+  currentPlayer = player;
+  currentSubscription = player.addListener('playbackStatusUpdate', (status) => {
+    if (status.didJustFinish) {
+      releasePlayer();
+    }
+  });
+  player.play();
+};
+
 export const playReceiveSound = async () => {
   try {
     await initializeReceiveSound();
-    
-    // Останавливаем предыдущий звук, если он еще играет
-    if (currentSound) {
-      try {
-        const status = await currentSound.getStatusAsync();
-        if (status.isLoaded) {
-          await currentSound.stopAsync();
-          await currentSound.unloadAsync();
-        }
-      } catch (e) {
-        // Игнорируем ошибки
-      }
-      currentSound = null;
-    }
-    
-    // Пытаемся загрузить звуковой файл из assets
+    releasePlayer();
+
     try {
       if (__DEV__) {
         console.log('🔊 Attempting to play receive.mp3');
       }
-      
-      const { sound } = await Audio.Sound.createAsync(
-        require('../../../assets/sounds/receive.mp3'),
-        { 
-          shouldPlay: true, 
-          volume: 0.5, // Немного громче, чем звук отправки
-        }
-      );
-      
-      currentSound = sound;
-      
+      playSource(require('../../../assets/sounds/receive.mp3'), 0.5);
       if (__DEV__) {
         console.log('✅ Successfully loaded receive.mp3');
       }
-      
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (status.didJustFinish) {
-          sound.unloadAsync().catch(() => {});
-          currentSound = null;
-        }
-      });
     } catch (error) {
-      // Если файл receive.mp3 не найден, используем send.mp3 как fallback
       if (__DEV__) {
         console.warn('⚠️ Failed to load receive.mp3, using send.mp3 as fallback:', error.message);
       }
-      
       try {
-        const { sound } = await Audio.Sound.createAsync(
-          require('../../../assets/sounds/send.mp3'),
-          { 
-            shouldPlay: true, 
-            volume: 0.5,
-          }
-        );
-        
-        currentSound = sound;
-        
-        sound.setOnPlaybackStatusUpdate((status) => {
-          if (status.didJustFinish) {
-            sound.unloadAsync().catch(() => {});
-            currentSound = null;
-          }
-        });
+        playSource(require('../../../assets/sounds/send.mp3'), 0.5);
       } catch (fallbackError) {
         if (__DEV__) {
           console.error('❌ Failed to load fallback send.mp3:', fallbackError.message);
         }
       }
     }
-  } catch (error) {
-    // Тихо игнорируем ошибки воспроизведения звука
-  }
+  } catch (_) {}
 };
-

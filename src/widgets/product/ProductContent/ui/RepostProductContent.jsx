@@ -11,8 +11,8 @@ import {
   Image,
   Platform,
   useWindowDimensions,
-  InteractionManager,
 } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from 'react-redux';
@@ -305,7 +305,7 @@ export const RepostProductContent = ({ product, currentUser, onClose }) => {
 
     // Как в ChatListScreen / GroupInfoScreen: AssistantChat в табовом ChatStack
     requestAnimationFrame(() => {
-      InteractionManager.runAfterInteractions(() => {
+      runAfterInteractions(() => {
         rootNavigation.navigate('Main', {
           screen: 'ChatList',
           params: buildAssistantChatTabParams({

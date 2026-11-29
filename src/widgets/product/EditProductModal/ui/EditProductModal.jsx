@@ -8,10 +8,10 @@ import {
     TextInput,
     ScrollView,
     Switch,
-    InteractionManager,
     Platform,
 } from 'react-native';
 import { FontFamily } from '@app/styles/GlobalStyles';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { useSelector } from 'react-redux';
 import { MultipleImageUpload } from '@entities/product/ui/MultipleImageUpload';
 import { CategoryPicker } from "@shared/ui/Pickers/CategoryPicker/ui/CategoryPicker";
@@ -498,7 +498,7 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
     useEffect(() => {
         if (visible && !isModalMounted) {
             // Используем InteractionManager для безопасного монтирования
-            const mountTask = InteractionManager.runAfterInteractions(() => {
+            const mountTask = runAfterInteractions(() => {
                 setIsModalMounted(true);
                 
                 // Добавляем дополнительную задержку для стабилизации ViewState
@@ -519,7 +519,7 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
             setIsInteracting(false);
             
             // Затем с задержкой размонтируем модальное окно
-            const unmountTask = InteractionManager.runAfterInteractions(() => {
+            const unmountTask = runAfterInteractions(() => {
                 setTimeout(() => {
                     setIsModalReady(false);
                     setTimeout(() => {
@@ -710,7 +710,7 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
         setIsInteracting(true);
 
         // Используем InteractionManager для безопасного закрытия
-        InteractionManager.runAfterInteractions(() => {
+        runAfterInteractions(() => {
             setTimeout(() => {
                 if (onClose && typeof onClose === 'function') {
                     onClose();

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { getBaseUrl } from '@shared/api/api';
 import { buildAssistantChatTabParams } from '@features/ai-assistant/lib/assistantNavigation';
 
@@ -146,7 +147,6 @@ export const createNavigationFunctions = (navigation) => {
             }
 
             const stopId = parseInt(params.stopId);
-            const { InteractionManager } = require('react-native');
             const { CommonActions } = require('@react-navigation/native');
 
             const performNavigation = () => {
@@ -183,7 +183,7 @@ export const createNavigationFunctions = (navigation) => {
 
             setTimeout(() => {
                 requestAnimationFrame(() => {
-                    InteractionManager.runAfterInteractions(() => {
+                    runAfterInteractions(() => {
                         if (!navigation || typeof navigation.dispatch !== 'function') {
                             setTimeout(() => {
                                 if (navigation && typeof navigation.dispatch === 'function') {
@@ -266,11 +266,9 @@ export const createNavigationFunctions = (navigation) => {
                 });
             }
 
-            const { InteractionManager } = require('react-native');
-
             setTimeout(() => {
                 requestAnimationFrame(() => {
-                    InteractionManager.runAfterInteractions(() => {
+                    runAfterInteractions(() => {
                         try {
                             if (!navigation || typeof navigation.navigate !== 'function') {
                                 if (__DEV__) {

@@ -1,11 +1,51 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Platform } from 'react-native';
-import { Audio } from 'expo-av';
+import {
+  useAudioRecorder,
+  RecordingPresets,
+  IOSOutputFormat,
+  AudioQuality,
+  getRecordingPermissionsAsync,
+  requestRecordingPermissionsAsync,
+} from 'expo-audio';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import { useChatSocketActions } from '@entities/chat/hooks/useChatSocketActions';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { audioManager } from '@entities/chat/lib/audioManager';
+import { setRecordingAudioModeAsync } from '@entities/chat/lib/expoAudio';
+
+const VOICE_RECORDING_OPTIONS = Platform.OS === 'ios'
+  ? {
+      extension: '.caf',
+      sampleRate: 44100,
+      numberOfChannels: 1,
+      bitRate: 128000,
+      isMeteringEnabled: true,
+      android: {
+        extension: '.m4a',
+        outputFormat: 'mpeg4',
+        audioEncoder: 'aac',
+      },
+      ios: {
+        extension: '.caf',
+        outputFormat: IOSOutputFormat.LINEARPCM,
+        audioQuality: AudioQuality.HIGH,
+        sampleRate: 44100,
+        linearPCMBitDepth: 16,
+        linearPCMIsBigEndian: false,
+        linearPCMIsFloat: false,
+      },
+      web: {
+        mimeType: 'audio/webm',
+        bitsPerSecond: 128000,
+      },
+    }
+  : {
+      ...RecordingPresets.HIGH_QUALITY,
+      numberOfChannels: 1,
+      isMeteringEnabled: true,
+    };
 
 const WAVEFORM_BARS_COUNT = 20;
 const MIN_BAR_HEIGHT = 8;
@@ -38,6 +78,8 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
   const waveformCurrentHeights = useRef(Array(WAVEFORM_BARS_COUNT).fill(MIN_BAR_HEIGHT)); // Текущие высоты баров
   const isStartingRef = useRef(false); // Флаг для предотвращения множественных попыток запуска
   const recordingRef = useRef(null); // Ref для синхронного доступа к recording
+  const meterInterval = useRef(null);
+  const recorder = useAudioRecorder(VOICE_RECORDING_OPTIONS);
 
   useEffect(() => {
     // Анимация появления
@@ -60,16 +102,15 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
       }
       const currentRecording = recordingRef.current;
       if (currentRecording) {
-        // Безопасная остановка записи при размонтировании
-        currentRecording.getStatusAsync()
-          .then(status => {
-            if (status && status.canRecord !== false) {
-              return currentRecording.stopAndUnloadAsync();
-            }
-          })
-          .catch(() => {
-            // Игнорируем ошибки при cleanup
-          });
+        try {
+          const status = currentRecording.getStatus();
+          if (status && status.canRecord !== false && status.isRecording) {
+            currentRecording.stop();
+          }
+        } catch (_) {}
+      }
+      if (meterInterval.current) {
+        clearInterval(meterInterval.current);
       }
     };
   }, []);
@@ -288,9 +329,8 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
     // Проверяем, нет ли уже активной записи
     if (recordingRef.current) {
       try {
-        const status = await recordingRef.current.getStatusAsync();
+        const status = recordingRef.current.getStatus();
         if (status.isRecording) {
-          // Запись уже активна, не создаем новую
           return;
         }
       } catch {
@@ -301,11 +341,11 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
     isStartingRef.current = true;
     
     try {
-      const currentPermission = await Audio.getPermissionsAsync();
+      const currentPermission = await getRecordingPermissionsAsync();
       let hasPermission = currentPermission.granted;
 
       if (!hasPermission) {
-        const requestedPermission = await Audio.requestPermissionsAsync();
+        const requestedPermission = await requestRecordingPermissionsAsync();
         hasPermission = requestedPermission.granted;
       }
 
@@ -321,71 +361,31 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
         // не блокируем запись
       }
 
-      // Настраиваем аудио режим
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-        playThroughEarpieceAndroid: false,
-        staysActiveInBackground: false,
-      });
+      await setRecordingAudioModeAsync();
 
-      // Создаем запись
-      // ✅ ИСПРАВЛЕНИЕ: iOS записывает M4A с новым 'chnl' box (version 1),
-      // который не поддерживается FFmpeg 6.1.1
-      // Решение: записываем в формате CAF (Core Audio Format) с LinearPCM,
-      // который FFmpeg отлично обрабатывает
-      const recordingOptions = Platform.OS === 'ios' ? {
-        android: {
-          extension: '.m4a',
-          outputFormat: Audio.RECORDING_OPTION_ANDROID_OUTPUT_FORMAT_MPEG_4,
-          audioEncoder: Audio.RECORDING_OPTION_ANDROID_AUDIO_ENCODER_AAC,
-          sampleRate: 44100,
-          numberOfChannels: 1, // Моно для голосовых сообщений (экономия трафика)
-          bitRate: 128000,
-        },
-        ios: {
-          extension: '.caf',
-          outputFormat: Audio.RECORDING_OPTION_IOS_OUTPUT_FORMAT_LINEARPCM,
-          audioQuality: Audio.RECORDING_OPTION_IOS_AUDIO_QUALITY_HIGH,
-          sampleRate: 44100,
-          numberOfChannels: 1, // Моно для голосовых сообщений
-          bitRate: 128000,
-          linearPCMBitDepth: 16,
-          linearPCMIsBigEndian: false,
-          linearPCMIsFloat: false,
-        },
-        web: {
-          mimeType: 'audio/webm',
-          bitsPerSecond: 128000,
-        },
-      } : Audio.RecordingOptionsPresets.HIGH_QUALITY;
-      
-      const { recording: newRecording } = await Audio.Recording.createAsync(
-        recordingOptions,
-        (status) => {
-          // ✅ Обновление длительности из callback
-          if (status.isRecording && status.durationMillis !== undefined) {
-            const durationSec = Math.floor(status.durationMillis / 1000);
-            setRecordingDuration(durationSec);
-            
-            // Генерируем waveform данные на основе metering (если доступно)
-            // Или используем случайные значения для визуализации
-            if (status.metering !== undefined) {
-              // Нормализуем metering от -160 до 0 dB в диапазон 0.2-1.0
-              const normalized = Math.max(0.2, Math.min(1.0, (status.metering + 160) / 160));
-              waveformData.current.push(normalized);
-            } else {
-              // Генерируем случайное значение для красивой визуализации
-              const randomHeight = 0.3 + Math.random() * 0.7;
-              waveformData.current.push(randomHeight);
-            }
+      // iOS: CAF + LinearPCM. M4A с 'chnl' box не переваривает FFmpeg 6.1.1 на сервере.
+      await recorder.prepareToRecordAsync(VOICE_RECORDING_OPTIONS);
+      recorder.record();
+
+      if (meterInterval.current) {
+        clearInterval(meterInterval.current);
+      }
+      meterInterval.current = setInterval(() => {
+        try {
+          const status = recorder.getStatus();
+          if (!status.isRecording || status.durationMillis === undefined) return;
+          setRecordingDuration(Math.floor(status.durationMillis / 1000));
+          if (status.metering !== undefined) {
+            const normalized = Math.max(0.2, Math.min(1.0, (status.metering + 160) / 160));
+            waveformData.current.push(normalized);
+          } else {
+            waveformData.current.push(0.3 + Math.random() * 0.7);
           }
-        },
-        100 // Интервал обновления в мс
-      );
+        } catch (_) {}
+      }, 100);
 
-      recordingRef.current = newRecording;
-      setRecording(newRecording);
+      recordingRef.current = recorder;
+      setRecording(recorder);
       setIsRecording(true);
 
       // Отправляем событие начала голосового сообщения
@@ -409,39 +409,34 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
       if (timerInterval.current) {
         clearInterval(timerInterval.current);
       }
+      if (meterInterval.current) {
+        clearInterval(meterInterval.current);
+        meterInterval.current = null;
+      }
 
       setIsRecording(false);
       
-      // ✅ Получаем финальный статус перед остановкой
       let status;
       let finalDuration = recordingDuration;
       try {
-        status = await currentRecording.getStatusAsync();
+        status = currentRecording.getStatus();
         finalDuration = status.durationMillis ? Math.floor(status.durationMillis / 1000) : recordingDuration;
       } catch (err) {
-        // Если не удалось получить статус, используем текущую длительность
         console.warn('Не удалось получить статус записи:', err);
       }
       
-      // Проверяем, что запись еще не была выгружена
       try {
-        if (status && status.canRecord !== false) {
-          await currentRecording.stopAndUnloadAsync();
+        if (status && status.isRecording) {
+          await currentRecording.stop();
         }
       } catch (err) {
-        // Игнорируем ошибки, если запись уже была выгружена
-        if (err.message && err.message.includes('already been unloaded')) {
-          // Запись уже выгружена, это нормально
-        } else {
-          console.warn('Ошибка при остановке записи:', err);
-        }
+        console.warn('Ошибка при остановке записи:', err);
       }
       
       let uri = null;
       try {
-        uri = currentRecording.getURI();
+        uri = currentRecording.uri;
       } catch (err) {
-        // Игнорируем ошибки получения URI
         console.warn('Не удалось получить URI записи:', err);
       }
       
@@ -551,18 +546,18 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
       if (timerInterval.current) {
         clearInterval(timerInterval.current);
       }
+      if (meterInterval.current) {
+        clearInterval(meterInterval.current);
+        meterInterval.current = null;
+      }
       setIsRecording(false);
       try {
-        // Проверяем статус перед остановкой
-        const status = await currentRecording.getStatusAsync();
-        if (status && status.canRecord !== false) {
-          await currentRecording.stopAndUnloadAsync();
+        const status = currentRecording.getStatus();
+        if (status && status.isRecording) {
+          await currentRecording.stop();
         }
       } catch (error) {
-        // Игнорируем ошибки при остановке (включая "already been unloaded")
-        if (error.message && !error.message.includes('already been unloaded')) {
-          console.warn('Ошибка при отмене записи:', error);
-        }
+        console.warn('Ошибка при отмене записи:', error);
       }
       recordingRef.current = null;
     }

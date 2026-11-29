@@ -26,6 +26,7 @@ export default {
         },
         plugins: [
             'expo-font',
+            'expo-audio',
             'expo-sqlite',
             [
                 'expo-location',

@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { View, TextInput, TouchableOpacity, Text, StyleSheet, Platform, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Audio } from 'expo-av';
+import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
 import * as Contacts from 'expo-contacts';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 
@@ -270,7 +270,7 @@ export const Composer = memo(({
     if (disabled) return;
     
     try {
-      const currentPermission = await Audio.getPermissionsAsync();
+      const currentPermission = await getRecordingPermissionsAsync();
 
       if (currentPermission.granted) {
         try {
@@ -282,7 +282,7 @@ export const Composer = memo(({
 
       // Для Expo / Android getPermissionsAsync может вернуть устаревший статус.
       // Повторно синхронизируем разрешение через requestPermissionsAsync перед показом модалки.
-      const permission = await Audio.requestPermissionsAsync();
+      const permission = await requestRecordingPermissionsAsync();
       if (permission.granted) {
         try {
           await audioManager.stopAll();

@@ -7,10 +7,10 @@ import {
     FlatList,
     ActivityIndicator,
     Platform,
-    InteractionManager,
     BackHandler,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 import { resetCurrentProduct, fetchProductById } from '@entities/product';
@@ -265,7 +265,7 @@ export const ProductDetailScreen = ({ route, navigation }) => {
     useEffect(() => {
         setContentReady(false);
         setBelowFoldReady(false);
-        const task = InteractionManager.runAfterInteractions(() => {
+        const task = runAfterInteractions(() => {
             requestAnimationFrame(() => {
                 if (isMountedRef.current) {
                     setContentReady(true);
@@ -278,7 +278,7 @@ export const ProductDetailScreen = ({ route, navigation }) => {
     useEffect(() => {
         if (!contentReady) return;
         let delayTimer;
-        const task = InteractionManager.runAfterInteractions(() => {
+        const task = runAfterInteractions(() => {
             requestAnimationFrame(() => {
                 delayTimer = setTimeout(() => {
                     if (isMountedRef.current) {
@@ -637,7 +637,7 @@ export const ProductDetailScreen = ({ route, navigation }) => {
     // чтобы не конкурировать с JS-потоком во время навигации
     useEffect(() => {
         if (districts.length === 0) {
-            const task = InteractionManager.runAfterInteractions(() => {
+            const task = runAfterInteractions(() => {
                 dispatch(fetchAllDistricts());
             });
             return () => task.cancel?.();

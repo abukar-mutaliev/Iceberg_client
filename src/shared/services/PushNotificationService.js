@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { Platform, AppState } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { navigationRef } from '@shared/utils/NavigationRef';
 import { pushTokenApi } from '@entities/notification/api/pushTokenApi';
 import { ensureChannels } from './NotificationChannels';
@@ -954,7 +955,6 @@ class PushNotificationService {
             const roomId = data?.roomId ? parseInt(String(data.roomId), 10) : null;
             if (!roomId) return;
 
-            const { InteractionManager } = require('react-native');
             const { CommonActions } = require('@react-navigation/native');
 
             const executeNavigation = () => {
@@ -987,7 +987,7 @@ class PushNotificationService {
                 }
             };
 
-            InteractionManager.runAfterInteractions(() => {
+            runAfterInteractions(() => {
                 setTimeout(() => {
                     const success = executeNavigation();
                     if (!success) {

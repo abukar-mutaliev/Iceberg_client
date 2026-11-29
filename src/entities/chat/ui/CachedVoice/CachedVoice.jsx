@@ -11,7 +11,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Easing, Pressable, Platform, AppState } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Audio } from 'expo-av';
+import { createSoundAsync, setPlaybackAudioModeAsync } from '@entities/chat/lib/expoAudio';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getBaseUrl, getImageUrl } from '@shared/api/api';
 import { audioManager } from '../../lib/audioManager';
@@ -293,7 +293,7 @@ const useAudioPlayer = (audioUri, cachedPath, messageId, onPlaybackStatusUpdate,
   }, []);
 
   // Android: content:// нужен редко (обычно для расшаривания файла наружу),
-  // а в некоторых случаях может ломать/подвешивать загрузку в expo-av.
+  // а в некоторых случаях может ломать/подвешивать загрузку плеера.
   // Поэтому: сначала пробуем file://, и только если не загрузилось — пробуем content://.
   const createSoundAndroidFileFirst = useCallback(async (fileUri, soundOptions) => {
     const baseSource = { uri: fileUri };
@@ -302,9 +302,9 @@ const useAudioPlayer = (audioUri, cachedPath, messageId, onPlaybackStatusUpdate,
     }
     try {
         const { sound } = await withTimeout(
-          Audio.Sound.createAsync(baseSource, soundOptions, onPlaybackStatusUpdate),
+          createSoundAsync(baseSource, soundOptions, onPlaybackStatusUpdate),
           3000, // Увеличено с 1500 до 3000ms для медленных сетей
-          'Audio.Sound.createAsync(file://)'
+          'createSoundAsync(file://)'
         );
       return sound;
     } catch (e1) {
@@ -321,9 +321,9 @@ const useAudioPlayer = (audioUri, cachedPath, messageId, onPlaybackStatusUpdate,
           devLog('🎧 [Android] createAsync(content://) attempt', { messageId, uri: contentUri });
         }
         const { sound } = await withTimeout(
-          Audio.Sound.createAsync({ uri: contentUri }, soundOptions, onPlaybackStatusUpdate),
+          createSoundAsync({ uri: contentUri }, soundOptions, onPlaybackStatusUpdate),
           3000, // Увеличено с 1500 до 3000ms
-          'Audio.Sound.createAsync(content://)'
+          'createSoundAsync(content://)'
         );
         return sound;
       } catch (e2) {
@@ -437,13 +437,7 @@ const useAudioPlayer = (audioUri, cachedPath, messageId, onPlaybackStatusUpdate,
   const loadAndPlayAudio = useCallback(async () => {
     if (!audioUri) return null;
 
-    await Audio.setAudioModeAsync({
-      allowsRecordingIOS: false,
-      playsInSilentModeIOS: true,
-      playThroughEarpieceAndroid: false,
-      staysActiveInBackground: false,
-      shouldDuckAndroid: true,
-    });
+    await setPlaybackAudioModeAsync();
 
     // Сначала проверяем кэш
     let cachedUri = null;
@@ -591,9 +585,9 @@ const useAudioPlayer = (audioUri, cachedPath, messageId, onPlaybackStatusUpdate,
         const newSound = (Platform.OS === 'android' && !isNetworkUrl)
           ? await createSoundAndroidFileFirst(sourceOptions.uri, soundOptions)
           : (await withTimeout(
-              Audio.Sound.createAsync(sourceOptions, soundOptions, onPlaybackStatusUpdate),
+              createSoundAsync(sourceOptions, soundOptions, onPlaybackStatusUpdate),
               5000, // Увеличено с 2000 до 5000ms для медленных сетей
-              'Audio.Sound.createAsync(network)'
+              'createSoundAsync(network)'
             )).sound;
 
         const soundStatus = await newSound.getStatusAsync();
@@ -664,7 +658,7 @@ const useAudioPlayer = (audioUri, cachedPath, messageId, onPlaybackStatusUpdate,
               ? `file://${downloadedPath}`
               : downloadedPath;
             
-            const { sound: localSound } = await Audio.Sound.createAsync(
+            const { sound: localSound } = await createSoundAsync(
               { uri: uriToLoad },
               { shouldPlay: false },
               onPlaybackStatusUpdate
@@ -777,7 +771,7 @@ const useAudioPlayer = (audioUri, cachedPath, messageId, onPlaybackStatusUpdate,
                     }
                   : { uri: uriToLoad };
                 
-                const { sound: localSound } = await Audio.Sound.createAsync(
+                const { sound: localSound } = await createSoundAsync(
                   localSourceOptions,
                   soundOptions,
                   onPlaybackStatusUpdate
@@ -822,7 +816,7 @@ const useAudioPlayer = (audioUri, cachedPath, messageId, onPlaybackStatusUpdate,
                       }
                     : { uri: urlToTry };
                   
-                  const { sound: directSound } = await Audio.Sound.createAsync(
+                  const { sound: directSound } = await createSoundAsync(
                     directSourceOptions,
                     soundOptions,
                     onPlaybackStatusUpdate
@@ -972,7 +966,7 @@ const CachedVoiceComponent = ({ messageId, attachment, isOwnMessage, time, statu
             }
           : { uri: audioUri };
         
-        const { sound: tempSound } = await Audio.Sound.createAsync(
+        const { sound: tempSound } = await createSoundAsync(
           tempSourceOptions,
           { shouldPlay: false }
         );
@@ -1169,12 +1163,7 @@ const CachedVoiceComponent = ({ messageId, attachment, isOwnMessage, time, statu
               
               // Настраиваем Audio режим для получения аудио-фокуса
               try {
-                await Audio.setAudioModeAsync({
-                  playsInSilentModeIOS: true,
-                  staysActiveInBackground: false,
-                  shouldDuckAndroid: true,
-                  playThroughEarpieceAndroid: false,
-                });
+                await setPlaybackAudioModeAsync();
               } catch (audioModeErr) {
                 if (__DEV__) {
                   console.warn('⚠️ Ошибка настройки Audio режима:', audioModeErr.message);
@@ -1265,12 +1254,7 @@ const CachedVoiceComponent = ({ messageId, attachment, isOwnMessage, time, statu
                       
                       // Повторно настраиваем Audio режим
                       try {
-                        await Audio.setAudioModeAsync({
-                          playsInSilentModeIOS: true,
-                          staysActiveInBackground: false,
-                          shouldDuckAndroid: true,
-                          playThroughEarpieceAndroid: false,
-                        });
+                        await setPlaybackAudioModeAsync();
                       } catch (audioModeErr) {
                         // Игнорируем ошибку настройки режима
                       }
@@ -1355,12 +1339,7 @@ const CachedVoiceComponent = ({ messageId, attachment, isOwnMessage, time, statu
         
         // Настраиваем Audio режим для получения аудио-фокуса
         try {
-          await Audio.setAudioModeAsync({
-            playsInSilentModeIOS: true,
-            staysActiveInBackground: false,
-            shouldDuckAndroid: true,
-            playThroughEarpieceAndroid: false,
-          });
+          await setPlaybackAudioModeAsync();
         } catch (audioModeErr) {
           if (__DEV__) {
             console.warn('⚠️ Ошибка настройки Audio режима:', audioModeErr.message);
@@ -1450,12 +1429,7 @@ const CachedVoiceComponent = ({ messageId, attachment, isOwnMessage, time, statu
               
               // Повторно настраиваем Audio режим
               try {
-                await Audio.setAudioModeAsync({
-                  playsInSilentModeIOS: true,
-                  staysActiveInBackground: false,
-                  shouldDuckAndroid: true,
-                  playThroughEarpieceAndroid: false,
-                });
+                await setPlaybackAudioModeAsync();
               } catch (audioModeErr) {
                 // Игнорируем ошибку настройки режима
               }

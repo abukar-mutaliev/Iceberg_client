@@ -12,7 +12,7 @@ import {
     Platform,
     Image,
     Alert,
-    InteractionManager} from 'react-native';
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import * as ImagePicker from 'expo-image-picker';

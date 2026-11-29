@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
-import { Alert, InteractionManager } from 'react-native';
+import { Alert } from 'react-native';
+import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { useNavigation } from '@react-navigation/native';
 import { useDispatch } from 'react-redux';
 import { useAuth } from '@entities/auth/hooks/useAuth';
@@ -169,7 +170,7 @@ export const useOpenDeveloperChat = (fromScreen = 'Assistant') => {
             }
 
             requestAnimationFrame(() => {
-                InteractionManager.runAfterInteractions(() => {
+                runAfterInteractions(() => {
                     (rootNavigation || navigation).navigate('ChatRoom', navParams);
                 });
             });
