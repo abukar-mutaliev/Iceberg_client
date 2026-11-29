@@ -181,8 +181,8 @@ export const CatalogScreen = ({ navigation }) => {
 
     if (isLoading && (!products || products.length === 0)) {
         return (
-            <SafeAreaView style={styles.loaderContainer} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.loaderContainer} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
             </SafeAreaView>
         );
@@ -190,16 +190,16 @@ export const CatalogScreen = ({ navigation }) => {
 
     if (error) {
         return (
-            <SafeAreaView style={styles.errorContainer} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.errorContainer} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <Text style={styles.errorText}>Ошибка загрузки продуктов: {error}</Text>
             </SafeAreaView>
         );
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle={colors.statusBarStyle} />
             <View style={styles.header}>
                 <BackButton onPress={handleBackPress} />
                 <Text style={styles.title}>Каталог</Text>

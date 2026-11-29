@@ -361,11 +361,10 @@ export const CheckoutScreen = ({ navigation, route }) => {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
             <StatusBar
                 barStyle={colors.statusBarStyle}
-                backgroundColor={colors.background}
-            />
+ />
 
             <KeyboardAvoidingView
                 style={styles.keyboardAvoidingView}

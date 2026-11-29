@@ -1466,8 +1466,8 @@ export const OrderChoiceScreen = () => {
     // Состояние загрузки
     if (loading) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={colors.primary} />
                     <Text style={styles.loadingText}>Загрузка предложений...</Text>
@@ -1479,8 +1479,8 @@ export const OrderChoiceScreen = () => {
     // Состояние ошибки
     if (error) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.errorContainer}>
                     <Icon name="error-outline" size={80} color={colors.error} />
                     <Text style={styles.errorTitle}>Ошибка загрузки</Text>
@@ -1500,8 +1500,8 @@ export const OrderChoiceScreen = () => {
     // Состояние истекшего предложения
     if (isExpired) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.expiredContainer}>
                     <Icon name="access-time" size={80} color={colors.warning} />
                     <Text style={styles.expiredTitle}>Время выбора истекло</Text>
@@ -1522,8 +1522,8 @@ export const OrderChoiceScreen = () => {
 
     // Основной рендер
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle={colors.statusBarStyle} />
             
             {/* Заголовок */}
             <View style={styles.header}>

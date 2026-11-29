@@ -139,7 +139,7 @@ export const CategoryFilter = ({ categories = [], onChange, products = [] }) => 
                         showOverlayGradient={false}
                     />
 
-                    <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+                    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
                         <View style={[styles.modalHeader, { paddingTop: insets.top + normalize(4) }]}>
                             <TouchableOpacity
                                 onPress={closeModal}

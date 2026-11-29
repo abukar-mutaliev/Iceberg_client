@@ -121,10 +121,11 @@ const withAndroid15Compatibility = (config) => {
       }
     };
 
-    // Отключаем edge-to-edge в RN/Expo, чтобы не использовать deprecated APIs
-    setProp('edgeToEdgeEnabled', 'false');
-    setProp('expo.edgeToEdgeEnabled', 'false');
-    setProp('react.edgeToEdgeEnabled', 'false');
+    // targetSdk 36 не даёт выключить edge-to-edge на Android 16.
+    // С SDK 55 ключ пропадёт из схемы, а режим станет единственным.
+    setProp('edgeToEdgeEnabled', 'true');
+    setProp('expo.edgeToEdgeEnabled', 'true');
+    setProp('react.edgeToEdgeEnabled', 'true');
 
     return config;
   });

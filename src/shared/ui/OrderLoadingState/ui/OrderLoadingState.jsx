@@ -10,7 +10,7 @@ export const OrderLoadingSkeleton = () => {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <StatusBar barStyle={colors.statusBarStyle} />
             <View style={styles.scrollContainer}>
                 <View style={styles.headerContainer}>
                     <View style={styles.headerGradient}>
@@ -46,7 +46,7 @@ export const OrderErrorState = ({ error, onRetry }) => {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <StatusBar barStyle={colors.statusBarStyle} />
             <View style={styles.errorContainer}>
                 <View style={styles.errorIconContainer}>
                     <Icon name="error-outline" size={64} color={colors.error} />
@@ -72,7 +72,7 @@ export const OrderLoadingState = () => {
 
     return (
         <View style={styles.loadingContainer}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <StatusBar barStyle={colors.statusBarStyle} />
             <View style={styles.loadingContent}>
                 <ActivityIndicator size="large" color="#FFFFFF" />
                 <Text style={styles.loadingText}>Загрузка заказа...</Text>

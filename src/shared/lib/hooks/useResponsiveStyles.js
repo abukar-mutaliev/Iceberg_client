@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Dimensions, Platform, StatusBar } from 'react-native';
+import { Dimensions, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * Хук для получения адаптивных размеров с учетом размера экрана
@@ -27,8 +28,8 @@ export const useResponsiveStyles = () => {
     const isLargeDevice = height > 800;
     const isLandscape = width > height;
 
-    const statusBarHeight = StatusBar.currentHeight || 0;
-    const safeTop = Platform.OS === 'android' ? statusBarHeight + 10 : 44;
+    const insets = useSafeAreaInsets();
+    const safeTop = insets.top + 10;
 
     /**
      * Функция для получения адаптивного размера на основе базового значения

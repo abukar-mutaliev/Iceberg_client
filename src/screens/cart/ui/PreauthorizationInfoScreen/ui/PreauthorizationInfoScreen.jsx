@@ -35,8 +35,8 @@ export const PreauthorizationInfoScreen = ({ navigation, route }) => {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle="light-content" />
             
             {/* Заголовок */}
             <View style={styles.header}>

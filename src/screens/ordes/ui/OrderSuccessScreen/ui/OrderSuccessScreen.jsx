@@ -263,8 +263,8 @@ export const OrderSuccessScreen = ({ navigation, route }) => {
 
     return (
         <OrderDetailsScreenThemeProvider darkScreenBackground={ORDER_DETAILS_CLIENT_DARK_BACKGROUND}>
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle="light-content" backgroundColor={screenBackground} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle="light-content" />
             <OrderDetailsBackButton onPress={handleContinueShopping} />
             
             {/* Конфетти */}

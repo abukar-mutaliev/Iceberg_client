@@ -240,7 +240,7 @@ export const StagnantProductsScreen = () => {
   if (error && !loading) {
     return (
       <SafeAreaView style={styles.container} edges={['left', 'right']}>
-        <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <StatusBar barStyle={colors.statusBarStyle} />
         {renderScreenHeader()}
         <View style={styles.errorContainer}>
           <Text style={styles.errorIcon}>⚠️</Text>
@@ -256,7 +256,7 @@ export const StagnantProductsScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right']}>
-      <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+      <StatusBar barStyle={colors.statusBarStyle} />
       {renderScreenHeader()}
       <FlatList
         data={products}

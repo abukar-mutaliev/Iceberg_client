@@ -9,8 +9,8 @@ import {
     Alert,
     Keyboard,
     Platform,
-    StatusBar
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { verify2FALogin } from '@entities/auth';
 import { getSafePlatformFont } from '@shared/lib/fontUtils';
@@ -19,8 +19,6 @@ import { getSafePlatformFont } from '@shared/lib/fontUtils';
 const { width, height } = Dimensions.get('window');
 const isSmallDevice = height < 700;
 const isLargeDevice = height > 800;
-const statusBarHeight = StatusBar.currentHeight || 0;
-const safeTopPadding = Platform.OS === 'android' ? statusBarHeight + 10 : 20;
 
 const adaptiveSize = (baseSize) => {
     if (isSmallDevice) return baseSize * 0.85;
@@ -32,6 +30,7 @@ const adaptiveSize = (baseSize) => {
 const codeInputSize = Math.min((width - adaptiveSize(80)) / 5, 70);
 
 export const TwoFactorForm = ({ tempToken, onSuccess }) => {
+    const insets = useSafeAreaInsets();
     const [codeDigits, setCodeDigits] = useState(['', '', '', '', '']);
     const [selectedIndex, setSelectedIndex] = useState(0);
     const dispatch = useDispatch();
@@ -135,7 +134,7 @@ export const TwoFactorForm = ({ tempToken, onSuccess }) => {
     };
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { paddingTop: insets.top + 10 }]}>
             <Text style={styles.inputLabel}>Введите код</Text>
 
             {renderCodeInputs()}
@@ -165,7 +164,6 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         paddingHorizontal: adaptiveSize(20),
-        paddingTop: safeTopPadding,
         backgroundColor: '#F5F5F5',
     },
     inputLabel: {

@@ -285,7 +285,7 @@ const OrderDetailsClientScreenContent = () => {
     // Основной рендер
     return (
         <View style={styles.container}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <StatusBar barStyle={colors.statusBarStyle} />
             <OrderDetailsBackButton fallbackScreen="MyOrders" />
 
             <Animated.View

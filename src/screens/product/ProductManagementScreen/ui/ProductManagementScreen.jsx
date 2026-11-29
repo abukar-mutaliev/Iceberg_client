@@ -243,7 +243,7 @@ export const ProductManagementScreen = ({ route }) => {
     if (!isAuthenticated) {
         return (
             <View style={styles.centered}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <Text style={styles.errorText}>
                     Для управления продуктами необходимо авторизоваться
                 </Text>
@@ -255,7 +255,7 @@ export const ProductManagementScreen = ({ route }) => {
     if (!isInitialized) {
         return (
             <View style={styles.centered}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={styles.loadingText}>Инициализация...</Text>
             </View>
@@ -266,7 +266,7 @@ export const ProductManagementScreen = ({ route }) => {
     if (isLoading && !isRefreshing && (!filteredProducts || filteredProducts.length === 0)) {
         return (
             <View style={styles.centered}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={styles.loadingText}>
                     {currentUser?.role === 'SUPPLIER' ? 'Загрузка ваших продуктов...' : 'Загрузка продуктов...'}
@@ -279,7 +279,7 @@ export const ProductManagementScreen = ({ route }) => {
     if (error && !filteredProducts?.length) {
         return (
             <View style={styles.centered}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <Text style={styles.errorText}>{error}</Text>
                 <TouchableOpacity style={styles.retryButton} onPress={forceReloadData}>
                     <Text style={styles.retryButtonText}>Попробовать снова</Text>
@@ -289,8 +289,8 @@ export const ProductManagementScreen = ({ route }) => {
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle={colors.statusBarStyle} />
             <ProductManagementHeader
                 title={
                     moderationOnly

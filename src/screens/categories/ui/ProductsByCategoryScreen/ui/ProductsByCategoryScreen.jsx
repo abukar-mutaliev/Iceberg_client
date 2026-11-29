@@ -712,7 +712,7 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
     const backArrowColor = isDark ? colors.textPrimary : '#fff';
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
             <ThemedStatusBar />
             <ScrollableBackgroundGradient
                 contentHeight={SCREEN_HEIGHT}

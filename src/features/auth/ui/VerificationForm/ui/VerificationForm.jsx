@@ -9,20 +9,18 @@ import {
     ActivityIndicator,
     Dimensions,
     Platform,
-    StatusBar,
     Clipboard,
     ScrollView,
     Animated
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { completeRegister, completePhoneRegister, clearError, selectEmail } from '@entities/auth';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 
 const { width, height } = Dimensions.get('window');
 const isSmallDevice = height < 700;
 const isLargeDevice = height > 800;
-const statusBarHeight = StatusBar.currentHeight || 0;
-const safeTopPadding = Platform.OS === 'android' ? statusBarHeight + 10 : 50;
 
 const adaptiveSize = (baseSize) => {
     if (isSmallDevice) return baseSize * 0.85;
@@ -48,7 +46,8 @@ export const VerificationForm = ({
     onBack 
 }) => {
     const { colors, isDark } = useTheme();
-    const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
+    const insets = useSafeAreaInsets();
+    const styles = useMemo(() => createStyles(colors, isDark, insets.top), [colors, isDark, insets.top]);
     const codeLength = 6;
     const resendCooldownSeconds = registrationType === 'phone' ? 120 : 60;
     const initialCode = new Array(codeLength).fill('');
@@ -440,7 +439,7 @@ export const VerificationForm = ({
     );
 };
 
-const createStyles = (colors, isDark) => StyleSheet.create({
+const createStyles = (colors, isDark, topInset = 0) => StyleSheet.create({
     scrollContainer: {
         flex: 1,
         backgroundColor: isDark ? colors.background : '#F8F9FA',
@@ -451,7 +450,7 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     container: {
         flex: 1,
         paddingHorizontal: 24,
-        paddingTop: safeTopPadding + 10,
+        paddingTop: topInset + 16,
         paddingBottom: adaptiveSize(48),
         backgroundColor: isDark ? colors.background : '#F8F9FA',
     },

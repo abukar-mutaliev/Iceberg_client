@@ -822,8 +822,8 @@ export const StaffApplicationsScreen = () => {
     );
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle={colors.statusBarStyle} />
             <AdminHeader
                 title="Заявки на присоединение"
                 icon={<IconUser width={24} height={24} color={colors.primary} />}

@@ -1277,7 +1277,7 @@ const MyOrdersScreenContent = () => {
     if (loading && !refreshing) {
         return (
             <View style={styles.container}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <OrderDetailsBackButton onPress={handleGoBack} />
                 {renderModernHeader()}
                 <FlatList
@@ -1303,7 +1303,7 @@ const MyOrdersScreenContent = () => {
     if (!hasAccess) {
         return (
             <View style={styles.container}>
-                <StatusBar barStyle="light-content" backgroundColor={colors.error} />
+                <StatusBar barStyle="light-content" />
                 <OrderDetailsBackButton onPress={handleGoBack} />
                 {renderAccessDenied()}
             </View>
@@ -1314,7 +1314,7 @@ const MyOrdersScreenContent = () => {
     if (error && !loading) {
         return (
             <View style={styles.container}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <OrderDetailsBackButton onPress={handleGoBack} />
                 <ScrollView
                     style={styles.scrollContainer}
@@ -1339,7 +1339,7 @@ const MyOrdersScreenContent = () => {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <StatusBar barStyle={colors.statusBarStyle} />
             <OrderDetailsBackButton onPress={handleGoBack} />
             
             {/* Список заказов с заголовком */}

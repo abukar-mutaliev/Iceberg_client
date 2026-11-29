@@ -117,7 +117,7 @@ export const CategorySelectScreen = () => {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent={true} />
+            <StatusBar barStyle="dark-content" />
 
             {/* Градиентный хедер */}
             <LinearGradient

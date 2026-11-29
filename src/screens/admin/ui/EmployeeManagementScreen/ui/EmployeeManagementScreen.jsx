@@ -225,8 +225,8 @@ export const EmployeeManagementScreen = () => {
     );
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle={colors.statusBarStyle} />
             <AdminHeader
                 title="Районы сотрудников"
                 icon={<IconEmployee width={24} height={24} color={colors.primary} />}

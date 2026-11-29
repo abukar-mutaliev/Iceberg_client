@@ -162,9 +162,8 @@ export const AssistantProfileScreen = ({ route, navigation }) => {
     return (
         <View style={styles.container}>
             <StatusBar
-                backgroundColor={isDark ? colors.background : '#FFFFFF'}
                 barStyle={isDark ? 'light-content' : 'dark-content'}
-            />
+ />
 
             <View style={styles.header}>
                 <TouchableOpacity

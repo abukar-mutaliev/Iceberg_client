@@ -267,7 +267,7 @@ export const EmployeeRewardsScreen = React.memo(({ navigation }) => {
     try {
         return (
             <View style={styles.screen}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <HeaderWithBackButton
                     title={navigationHook.screenTitle}
                     onBackPress={navigationHook.handleBackNavigation}
@@ -304,7 +304,7 @@ export const EmployeeRewardsScreen = React.memo(({ navigation }) => {
         console.error('Critical error in EmployeeRewardsScreen render:', error);
         return (
             <View style={styles.screen}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <HeaderWithBackButton
                     title="Ошибка"
                     onBackPress={navigationHook.handleBackNavigation}

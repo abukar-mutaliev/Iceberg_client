@@ -258,7 +258,7 @@ export const ProcessingRolesScreen = () => {
   if (!accessRights.canViewProcessingRoles) {
     return (
       <View style={styles.accessDeniedContainer}>
-        <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <StatusBar barStyle={colors.statusBarStyle} />
         <Text style={styles.accessDeniedText}>
           Только суперадминистратор может просматривать и назначать должности сотрудников
         </Text>
@@ -268,7 +268,7 @@ export const ProcessingRolesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+      <StatusBar barStyle={colors.statusBarStyle} />
       <HeaderWithBackButton title="Должности сотрудников" />
 
       {/* Заголовок + поиск вынесены из FlatList чтобы TextInput не терял фокус */}

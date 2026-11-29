@@ -474,9 +474,8 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
         return (
             <SafeAreaView style={styles.loadingContainer}>
                 <StatusBar
-                    backgroundColor={isDark ? colors.background : '#FFFFFF'}
                     barStyle={isDark ? 'light-content' : 'dark-content'}
-                />
+ />
                 <ActivityIndicator size="large" color="#25D366" />
                 <Text style={styles.loadingText}>Загрузка профиля...</Text>
             </SafeAreaView>
@@ -487,9 +486,8 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
         return (
             <SafeAreaView style={styles.container}>
                 <StatusBar
-                    backgroundColor={isDark ? colors.background : '#FFFFFF'}
                     barStyle={isDark ? 'light-content' : 'dark-content'}
-                />
+ />
                 <View style={styles.header}>
                     <TouchableOpacity
                         style={styles.backButton}
@@ -512,9 +510,8 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
     return (
         <View style={styles.container}>
             <StatusBar
-                backgroundColor={isDark ? colors.background : '#FFFFFF'}
                 barStyle={isDark ? 'light-content' : 'dark-content'}
-            />
+ />
 
             <View style={styles.header}>
                 <TouchableOpacity

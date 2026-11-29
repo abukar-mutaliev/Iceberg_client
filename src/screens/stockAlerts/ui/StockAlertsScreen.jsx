@@ -168,7 +168,7 @@ export const StockAlertsScreen = () => {
     if (!hasAccess) {
         return (
             <SafeAreaView style={styles.container}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.centered}>
                     <Icon name="block" size={normalize(48)} color={colors.error} />
                     <Text style={styles.accessDeniedTitle}>{String('Нет доступа')}</Text>
@@ -181,8 +181,8 @@ export const StockAlertsScreen = () => {
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle={colors.statusBarStyle} />
             <HeaderWithBackButton title="Контроль остатков" />
             <ScrollView
                 contentContainerStyle={styles.scrollContainer}

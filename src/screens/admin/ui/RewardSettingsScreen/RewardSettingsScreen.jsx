@@ -169,7 +169,7 @@ const RewardSettingsScreen = () => {
     if (loading) {
         return (
             <View style={styles.loadingContainer}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={styles.loadingText}>Загрузка настроек...</Text>
             </View>
@@ -178,7 +178,7 @@ const RewardSettingsScreen = () => {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <StatusBar barStyle={colors.statusBarStyle} />
             <HeaderWithBackButton
                 title="Настройки вознаграждений"
                 onBackPress={() => navigation.goBack()}

@@ -1323,7 +1323,7 @@ const OrderDetailsEmployeeScreenContent = () => {
     // Основной рендер
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor={screenBackground} />
+            <StatusBar barStyle="light-content" />
             <OrderDetailsBackButton fallbackScreen="StaffOrders" />
 
             <Animated.View

@@ -299,8 +299,8 @@ export const OrderChoicesListScreen = () => {
     // Состояние загрузки
     if (loading && choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={colors.primary} />
                     <Text style={styles.loadingText}>Загрузка предложений...</Text>
@@ -312,8 +312,8 @@ export const OrderChoicesListScreen = () => {
     // Состояние ошибки
     if (error && choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.errorContainer}>
                     <Icon name="error-outline" size={80} color={colors.error} />
                     <Text style={styles.errorTitle}>Ошибка загрузки</Text>
@@ -333,8 +333,8 @@ export const OrderChoicesListScreen = () => {
     // Пустое состояние
     if (choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 
                 {/* Заголовок */}
                 <View style={styles.header}>
@@ -369,8 +369,8 @@ export const OrderChoicesListScreen = () => {
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <StatusBar barStyle={colors.statusBarStyle} />
             
             {/* Современный заголовок */}
             <View style={styles.modernHeader}>

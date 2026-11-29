@@ -177,7 +177,7 @@ export const CategoriesManagementScreen = () => {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <StatusBar barStyle={colors.statusBarStyle} />
             <AdminHeader
                 title="Управление категориями"
                 onBackPress={handleBackPress}

@@ -619,11 +619,10 @@ export const CartScreen = ({ navigation }) => {
     // Состояние загрузки
     if (isInitialLoading && (!items || items.length === 0)) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
                 <StatusBar
                     barStyle={colors.statusBarStyle}
-                    backgroundColor={colors.background}
-                />
+ />
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={colors.primary} />
                     <Text style={styles.loadingText}>Загрузка корзины...</Text>
@@ -635,11 +634,10 @@ export const CartScreen = ({ navigation }) => {
     // Пустая корзина
     if (isEmpty) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
                 <StatusBar
                     barStyle={colors.statusBarStyle}
-                    backgroundColor={colors.background}
-                />
+ />
                 <EmptyCartView key="empty-cart" navigation={navigation} />
             </SafeAreaView>
         );
@@ -648,11 +646,10 @@ export const CartScreen = ({ navigation }) => {
     // ===== ОСНОВНОЙ РЕНДЕР =====
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
             <StatusBar
                 barStyle={colors.statusBarStyle}
-                backgroundColor={colors.background}
-            />
+ />
             
             <KeyboardAvoidingView 
                 style={styles.keyboardAvoidingView}

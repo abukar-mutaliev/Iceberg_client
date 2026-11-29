@@ -95,8 +95,8 @@ export const ProfileScreen = ({ onProductPress }) => {
     // Показываем загрузку только при первой загрузке
     if (isInitialLoading && isProfileLoading) {
         return (
-            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right', 'bottom']}>
-                <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <SafeAreaView style={styles.loadingContainer} edges={['top', 'left', 'right', 'bottom']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={styles.loadingText}>Загрузка профиля...</Text>
             </SafeAreaView>
@@ -105,7 +105,7 @@ export const ProfileScreen = ({ onProductPress }) => {
 
     return (
         <SafeAreaView style={styles.container} key={screenKey} edges={['left', 'right']}>
-            <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.background} />
+            <StatusBar barStyle={colors.statusBarStyle} />
             <ScrollView
                 style={styles.scroll}
                 contentContainerStyle={[
