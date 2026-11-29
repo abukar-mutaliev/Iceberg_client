@@ -26,7 +26,9 @@ export default {
         },
         plugins: [
             'expo-font',
+            'expo-asset',
             'expo-audio',
+            'expo-sharing',
             'expo-sqlite',
             [
                 'expo-location',
@@ -98,7 +100,6 @@ export default {
         },
         owner: 'abuingush',
         runtimeVersion: '1.0.0',
-        newArchEnabled: true,
         updates: {
             enabled: true,
             fallbackToCacheTimeout: 0,
