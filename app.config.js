@@ -72,7 +72,7 @@ export default {
                         }),
                     },
                     ios: {
-                        deploymentTarget: '15.1',
+                        deploymentTarget: '16.4',
                     },
                 },
             ],
@@ -170,7 +170,7 @@ export default {
         },
         ios: {
             googleServicesFile: './GoogleService-Info.plist',
-            deploymentTarget: '15.1',
+            deploymentTarget: '16.4',
             icon: './assets/icon.png',
             bundleIdentifier: 'com.abuingush.iceberg',
             buildNumber: '7',

@@ -338,7 +338,7 @@ const withReactNativeMapsFix = (config) => {
       config.build_settings['WARNING_CFLAGS'] ||= ['$(inherited)']
       config.build_settings['WARNING_CFLAGS'] << '-Wno-error=non-modular-include-in-framework-module'
       config.build_settings['CLANG_WARN_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'NO'
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.4'
     end
   end
 `;
