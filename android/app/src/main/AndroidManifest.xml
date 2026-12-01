@@ -70,5 +70,13 @@
     </activity>
     <activity android:name="com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity" android:screenOrientation="unspecified" android:resizeableActivity="true" android:exported="false" tools:node="merge" tools:replace="android:screenOrientation,android:resizeableActivity" android:windowSoftInputMode="adjustResize|stateHidden"/>
     <uses-library android:name="org.apache.http.legacy" android:required="false"/>
+    <receiver android:name=".StopsHomeWidgetProvider" android:exported="true" android:label="@string/stops_home_widget_display_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="expo.modules.widgets.ACTION_WIDGET_INTERACTION"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/stops_home_widget_info"/>
+      <meta-data android:name="expo.modules.widgets.NAME" android:value="StopsHomeWidget"/>
+    </receiver>
   </application>
 </manifest>

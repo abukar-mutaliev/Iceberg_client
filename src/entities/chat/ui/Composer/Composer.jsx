@@ -20,6 +20,7 @@ import { ReplyPreview } from '../ReplyPreview';
 import { FullEmojiPicker } from '../FullEmojiPicker';
 import { ContactPicker } from '../ContactPicker/ContactPicker';
 import { PermissionInfoModal } from './components/PermissionInfoModal';
+import { RoutePostComposerModal } from './components/RoutePostComposerModal';
 import { AttachIcon } from '@shared/ui/Icon/AttachIcon';
 import { CameraIcon } from '@shared/ui/Icon/CameraIcon';
 import { audioManager } from '@entities/chat/lib/audioManager';
@@ -49,6 +50,8 @@ const ComposerModals = memo(({
   onCameraPress,
   onPollPress,
   onContactPress,
+  onRoutePress,
+  showRouteButton,
   onClosePollModal,
   onCloseContactPicker,
   onCreatePoll,
@@ -120,6 +123,16 @@ const ComposerModals = memo(({
             disabled={disabled}
             styles={styles}
           />
+          {showRouteButton && (
+            <AttachmentMenuItem
+              icon="bus"
+              backgroundColor="#00A884"
+              text="Маршрут"
+              onPress={onRoutePress}
+              disabled={disabled}
+              styles={styles}
+            />
+          )}
         </View>
       </TouchableOpacity>
     </Modal>
@@ -153,6 +166,8 @@ export const Composer = memo(({
   participants,
   autoFocus = false,
   maxImages = 10,
+  allowRoutePost = false,
+  onRouteSent,
 }) => {
   const { colors, isDark } = useTheme();
 
@@ -164,6 +179,7 @@ export const Composer = memo(({
   const [permissionModalVisible, setPermissionModalVisible] = useState(false);
   const [permissionType, setPermissionType] = useState('photos');
   const [showContactPicker, setShowContactPicker] = useState(false);
+  const [showRouteComposer, setShowRouteComposer] = useState(false);
   
   const {
     text,
@@ -366,6 +382,22 @@ export const Composer = memo(({
   const handleCloseContactPicker = useCallback(() => {
     setShowContactPicker(false);
   }, []);
+
+  const handleRoutePress = useCallback(() => {
+    if (Platform.OS === 'ios') {
+      setPendingAction('route');
+      setShowAttachmentMenu(false);
+    } else {
+      setShowAttachmentMenu(false);
+      setShowRouteComposer(true);
+    }
+  }, [setPendingAction, setShowAttachmentMenu]);
+
+  const handleRouteSubmit = useCallback(async ({ file, text: routeText }) => {
+    setShowRouteComposer(false);
+    await send.sendImageMessages([file], routeText);
+    setTimeout(() => onRouteSent?.(routeText), 280);
+  }, [onRouteSent, send]);
   
   const handleDismissAttachmentMenu = useCallback(() => {
     if (pendingAction === 'gallery') {
@@ -377,6 +409,9 @@ export const Composer = memo(({
     } else if (pendingAction === 'poll') {
       setPendingAction(null);
       setShowPollModal(true);
+    } else if (pendingAction === 'route') {
+      setPendingAction(null);
+      setShowRouteComposer(true);
     }
   }, [pendingAction, setPendingAction, media, setShowPollModal]);
   
@@ -519,6 +554,8 @@ export const Composer = memo(({
         onCameraPress={media.handleCameraPress}
         onPollPress={handlePollPress}
         onContactPress={handleContactPress}
+        onRoutePress={handleRoutePress}
+        showRouteButton={allowRoutePost}
         onClosePollModal={() => setShowPollModal(false)}
         onCloseContactPicker={handleCloseContactPicker}
         onCreatePoll={handleCreatePoll}
@@ -540,6 +577,12 @@ export const Composer = memo(({
         visible={permissionModalVisible}
         onClose={handleClosePermissionModal}
         type={permissionType}
+      />
+
+      <RoutePostComposerModal
+        visible={showRouteComposer}
+        onClose={() => setShowRouteComposer(false)}
+        onSubmit={handleRouteSubmit}
       />
     </View>
   );
@@ -683,13 +726,14 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     paddingVertical: 20,
     paddingHorizontal: 16,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-around',
     borderTopWidth: isDark ? 1 : 0,
     borderTopColor: isDark ? colors.divider : 'transparent',
   },
   attachmentMenuItem: {
     alignItems: 'center',
-    flex: 1,
+    width: 68,
   },
   attachmentMenuIcon: {
     width: 56,

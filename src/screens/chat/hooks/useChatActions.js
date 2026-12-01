@@ -196,7 +196,15 @@ export const useChatActions = ({
       
       const results = [];
       for (const msg of normalizedMessages) {
-        const result = await dispatch(deleteMessage({ messageId: msg.id, forAll, currentUserId, roomId }));
+        const temporaryId = msg.temporaryId
+          || (typeof msg.id === 'string' && msg.id.startsWith('temp_') ? msg.id : null);
+        const result = await dispatch(deleteMessage({
+          messageId: msg.id,
+          forAll,
+          currentUserId,
+          roomId,
+          temporaryId,
+        }));
         results.push(result);
         if (normalizedMessages.length > 1) {
           await new Promise(resolve => setTimeout(resolve, 80));

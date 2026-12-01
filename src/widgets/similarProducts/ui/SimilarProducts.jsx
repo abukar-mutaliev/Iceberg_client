@@ -39,7 +39,9 @@ export const SimilarProducts = React.memo(({
     products,
     onProductPress,
     currentProductId,
-    color,
+    title = 'Похожие товары',
+    titleColor = '#000',
+    emptyMessage = 'Похожие товары не найдены',
     onEndReached,
     isLoadingMore = false,
     hasMore = false,
@@ -92,10 +94,10 @@ export const SimilarProducts = React.memo(({
     if (!validProducts || validProducts.length === 0) {
         return (
             <View style={styles.container}>
-                <Text style={styles.title}>Похожие товары</Text>
+                <Text style={[styles.title, { color: titleColor }]}>{title}</Text>
                 <View style={[styles.emptyContainer, { backgroundColor: 'rgba(51, 57, 176, 0.05)' }]}>
                     <Text style={[styles.emptyText, { color: Color.colorSilver_100 }]}>
-                        Похожие товары не найдены
+                        {emptyMessage}
                     </Text>
                 </View>
             </View>
@@ -104,7 +106,7 @@ export const SimilarProducts = React.memo(({
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>Похожие товары</Text>
+            <Text style={[styles.title, { color: titleColor }]}>{title}</Text>
 
             {/* 2-колоночная сетка */}
             <View style={styles.grid}>
@@ -156,6 +158,9 @@ export const SimilarProducts = React.memo(({
     if (prevProps.onEndReached !== nextProps.onEndReached) return false;
     if (prevProps.isLoadingMore !== nextProps.isLoadingMore) return false;
     if (prevProps.hasMore !== nextProps.hasMore) return false;
+    if (prevProps.title !== nextProps.title) return false;
+    if (prevProps.titleColor !== nextProps.titleColor) return false;
+    if (prevProps.emptyMessage !== nextProps.emptyMessage) return false;
 
     return true;
 });

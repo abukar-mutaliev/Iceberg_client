@@ -7,6 +7,7 @@ import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { useAppBootstrap } from './useAppBootstrap';
 import { useAppResumeAuthSync } from './useAppResumeAuthSync';
 import { useAppUpdateCheck } from './useAppUpdateCheck';
+import { useStopsHomeWidget } from '@features/homeScreenWidget/useStopsHomeWidget';
 
 export const AppInitializer = ({ children }) => {
     const [error, setError] = useState(null);
@@ -20,6 +21,7 @@ export const AppInitializer = ({ children }) => {
     useAppUpdateCheck();
     useAppResumeAuthSync(dispatch);
     useAppBootstrap(dispatch, hasInitialized);
+    useStopsHomeWidget();
 
     if (error) {
         return (

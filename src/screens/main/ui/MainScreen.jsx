@@ -25,7 +25,6 @@ import productsApi from '@entities/product/api/productsApi';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 import { Header } from "@widgets/header";
-// import { PromoBanner } from "@widgets/promoSlider";
 import { CategoriesBar } from "@widgets/categoriesBar";
 import { ProductsList } from "@widgets/product/productsList";
 import { LocatorsSlider } from "@features/locatorsSlider";
@@ -546,7 +545,6 @@ export const MainScreen = ({ navigation, route }) => {
     const renderHeader = useCallback(() => (
         <>
             <Header navigation={navigation} />
-            {/* <PromoBanner hideLoader={isDataReady} /> */}
             <CategoriesBar hideLoader={false} showInitialScrollHint />
             <LocatorsSlider 
                 onDriverPress={handleDriverLocatorPress}
@@ -554,7 +552,7 @@ export const MainScreen = ({ navigation, route }) => {
             />
             <IceCreamSeasonBanner />
         </>
-    ), [navigation, isDataReady, handleDriverLocatorPress, handleWarehouseLocatorPress]);
+    ), [navigation, handleDriverLocatorPress, handleWarehouseLocatorPress]);
 
     const renderFooter = useCallback(() => (
         <View style={styles.bottomSpacer} />

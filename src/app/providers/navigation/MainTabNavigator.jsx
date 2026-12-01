@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ const MainTabNavigatorContent = ({
     const { isTabBarVisible } = useTabBar();
     const insets = useSafeAreaInsets();
     const tabBarHeight = 80 + insets.bottom;
+    const renderTabBar = useCallback((props) => <CustomTabBar {...props} />, []);
 
     const tabBarStyle = React.useMemo(() => {
         const baseStyle = {
@@ -61,7 +62,7 @@ const MainTabNavigatorContent = ({
             }}
             sceneContainerStyle={isTabBarVisible ? { paddingBottom: tabBarHeight } : undefined}
             detachInactiveScreens={Platform.OS === 'ios'}
-            tabBar={props => <CustomTabBar {...props} />}
+            tabBar={renderTabBar}
             backBehavior="none"
         >
             <Tab.Screen name="MainTab" component={MainStackScreen} options={{ lazy: false }} />

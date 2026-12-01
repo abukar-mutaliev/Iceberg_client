@@ -29,6 +29,10 @@ import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 
 const { width } = Dimensions.get('window');
 
+// На Android скругление и overflow обрезают низ фона на несколько пикселей,
+// и под баром проступает фон приложения. Запас уходит за край экрана.
+const ANDROID_BOTTOM_BLEED = 8;
+
 const TABS_HIDE_ON_KEYBOARD = new Set(['Search', 'ProfileTab']);
 
 const getNestedRouteName = (tabRoute) => {
@@ -67,13 +71,14 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
     useChatRoomsBootstrap();
     useOrderCountsBackground();
     const insets = useSafeAreaInsets();
+    const isAndroid = Platform.OS === 'android';
+    const bottomBleed = isAndroid ? ANDROID_BOTTOM_BLEED : 0;
     const tabBarHeight = 80 + insets.bottom;
     const { isCartAvailable } = useCartAvailability();
     const { currentUser } = useAuth();
     const { setTabBarAutoHidden, isTabBarVisible, resetTabBarLocks } = useTabBar();
     const { colors, isDark } = useTheme();
     const isKeyboardVisible = useKeyboardVisibility();
-    const isAndroid = Platform.OS === 'android';
 
     const styles = useMemo(() => createStyles(colors, isDark, isAndroid), [colors, isDark, isAndroid]);
 
@@ -339,19 +344,23 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
             pointerEvents="auto"
             style={[
                 styles.menuDoneWithBack,
-                { paddingBottom: insets.bottom, height: tabBarHeight }
+                {
+                    paddingBottom: insets.bottom + bottomBleed,
+                    height: tabBarHeight + bottomBleed,
+                    bottom: -bottomBleed,
+                }
             ]}
         >
-            {isAndroid ? (
-                <View pointerEvents="none" style={styles.tabBarBackground} />
-            ) : (
-                <BlurView
-                    intensity={blurIntensity}
-                    tint={blurTint}
-                    style={StyleSheet.absoluteFill}
-                />
+            {isAndroid ? null : (
+                <>
+                    <BlurView
+                        intensity={blurIntensity}
+                        tint={blurTint}
+                        style={styles.blurFill}
+                    />
+                    <View pointerEvents="none" style={styles.glassOverlay} />
+                </>
             )}
-            <View pointerEvents="none" style={styles.glassOverlay} />
             <View style={styles.iconMenuHomeParent}>
                 {visibleRoutes.map((route, visibleIndex) => {
                     const actualIndex = state.routes.findIndex(r => r.key === route.key);
@@ -428,8 +437,13 @@ const createStyles = (colors, isDark, isAndroid) => StyleSheet.create({
     menuDoneWithBack: {
         borderTopLeftRadius: 10,
         borderTopRightRadius: 10,
-        backgroundColor: 'transparent',
-        overflow: 'hidden',
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        // Фон на самом контейнере: на Android 15/16 (Samsung) дочерний слой
+        // с блюром или absoluteFill не рисуется, и бар просвечивает.
+        backgroundColor: isAndroid ? colors.surface : 'transparent',
+        // hidden обрезает низ фона на Android и оставляет щель с фоном приложения.
+        overflow: isAndroid ? 'visible' : 'hidden',
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.55)',
         minHeight: 80,
@@ -445,15 +459,14 @@ const createStyles = (colors, isDark, isAndroid) => StyleSheet.create({
         bottom: 0,
         zIndex: 999,
     },
+    blurFill: {
+        ...StyleSheet.absoluteFillObject,
+        borderTopLeftRadius: 10,
+        borderTopRightRadius: 10,
+    },
     glassOverlay: {
         ...StyleSheet.absoluteFillObject,
-        backgroundColor: isAndroid
-            ? (isDark ? 'rgba(26, 28, 36, 0.42)' : 'rgba(255, 255, 255, 0.50)')
-            : (isDark ? 'rgba(26, 28, 36, 0.62)' : 'rgba(255, 255, 255, 0.72)'),
-    },
-    tabBarBackground: {
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: isDark ? colors.surface : 'rgba(255, 255, 255, 0.92)',
+        backgroundColor: isDark ? 'rgba(26, 28, 36, 0.62)' : 'rgba(255, 255, 255, 0.72)',
     },
     iconMenuHomeParent: {
         flexDirection: "row",

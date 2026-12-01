@@ -111,7 +111,7 @@ export const useComposerSend = ({
     
     onCancelReply?.();
     
-    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: optimisticMessage }));
+    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: { ...optimisticMessage, temporaryId } }));
     queueRef.current.push({
       type: 'text',
       roomId: targetRoomId,
@@ -162,7 +162,7 @@ export const useComposerSend = ({
     
     onCancelReply?.();
     
-    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: optimisticMessage }));
+    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: { ...optimisticMessage, temporaryId } }));
     queueRef.current.push({
       type: 'images',
       roomId: targetRoomId,
@@ -211,7 +211,7 @@ export const useComposerSend = ({
     
     onCancelReply?.();
     
-    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: optimisticMessage }));
+    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: { ...optimisticMessage, temporaryId } }));
     queueRef.current.push({
       type: 'voice',
       roomId: targetRoomId,
@@ -262,7 +262,7 @@ export const useComposerSend = ({
     
     onCancelReply?.();
     
-    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: optimisticMessage }));
+    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: { ...optimisticMessage, temporaryId } }));
     queueRef.current.push({
       type: 'poll',
       roomId: targetRoomId,
@@ -332,7 +332,7 @@ export const useComposerSend = ({
     
     onCancelReply?.();
     
-    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: optimisticMessage }));
+    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: { ...optimisticMessage, temporaryId } }));
     queueRef.current.push({
       type: 'contact',
       roomId: targetRoomId,
@@ -436,5 +436,6 @@ export const useComposerSend = ({
     sendVoiceMessage,
     sendPollMessage,
     sendContactMessage,
+    sendImageMessages,
   };
 };

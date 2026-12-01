@@ -24,6 +24,7 @@ import { navigateToOrderFromChat } from '@screens/ordes/lib/orderDetailsNavigati
 import { isOfficialSupportRoom } from '@features/help';
 import { useChatSocketActions } from '@entities/chat/hooks/useChatSocketActions';
 import PushNotificationService from '@shared/services/PushNotificationService';
+import { ApplyRoutePostModal } from '@features/stop/applyRoutePost';
 
 const MESSAGE_DELETE_MODAL_CLOSE_DELAY_MS = 140;
 const MESSAGE_DELETE_ANIMATION_DELAY_MS = 320;
@@ -127,6 +128,7 @@ export const GroupChatScreen = ({ route, navigation }) => {
   const [deletingMessageIds, setDeletingMessageIds] = useState(new Set());
   const [hiddenMessageIds, setHiddenMessageIds] = useState(new Set());
   const [reactionsRenderTick, setReactionsRenderTick] = useState(0);
+  const [routeApplyText, setRouteApplyText] = useState(null);
   
   // Действия для групп
   const actions = useGroupChatActions({
@@ -656,6 +658,8 @@ export const GroupChatScreen = ({ route, navigation }) => {
                     autoFocus={autoFocusInput}
                     participants={roomData?.participants}
                     maxImages={maxImages}
+                    allowRoutePost={roomData?.purpose === 'ROUTES' || roomData?.title === 'Маршруты'}
+                    onRouteSent={setRouteApplyText}
                   />
                 </View>
                 <TypingIndicator roomId={roomId} bottomOffset={typingIndicatorBottomOffset} />
@@ -694,6 +698,13 @@ export const GroupChatScreen = ({ route, navigation }) => {
           {insets.bottom > 0 && <View style={systemBarStyle} />}
         </View>
       </ChatBackground>
+
+      <ApplyRoutePostModal
+        visible={routeApplyText != null}
+        initialText={routeApplyText || ''}
+        onClose={() => setRouteApplyText(null)}
+        onApplied={() => setRouteApplyText(null)}
+      />
 
       <ChatModals
         imageViewerVisible={imageViewerVisible}

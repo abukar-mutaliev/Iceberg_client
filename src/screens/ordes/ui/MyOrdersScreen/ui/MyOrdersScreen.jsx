@@ -11,7 +11,8 @@ import {
     StatusBar,
     Animated,
     ScrollView,
-    Clipboard
+    Clipboard,
+    ActivityIndicator,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -19,6 +20,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { OrderApi, fetchPendingPaymentCount } from '@entities/order';
+import productsApi from '@entities/product/api/productsApi';
+import { SimilarProducts } from '@widgets/similarProducts';
 import { Loader } from "@shared/ui/Loader";
 import { ReliableImage, normalizeImageSource } from '@shared/ui/ReliableImage';
 import { getOrderProgress, wasOrderPaid } from '@shared/lib/orderUtils';
@@ -110,6 +113,40 @@ const ARCHIVED_STATUSES = [
 const CACHE_KEY = 'my_orders_cache';
 const CACHE_EXPIRY = 10 * 60 * 1000; // 10 минут
 const AUTO_REFRESH_INTERVAL = 60 * 1000; // 1 минута
+const CATALOG_PAGE_SIZE = 8;
+
+const ORDER_HINT_STEPS = [
+    'Выберите товар в каталоге ниже',
+    'Добавьте его в корзину на карточке',
+    'Откройте корзину и оформите заказ',
+];
+
+const parseCatalogResponse = (response, page, limit) => {
+    let products = [];
+    let hasMore = false;
+
+    if (response?.status === 'success') {
+        products = Array.isArray(response.data) ? response.data : [];
+        if (response.pagination) {
+            const serverHasMore = response.pagination.hasMore;
+            const calculatedHasMore = page < (response.pagination.totalPages || 1);
+            hasMore = serverHasMore !== undefined ? serverHasMore : calculatedHasMore;
+        } else {
+            hasMore = products.length >= limit;
+        }
+    } else if (Array.isArray(response)) {
+        products = response;
+        hasMore = products.length >= limit;
+    } else if (Array.isArray(response?.data)) {
+        products = response.data;
+        hasMore = products.length >= limit;
+    }
+
+    return {
+        products: products.filter((product) => product && product.id),
+        hasMore,
+    };
+};
 
 // Функции для работы с кэшем
 const saveCacheData = async (data) => {
@@ -247,6 +284,51 @@ const canCancelOrder = (status, userRole = 'CLIENT') => {
 const { width, height } = Dimensions.get('window');
 const ON_PRIMARY_COLOR = '#FFFFFF';
 
+const OrdersEmptyCatalog = ({
+    colors,
+    styles,
+    products,
+    isLoading,
+    isLoadingMore,
+    hasMore,
+    onProductPress,
+    onEndReached,
+}) => (
+    <View style={styles.noOrdersWrap}>
+        <View style={styles.noOrdersHint}>
+            <Text style={styles.noOrdersTitle}>У вас пока нет заказов</Text>
+            <Text style={styles.noOrdersSubtitle}>
+                Сделайте первый заказ — он появится в этом списке.
+            </Text>
+            {ORDER_HINT_STEPS.map((step, index) => (
+                <View key={step} style={styles.hintRow}>
+                    <View style={styles.hintBadge}>
+                        <Text style={styles.hintBadgeText}>{index + 1}</Text>
+                    </View>
+                    <Text style={styles.hintText}>{step}</Text>
+                </View>
+            ))}
+        </View>
+
+        {isLoading && products.length === 0 ? (
+            <View style={styles.catalogLoader}>
+                <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+        ) : (
+            <SimilarProducts
+                title="Каталог товаров"
+                titleColor={colors.textPrimary}
+                emptyMessage="Товары каталога сейчас недоступны"
+                products={products}
+                onProductPress={onProductPress}
+                onEndReached={onEndReached}
+                isLoadingMore={isLoadingMore}
+                hasMore={hasMore}
+            />
+        )}
+    </View>
+);
+
 export const MyOrdersScreen = () => (
     <OrderDetailsScreenThemeProvider darkScreenBackground={ORDER_DETAILS_CLIENT_DARK_BACKGROUND}>
         <MyOrdersScreenContent />
@@ -306,12 +388,19 @@ const MyOrdersScreenContent = () => {
                     statusCounts: {},
                     archivedCount: 0
                 });
+    const [catalogProducts, setCatalogProducts] = useState([]);
+    const [catalogLoading, setCatalogLoading] = useState(false);
+    const [catalogLoadingMore, setCatalogLoadingMore] = useState(false);
+    const [catalogHasMore, setCatalogHasMore] = useState(false);
 
     // Автоматическое обновление
     const autoRefreshRef = useRef(null);
     const isMountedRef = useRef(true);
     const initialLoadRef = useRef(false);
     const lastFetchTimeRef = useRef(0);
+    const catalogLoadingRef = useRef(false);
+    const catalogRequestRef = useRef(0);
+    const catalogPageRef = useRef(1);
 
     // Анимация для карточек - используем useRef чтобы избежать пересоздания
     const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -460,6 +549,66 @@ const MyOrdersScreenContent = () => {
     useEffect(() => {
         loadOrdersRef.current = loadOrders;
     }, [loadOrders]);
+
+    const loadCatalogPage = useCallback(async (page = 1) => {
+        const isFirstPage = page === 1;
+        if (!isFirstPage && catalogLoadingRef.current) return;
+
+        const requestId = isFirstPage ? ++catalogRequestRef.current : catalogRequestRef.current;
+        catalogLoadingRef.current = true;
+        if (isFirstPage) {
+            setCatalogLoading(true);
+        } else {
+            setCatalogLoadingMore(true);
+        }
+
+        try {
+            const response = await productsApi.getProducts(
+                { page, limit: CATALOG_PAGE_SIZE },
+                { usePublicCatalog: true }
+            );
+            if (requestId !== catalogRequestRef.current) return;
+
+            const { products, hasMore } = parseCatalogResponse(response, page, CATALOG_PAGE_SIZE);
+            setCatalogProducts((prev) => {
+                if (isFirstPage) return products;
+                const ids = new Set(prev.map((product) => product.id));
+                const next = products.filter((product) => product?.id && !ids.has(product.id));
+                return next.length ? [...prev, ...next] : prev;
+            });
+            setCatalogHasMore(hasMore);
+            catalogPageRef.current = page;
+        } catch (err) {
+            console.error('MyOrdersScreen: ошибка загрузки каталога', err);
+            if (requestId !== catalogRequestRef.current) return;
+            if (isFirstPage) setCatalogProducts([]);
+            setCatalogHasMore(false);
+        } finally {
+            if (requestId === catalogRequestRef.current) {
+                catalogLoadingRef.current = false;
+                setCatalogLoading(false);
+                setCatalogLoadingMore(false);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!dataLoaded || !hasAccess || error || orders.length > 0) return;
+        loadCatalogPage(1);
+    }, [dataLoaded, hasAccess, error, orders.length, lastFetchTime, loadCatalogPage]);
+
+    const handleCatalogEndReached = useCallback(() => {
+        if (catalogLoadingRef.current || !catalogHasMore) return;
+        loadCatalogPage(catalogPageRef.current + 1);
+    }, [catalogHasMore, loadCatalogPage]);
+
+    const handleCatalogProductPress = useCallback((productId) => {
+        if (!productId) return;
+        navigation.navigate('ProductDetail', {
+            productId,
+            fromScreen: 'MyOrders',
+        });
+    }, [navigation]);
 
     // Обновление при pull-to-refresh
     const handleRefresh = useCallback(() => {
@@ -1344,6 +1493,7 @@ const MyOrdersScreenContent = () => {
             
             {/* Список заказов с заголовком */}
             <FlatList
+                style={styles.ordersList}
                 data={filteredOrders}
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={renderModernOrderItem}
@@ -1351,8 +1501,11 @@ const MyOrdersScreenContent = () => {
                 contentContainerStyle={[
                     styles.listContainer,
                     { paddingBottom: listContentPadding },
-                    filteredOrders.length === 0 && styles.listContainerEmpty
+                    filteredOrders.length === 0 && orders.length > 0 && styles.listContainerEmpty
                 ]}
+                extraData={orders.length === 0
+                    ? `${catalogProducts.length}:${catalogLoading}:${catalogLoadingMore}:${catalogHasMore}`
+                    : selectedStatus}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
                     <RefreshControl
@@ -1363,7 +1516,18 @@ const MyOrdersScreenContent = () => {
                         progressBackgroundColor={colors.surface}
                     />
                 }
-                ListEmptyComponent={orders.length === 0 ? null : renderModernEmptyState}
+                ListEmptyComponent={orders.length === 0 ? (
+                    <OrdersEmptyCatalog
+                        colors={colors}
+                        styles={styles}
+                        products={catalogProducts}
+                        isLoading={catalogLoading}
+                        isLoadingMore={catalogLoadingMore}
+                        hasMore={catalogHasMore}
+                        onProductPress={handleCatalogProductPress}
+                        onEndReached={handleCatalogEndReached}
+                    />
+                ) : renderModernEmptyState}
                 ItemSeparatorComponent={() => <View style={styles.separator} />}
             />
         </View>
@@ -1377,6 +1541,9 @@ const createStyles = (colors, isDark) => {
     container: {
         flex: 1,
         backgroundColor: colors.background,
+    },
+    ordersList: {
+        flex: 1,
     },
     listContainer: {
         paddingBottom: 0,
@@ -2082,6 +2249,60 @@ const createStyles = (colors, isDark) => {
     },
     scrollContent: {
         padding: 16,
+    },
+    noOrdersWrap: {
+        paddingBottom: 8,
+    },
+    noOrdersHint: {
+        marginHorizontal: 16,
+        marginTop: 8,
+        backgroundColor: colors.cardBackground,
+        borderRadius: 16,
+        padding: 20,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    noOrdersTitle: {
+        fontSize: 20,
+        fontWeight: '700',
+        color: colors.textPrimary,
+        marginBottom: 8,
+    },
+    noOrdersSubtitle: {
+        fontSize: 15,
+        lineHeight: 22,
+        color: colors.textSecondary,
+        marginBottom: 16,
+    },
+    hintRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        marginBottom: 10,
+        gap: 10,
+    },
+    hintBadge: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: screenBackground,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    hintBadgeText: {
+        color: ON_PRIMARY_COLOR,
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    hintText: {
+        flex: 1,
+        fontSize: 14,
+        lineHeight: 20,
+        color: colors.textPrimary,
+        paddingTop: 2,
+    },
+    catalogLoader: {
+        paddingVertical: 28,
+        alignItems: 'center',
     },
     // Стили для разделенных заказов
     splitOrderIndicator: {

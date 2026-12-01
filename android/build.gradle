@@ -22,5 +22,21 @@ allprojects {
   }
 }
 
+// NDK 27 + CMake 3.22 does not link libc++ into shared libraries on the
+// emulator ABI, so modules built with --no-undefined fail. Force the shared
+// C++ runtime onto every native module.
+subprojects { subproject ->
+  def linkCppShared = {
+    def androidExtension = subproject.extensions.findByName("android")
+    if (androidExtension != null) {
+      androidExtension.defaultConfig.externalNativeBuild.cmake.arguments(
+        "-DCMAKE_CXX_STANDARD_LIBRARIES=-lc++_shared -latomic -lm"
+      )
+    }
+  }
+  subproject.pluginManager.withPlugin("com.android.library", linkCppShared)
+  subproject.pluginManager.withPlugin("com.android.application", linkCppShared)
+}
+
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"

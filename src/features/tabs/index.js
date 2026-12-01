@@ -1,1 +1,0 @@
-export { TabsContainer } from './ui/TabsContainer'

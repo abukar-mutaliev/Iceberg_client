@@ -8,6 +8,12 @@ import { ensureChannels } from './NotificationChannels';
 import notificationDedup from './NotificationDedup';
 import rustorePushModule from './RustorePushModule';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+    chatNotificationPresentation,
+    ensureChatNotificationCategory,
+    handleChatNotificationResponse,
+    presentDataOnlyChatNotification,
+} from './chatNotificationActions';
 
 let firebaseMessaging = null;
 try {
@@ -15,6 +21,7 @@ try {
     firebaseMessaging = {
         getMessaging: fbMessaging.getMessaging,
         getToken: fbMessaging.getToken,
+        onMessage: fbMessaging.onMessage,
         onTokenRefresh: fbMessaging.onTokenRefresh,
     };
 } catch (_) {
@@ -82,24 +89,24 @@ class PushNotificationService {
 
                     if (data?._locallyScheduled) {
                         if (this.shouldSuppressChatNotification(data)) {
-                            return { shouldShowAlert: false, shouldPlaySound: false, shouldSetBadge: false };
+                            return chatNotificationPresentation(false);
                         }
                         this.handleStopNotificationData(data, 'local');
-                        return { shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: true };
+                        return chatNotificationPresentation(true);
                     }
 
                     if (notificationId && notificationDedup.hasSeen(notificationId)) {
-                        return { shouldShowAlert: false, shouldPlaySound: false, shouldSetBadge: false };
+                        return chatNotificationPresentation(false);
                     }
                     if (notificationId) {
                         notificationDedup.markSeen(notificationId);
                     }
 
                     if (this.shouldSuppressChatNotification(data)) {
-                        return { shouldShowAlert: false, shouldPlaySound: false, shouldSetBadge: false };
+                        return chatNotificationPresentation(false);
                     }
                     this.handleStopNotificationData(data, 'foreground');
-                    return { shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: true };
+                    return chatNotificationPresentation(true);
                 },
             });
 
@@ -110,10 +117,10 @@ class PushNotificationService {
 
                     const actionId = response?.actionIdentifier;
                     if (actionId && actionId !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
-                        this._handleNotificationAction(actionId, normalizedData);
-                    } else {
-                        this.handleNotificationNavigation(normalizedData);
+                        handleChatNotificationResponse(response);
+                        return;
                     }
+                    this.handleNotificationNavigation(normalizedData);
                 } catch (e) {
                     if (__DEV__) {
                         console.warn('[PushNotification] Error in response listener:', e?.message);
@@ -128,18 +135,20 @@ class PushNotificationService {
                 } catch (_) {}
             });
 
-            // Notification categories для кнопок действий
             try {
-                await Notifications.setNotificationCategoryAsync('chat_message', [
-                    {
-                        identifier: 'reply',
-                        buttonTitle: 'Ответить',
-                        options: { opensAppToForeground: true },
-                    },
-                ]);
+                await ensureChatNotificationCategory();
             } catch (_) {}
 
             if (firebaseMessaging) {
+                if (firebaseMessaging.onMessage) {
+                    firebaseMessaging.onMessage(firebaseMessaging.getMessaging(), async (remoteMessage) => {
+                        try {
+                            const data = remoteMessage?.data || {};
+                            if (this.shouldSuppressChatNotification(data)) return;
+                            await presentDataOnlyChatNotification(remoteMessage);
+                        } catch (_) {}
+                    });
+                }
                 firebaseMessaging.onTokenRefresh(firebaseMessaging.getMessaging(), async (newToken) => {
                     if (__DEV__) {
                         console.log('[PushNotification] FCM token refreshed');
@@ -342,16 +351,6 @@ class PushNotificationService {
         return { ...source, roomId, senderId, messageId, roomType, type };
     }
 
-    _handleNotificationAction(actionId, data) {
-        if (actionId === 'reply' && data?.roomId) {
-            this.handleNotificationNavigation({
-                ...data,
-                type: 'CHAT_MESSAGE',
-                autoFocusInput: true,
-            });
-        }
-    }
-
     async _initRuStorePushFromCache() {
         try {
             const cached = await AsyncStorage.getItem('@push:rustore_available');
@@ -461,6 +460,9 @@ class PushNotificationService {
             if (tag) {
                 try { await Notifications.dismissNotificationAsync(tag); } catch (_) {}
             }
+            const categoryIdentifier = typeof data?.categoryId === 'string' && data.categoryId
+                ? data.categoryId
+                : undefined;
             await Notifications.scheduleNotificationAsync({
                 ...(tag ? { identifier: tag } : {}),
                 content: {
@@ -468,6 +470,7 @@ class PushNotificationService {
                     body,
                     data: { ...data, _locallyScheduled: true },
                     sound: 'default',
+                    ...(categoryIdentifier ? { categoryIdentifier } : {}),
                     ...(Platform.OS === 'android' ? { channelId: channelId || 'default' } : {}),
                 },
                 trigger: null,

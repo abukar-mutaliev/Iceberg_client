@@ -45,6 +45,12 @@ const initialState = {
   },
   // Список удаленных комнат для предотвращения повторной загрузки
   deletedRoomIds: [],
+  // Удаление, которое пришло раньше серверного id (картинка ещё грузится).
+  // Ключ — temporaryId оптимистичного сообщения.
+  pendingDeletedTemporaryIds: {},
+  // Уже удалённые серверные id. Ответ send* и повторная загрузка не должны
+  // вернуть их в ленту, если HTTP-создание завершилось позже удаления.
+  recentlyDeletedMessageIds: {},
   // Минутный тик для пересчёта истекших STOP-сообщений в селекторе
   timeTick: 0,
 };
@@ -129,7 +135,182 @@ const ensureRoomBucket = (state, roomId) => {
   }
 };
 
-const upsertMessagesDesc = (bucket, messages) => {
+const PENDING_DELETE_TTL_MS = 2 * 60 * 1000;
+
+const isTemporaryMessageId = (id) => typeof id === 'string' && id.startsWith('temp_');
+
+const ensureDeleteGuards = (state) => {
+  if (!state.pendingDeletedTemporaryIds) state.pendingDeletedTemporaryIds = {};
+  if (!state.recentlyDeletedMessageIds) state.recentlyDeletedMessageIds = {};
+};
+
+const pruneDeleteGuards = (state) => {
+  ensureDeleteGuards(state);
+  const now = Date.now();
+  Object.entries(state.pendingDeletedTemporaryIds).forEach(([key, value]) => {
+    if (!value?.at || now - value.at > PENDING_DELETE_TTL_MS) {
+      delete state.pendingDeletedTemporaryIds[key];
+    }
+  });
+  Object.entries(state.recentlyDeletedMessageIds).forEach(([key, at]) => {
+    if (!at || now - at > PENDING_DELETE_TTL_MS) {
+      delete state.recentlyDeletedMessageIds[key];
+    }
+  });
+};
+
+const rememberDeletedMessage = (state, { temporaryId, messageId, roomId, forAll = true, currentUserId = null }) => {
+  pruneDeleteGuards(state);
+  if (temporaryId) {
+    state.pendingDeletedTemporaryIds[temporaryId] = {
+      roomId: roomId ?? null,
+      forAll: !!forAll,
+      currentUserId,
+      at: Date.now(),
+    };
+  }
+  if (messageId != null && !isTemporaryMessageId(messageId)) {
+    state.recentlyDeletedMessageIds[String(messageId)] = Date.now();
+  }
+};
+
+const isIncomingMessageSuppressed = (state, message) => {
+  if (!message) return false;
+  pruneDeleteGuards(state);
+  const temporaryId = message.temporaryId || (isTemporaryMessageId(message.id) ? message.id : null);
+  if (temporaryId && state.pendingDeletedTemporaryIds?.[temporaryId]) return true;
+  if (message.id != null && !isTemporaryMessageId(message.id) && state.recentlyDeletedMessageIds?.[String(message.id)]) {
+    return true;
+  }
+  return false;
+};
+
+const messageMatchesIdentity = (key, message, { messageId, temporaryId }) => {
+  const keyStr = key != null ? String(key) : '';
+  const idStr = message?.id != null ? String(message.id) : '';
+  const tempStr = message?.temporaryId != null ? String(message.temporaryId) : '';
+  const targetId = messageId != null ? String(messageId) : '';
+  const targetTemp = temporaryId != null ? String(temporaryId) : '';
+  if (targetId && (keyStr === targetId || idStr === targetId || tempStr === targetId)) return true;
+  if (targetTemp && (keyStr === targetTemp || idStr === targetTemp || tempStr === targetTemp)) return true;
+  return false;
+};
+
+const removeMatchingMessages = (state, roomId, identity) => {
+  const bucket = state.messages?.[roomId];
+  if (!bucket) return;
+  Object.keys(bucket.byId).forEach((key) => {
+    if (messageMatchesIdentity(key, bucket.byId[key], identity)) {
+      delete bucket.byId[key];
+    }
+  });
+  bucket.ids = bucket.ids.filter((key) => bucket.byId[key] && !messageMatchesIdentity(key, bucket.byId[key], identity));
+
+  const room = state.rooms.byId?.[roomId];
+  if (room?.lastMessage && messageMatchesIdentity(room.lastMessage.id, room.lastMessage, identity)) {
+    const remaining = bucket.ids
+      .map((id) => bucket.byId[id])
+      .filter(Boolean)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    if (remaining.length > 0) {
+      room.lastMessage = remaining[0];
+      room.updatedAt = remaining[0].createdAt || room.updatedAt;
+    } else {
+      delete room.lastMessage;
+    }
+  }
+};
+
+const dropSuppressedOutgoingMessage = (state, { message, temporaryId, roomId, suppressedBecauseDeleted }) => {
+  const identity = {
+    id: message?.id,
+    temporaryId: temporaryId || message?.temporaryId || null,
+  };
+  const suppressed = !!suppressedBecauseDeleted || isIncomingMessageSuppressed(state, identity);
+  if (!suppressed) return false;
+
+  rememberDeletedMessage(state, {
+    temporaryId: identity.temporaryId,
+    messageId: message?.id,
+    roomId,
+    forAll: true,
+  });
+  if (roomId) {
+    removeMatchingMessages(state, roomId, {
+      messageId: message?.id,
+      temporaryId: identity.temporaryId,
+    });
+    if (state.messages[roomId]) {
+      updateMessageCache(roomId, state.messages[roomId]);
+    }
+  }
+  return true;
+};
+
+const findBucketMessage = (bucket, messageId) => {
+  if (!bucket || messageId == null) return null;
+  if (bucket.byId[messageId]) return bucket.byId[messageId];
+  const asString = String(messageId);
+  if (bucket.byId[asString]) return bucket.byId[asString];
+  const numeric = Number(messageId);
+  if (!Number.isNaN(numeric) && bucket.byId[numeric]) return bucket.byId[numeric];
+  for (const id of bucket.ids) {
+    const msg = bucket.byId[id];
+    if (!msg) continue;
+    if (String(msg.id) === asString || String(msg.temporaryId || '') === asString || String(id) === asString) {
+      return msg;
+    }
+  }
+  return null;
+};
+
+const findServerIdForTemporary = (bucket, temporaryId) => {
+  if (!bucket || !temporaryId) return null;
+  for (const id of bucket.ids) {
+    const msg = bucket.byId[id];
+    if (!msg) continue;
+    const linked = msg.temporaryId === temporaryId || msg.id === temporaryId || id === temporaryId;
+    if (!linked) continue;
+    if (msg.id != null && !isTemporaryMessageId(msg.id)) return msg.id;
+  }
+  return null;
+};
+
+const suppressIfDeletedDuringSend = async (getState, temporaryId, serverMessage) => {
+  if (!serverMessage?.id) return false;
+  const chat = getState()?.chat;
+  if (!chat) return false;
+  const pending = temporaryId ? chat.pendingDeletedTemporaryIds?.[temporaryId] : null;
+  const alreadyDeleted = chat.recentlyDeletedMessageIds?.[String(serverMessage.id)];
+  if (!pending && !alreadyDeleted) return false;
+
+  const forAll = pending ? pending.forAll !== false : true;
+  try {
+    if (forAll) {
+      await ChatApi.deleteMessage(serverMessage.id, { forAll: true });
+    } else {
+      await ChatApi.hideMessage(serverMessage.id);
+    }
+  } catch (error) {
+    const status = error?.response?.status;
+    if (status !== 404 && __DEV__) {
+      console.warn('⚠️ Отправленное сообщение не удалось доудалить после локального удаления', {
+        messageId: serverMessage.id,
+        temporaryId,
+        status,
+        message: error?.message,
+      });
+    }
+  }
+  return true;
+};
+
+const finishSendUnlessDeleted = async (getState, temporaryId, serverMessage) => {
+  const suppressedBecauseDeleted = await suppressIfDeletedDuringSend(getState, temporaryId, serverMessage);
+  return { message: serverMessage, temporaryId, suppressedBecauseDeleted };
+};
+
+const upsertMessagesDesc = (bucket, messages, guardState = null) => {
   if (!messages || !Array.isArray(messages)) return;
   
   // Дедупликация входных сообщений по ID (только реальные ID, не temporaryId)
@@ -140,6 +321,9 @@ const upsertMessagesDesc = (bucket, messages) => {
     const msgId = msg?.id;
     if (!msgId) {
       // Пропускаем сообщения без ID (только с temporaryId)
+      continue;
+    }
+    if (guardState && isIncomingMessageSuppressed(guardState, msg)) {
       continue;
     }
     if (seenIds.has(msgId)) continue;
@@ -931,7 +1115,7 @@ async ({ roomId, voice, temporaryId, replyToId, retryCount = 0 }, { rejectWithVa
         // НЕ вызываем updateOptimisticMessage здесь - это будет сделано в fulfilled reducer
         // Это предотвращает проблемы с WebSocket перезаписью (как в sendText.fulfilled)
 
-        return { message: serverMessage, temporaryId };
+        return finishSendUnlessDeleted(getState, temporaryId, serverMessage);
       } catch (error) {
         if (__DEV__) {
           console.error('❌ sendVoice error:', {
@@ -1029,7 +1213,7 @@ export const sendText = createAsyncThunk(
           serverMessage.createdAt = new Date().toISOString();
         }
         
-        return { message: serverMessage, temporaryId };
+        return finishSendUnlessDeleted(getState, temporaryId, serverMessage);
       } catch (error) {
         if (__DEV__) {
           console.error('❌ sendText error:', {
@@ -1149,7 +1333,7 @@ export const sendPoll = createAsyncThunk(
           });
         }
         
-        return { message: serverMessage, temporaryId };
+        return finishSendUnlessDeleted(getState, temporaryId, serverMessage);
       } catch (error) {
         if (__DEV__) {
           console.error('❌ sendPoll error:', {
@@ -1226,8 +1410,8 @@ export const sendImages = createAsyncThunk(
         for (let i = 0; i < files.length; i += 1) {
           const f = files[i];
           try {
-            const uriToProcess = Platform.OS === 'android'
-                ? (f.uri?.startsWith('file://') ? f.uri : `file://${f.uri}`)
+            const uriToProcess = Platform.OS === 'android' && f.uri && !/^(file|content|https?):\/\//.test(f.uri)
+                ? `file://${f.uri}`
                 : f.uri;
             const result = await ImageManipulator.manipulateAsync(
                 uriToProcess,
@@ -1287,7 +1471,7 @@ export const sendImages = createAsyncThunk(
           });
         }
 
-        return { message: serverMessage, temporaryId };
+        return finishSendUnlessDeleted(getState, temporaryId, serverMessage);
       } catch (error) {
         if (__DEV__) {
           console.error('❌ sendImages error:', {
@@ -1410,7 +1594,7 @@ export const sendWarehouse = createAsyncThunk(
 
 export const sendContact = createAsyncThunk(
     'chat/sendContact',
-    async ({ roomId, contactUserId, temporaryId, replyToId }, { rejectWithValue }) => {
+    async ({ roomId, contactUserId, temporaryId, replyToId }, { rejectWithValue, getState }) => {
       try {
         const form = new FormData();
         form.append('type', 'CONTACT');
@@ -1419,7 +1603,7 @@ export const sendContact = createAsyncThunk(
         if (temporaryId) form.append('temporaryId', temporaryId);
         const res = await ChatApi.sendMessage(roomId, form);
         const serverMessage = res?.data?.data?.message || res?.data?.message || res?.data?.data || res?.data;
-        return { message: serverMessage, temporaryId };
+        return finishSendUnlessDeleted(getState, temporaryId, serverMessage);
       } catch (e) {
         return rejectWithValue(e.message || 'Ошибка отправки контакта');
       }
@@ -1428,24 +1612,56 @@ export const sendContact = createAsyncThunk(
 
 export const deleteMessage = createAsyncThunk(
     'chat/deleteMessage',
-    async ({ messageId, forAll = false, currentUserId, roomId }, { rejectWithValue }) => {
-        try {
-            await ChatApi.deleteMessage(messageId, { forAll });
+    async ({ messageId, forAll = false, currentUserId, roomId, temporaryId }, { rejectWithValue, getState }) => {
+        const bucket = roomId != null ? getState()?.chat?.messages?.[roomId] : null;
+        const stored = findBucketMessage(bucket, messageId);
+        const resolvedTemporaryId =
+            temporaryId ||
+            stored?.temporaryId ||
+            (isTemporaryMessageId(stored?.id) ? stored.id : null) ||
+            (isTemporaryMessageId(messageId) ? messageId : null);
+
+        let serverId = null;
+        if (stored?.id != null && !isTemporaryMessageId(stored.id)) {
+            serverId = stored.id;
+        } else if (messageId != null && !isTemporaryMessageId(messageId)) {
+            serverId = messageId;
+        } else {
+            serverId = findServerIdForTemporary(bucket, resolvedTemporaryId);
+        }
+
+        // Сообщение ещё не доехало до сервера. Локально убираем его и
+        // запоминаем temporaryId, чтобы ответ отправки не вернул пузырь.
+        if (serverId == null) {
             return {
                 messageId,
                 roomId,
                 deletedForAll: !!forAll,
-                currentUserId
+                currentUserId,
+                temporaryId: resolvedTemporaryId,
+                localOnly: true,
+            };
+        }
+
+        try {
+            await ChatApi.deleteMessage(serverId, { forAll });
+            return {
+                messageId: serverId,
+                roomId,
+                deletedForAll: !!forAll,
+                currentUserId,
+                temporaryId: resolvedTemporaryId,
             };
         } catch (e) {
             const status = e?.response?.status;
             const isNotFound = status === 404 || /Сообщение не найдено/i.test(e?.response?.data?.message || e?.message || '');
             if (isNotFound) {
                 return {
-                    messageId,
+                    messageId: serverId,
                     roomId,
                     deletedForAll: true,
                     currentUserId,
+                    temporaryId: resolvedTemporaryId,
                     notFound: true
                 };
             }
@@ -1755,7 +1971,7 @@ const chatSlice = createSlice({
         createdAt: new Date().toISOString(),
       };
       
-      upsertMessagesDesc(state.messages[roomId], [optimisticMessage]);
+      upsertMessagesDesc(state.messages[roomId], [optimisticMessage], state);
       
       // Обновляем lastMessage комнаты
       const roomUpdate = { 
@@ -2204,6 +2420,14 @@ const chatSlice = createSlice({
         return;
       }
 
+      if (isIncomingMessageSuppressed(state, message)) {
+        removeMatchingMessages(state, roomId, {
+          messageId: message.id,
+          temporaryId: message.temporaryId,
+        });
+        return;
+      }
+
       // Проверяем, не обрабатывали ли мы уже это сообщение
       const existingMessage = state.messages[roomId]?.byId?.[message.id];
       if (existingMessage) {
@@ -2338,7 +2562,9 @@ const chatSlice = createSlice({
         if (message.type === 'POLL' && message.temporaryId) {
           const foundByTemporaryId = bucket.ids.find(id => {
             const msg = bucket.byId[id];
-            return msg?.temporaryId === message.temporaryId || 
+            return msg?.temporaryId === message.temporaryId ||
+                   String(msg?.id) === String(message.temporaryId) ||
+                   String(id) === String(message.temporaryId) ||
                    (msg?.id === message.id && msg?.temporaryId);
           });
           
@@ -2359,7 +2585,9 @@ const chatSlice = createSlice({
         if (message.temporaryId) {
           const foundByTemporaryId = bucket.ids.find(id => {
             const msg = bucket.byId[id];
-            return msg?.temporaryId === message.temporaryId || 
+            return msg?.temporaryId === message.temporaryId ||
+                   String(msg?.id) === String(message.temporaryId) ||
+                   String(id) === String(message.temporaryId) ||
                    (msg?.id === message.id && msg?.temporaryId);
           });
           
@@ -2457,15 +2685,20 @@ const chatSlice = createSlice({
           }
           // Для изображений ищем по типу и времени
           else if (message.type === 'IMAGE') {
-            if (!message.createdAt) {
-              // Если нет createdAt, пропускаем поиск по времени
-              return;
-            }
-            const messageTime = new Date(message.createdAt).getTime();
+            const messageTime = message.createdAt ? new Date(message.createdAt).getTime() : null;
             const found = bucket.ids
               .map(id => ({ id, msg: bucket.byId[id] }))
-              .find(({ msg }) => {
+              .find(({ id, msg }) => {
                 if (!msg?.isOptimistic || msg?.type !== 'IMAGE') return false;
+                if (
+                  message.temporaryId &&
+                  (msg.temporaryId === message.temporaryId ||
+                    String(msg.id) === String(message.temporaryId) ||
+                    String(id) === String(message.temporaryId))
+                ) {
+                  return true;
+                }
+                if (messageTime == null) return false;
                 const msgTime = new Date(msg.createdAt || msg.timestamp || 0).getTime();
                 const timeDiff = Math.abs(messageTime - msgTime);
                 return timeDiff < 5000; // 5 секунд
@@ -2636,7 +2869,7 @@ const chatSlice = createSlice({
       
       // Обновляем сообщения в комнате
       ensureRoomBucket(state, roomId);
-      upsertMessagesDesc(state.messages[roomId], [message]);
+      upsertMessagesDesc(state.messages[roomId], [message], state);
 
       // Обновляем кэш
       updateMessageCache(roomId, state.messages[roomId]);
@@ -2932,6 +3165,12 @@ const chatSlice = createSlice({
         }
       }
       
+      const linkedTemporaryId = foundMessage
+        ? (foundMessage.temporaryId
+          || (isTemporaryMessageId(foundMessage.id) ? foundMessage.id : null)
+          || (isTemporaryMessageId(foundMessageKey) ? foundMessageKey : null))
+        : null;
+
       if (!foundMessageKey || !foundMessage) {
         // Сообщение не найдено в bucket (уже убрано), но lastMessage/unread могли остаться
         if (__DEV__) {
@@ -2973,8 +3212,20 @@ const chatSlice = createSlice({
       }
       
       // Удаляем сообщение из store (forAll === true или не указано)
+      rememberDeletedMessage(state, {
+        temporaryId: linkedTemporaryId,
+        messageId: foundMessage.id ?? messageId,
+        roomId,
+        forAll: true,
+      });
       // Удаляем из byId
       delete bucket.byId[foundMessageKey];
+      if (linkedTemporaryId) {
+        removeMatchingMessages(state, roomId, {
+          temporaryId: linkedTemporaryId,
+          messageId: linkedTemporaryId,
+        });
+      }
       
       // Удаляем из ids - создаем новый массив для правильного обновления state
       const initialIdsLength = bucket.ids.length;
@@ -3269,7 +3520,7 @@ const chatSlice = createSlice({
       
       // Добавляем только новые сообщения
       if (newMessages.length > 0) {
-        upsertMessagesDesc(state.messages[roomId], newMessages);
+        upsertMessagesDesc(state.messages[roomId], newMessages, state);
       }
       
       state.messages[roomId].cursorId = state.messages[roomId].ids.length
@@ -3335,7 +3586,7 @@ const chatSlice = createSlice({
         .addCase(loadRoomMessagesCache.fulfilled, (state, action) => {
           const { roomId, messages } = action.payload || {};
           ensureRoomBucket(state, roomId);
-          upsertMessagesDesc(state.messages[roomId], messages || []);
+          upsertMessagesDesc(state.messages[roomId], messages || [], state);
           state.messages[roomId].cursorId = state.messages[roomId].ids.length
               ? state.messages[roomId].ids[state.messages[roomId].ids.length - 1]
               : null;
@@ -3641,7 +3892,7 @@ const chatSlice = createSlice({
             });
           }
           
-          upsertMessagesDesc(state.messages[roomId], messages || []);
+          upsertMessagesDesc(state.messages[roomId], messages || [], state);
           state.messages[roomId].hasMore = !!hasMore;
           const ids = state.messages[roomId].ids;
           state.messages[roomId].cursorId = ids.length ? ids[ids.length - 1] : null;
@@ -3688,6 +3939,12 @@ const chatSlice = createSlice({
           const roomId = message?.roomId;
           
           if (!roomId || !message) return;
+          if (dropSuppressedOutgoingMessage(state, {
+            message,
+            temporaryId,
+            roomId,
+            suppressedBecauseDeleted: payload?.suppressedBecauseDeleted,
+          })) return;
           
           ensureRoomBucket(state, roomId);
           
@@ -3747,7 +4004,7 @@ const chatSlice = createSlice({
           
           const createdAt4 = message?.createdAt || new Date().toISOString();
           upsertRooms(state, [{ id: roomId, updatedAt: createdAt4, lastMessage: message }]);
-          upsertMessagesDesc(state.messages[roomId], [message]);
+          upsertMessagesDesc(state.messages[roomId], [message], state);
           updateMessageCache(roomId, state.messages[roomId]);
         })
         .addCase(sendImages.fulfilled, (state, action) => {
@@ -3757,6 +4014,12 @@ const chatSlice = createSlice({
           const roomId = message?.roomId;
           
           if (!roomId || !message || !message.id) return;
+          if (dropSuppressedOutgoingMessage(state, {
+            message,
+            temporaryId,
+            roomId,
+            suppressedBecauseDeleted: payload?.suppressedBecauseDeleted,
+          })) return;
           
           ensureRoomBucket(state, roomId);
 
@@ -3833,6 +4096,12 @@ const chatSlice = createSlice({
           const roomId = message?.roomId;
           
           if (!roomId || !message || !message.id) return;
+          if (dropSuppressedOutgoingMessage(state, {
+            message,
+            temporaryId,
+            roomId,
+            suppressedBecauseDeleted: payload?.suppressedBecauseDeleted,
+          })) return;
           
           ensureRoomBucket(state, roomId);
           
@@ -3890,7 +4159,7 @@ const chatSlice = createSlice({
           // Добавляем новое сообщение
           const createdAt = message?.createdAt || new Date().toISOString();
           upsertRooms(state, [{ id: roomId, updatedAt: createdAt, lastMessage: message }]);
-          upsertMessagesDesc(state.messages[roomId], [message]);
+          upsertMessagesDesc(state.messages[roomId], [message], state);
           updateMessageCache(roomId, state.messages[roomId]);
         })
         .addCase(sendVoice.fulfilled, (state, action) => {
@@ -3900,6 +4169,12 @@ const chatSlice = createSlice({
           const roomId = message?.roomId;
           
           if (!roomId || !message || !message.id) return;
+          if (dropSuppressedOutgoingMessage(state, {
+            message,
+            temporaryId,
+            roomId,
+            suppressedBecauseDeleted: payload?.suppressedBecauseDeleted,
+          })) return;
           
           ensureRoomBucket(state, roomId);
 
@@ -3975,7 +4250,7 @@ const chatSlice = createSlice({
           const createdAt4 = message?.createdAt || new Date().toISOString();
           upsertRooms(state, [{ id: roomId, updatedAt: createdAt4, lastMessage: message }]);
           ensureRoomBucket(state, roomId);
-          upsertMessagesDesc(state.messages[roomId], [message]);
+          upsertMessagesDesc(state.messages[roomId], [message], state);
           updateMessageCache(roomId, state.messages[roomId]);
         })
         .addCase(sendStop.fulfilled, (state, action) => {
@@ -3985,7 +4260,7 @@ const chatSlice = createSlice({
           const createdAt5 = message?.createdAt || new Date().toISOString();
           upsertRooms(state, [{ id: roomId, updatedAt: createdAt5, lastMessage: message }]);
           ensureRoomBucket(state, roomId);
-          upsertMessagesDesc(state.messages[roomId], [message]);
+          upsertMessagesDesc(state.messages[roomId], [message], state);
           updateMessageCache(roomId, state.messages[roomId]);
         })
         .addCase(sendWarehouse.fulfilled, (state, action) => {
@@ -3995,7 +4270,7 @@ const chatSlice = createSlice({
           const createdAt6 = message?.createdAt || new Date().toISOString();
           upsertRooms(state, [{ id: roomId, updatedAt: createdAt6, lastMessage: message }]);
           ensureRoomBucket(state, roomId);
-          upsertMessagesDesc(state.messages[roomId], [message]);
+          upsertMessagesDesc(state.messages[roomId], [message], state);
           updateMessageCache(roomId, state.messages[roomId]);
         })
         .addCase(sendContact.fulfilled, (state, action) => {
@@ -4007,6 +4282,12 @@ const chatSlice = createSlice({
           const roomId = message?.roomId;
           
           if (!roomId || !message || !message.id) return;
+          if (dropSuppressedOutgoingMessage(state, {
+            message,
+            temporaryId,
+            roomId,
+            suppressedBecauseDeleted: payload?.suppressedBecauseDeleted,
+          })) return;
           
           ensureRoomBucket(state, roomId);
           
@@ -4075,7 +4356,7 @@ const chatSlice = createSlice({
             }
           } else {
             // Добавляем новое сообщение
-            upsertMessagesDesc(state.messages[roomId], [message]);
+            upsertMessagesDesc(state.messages[roomId], [message], state);
           }
           
           const createdAt7 = message?.createdAt || new Date().toISOString();
@@ -4083,12 +4364,21 @@ const chatSlice = createSlice({
           updateMessageCache(roomId, state.messages[roomId]);
         })
         .addCase(deleteMessage.fulfilled, (state, action) => {
-            const { messageId, roomId: rid, deletedForAll, currentUserId } = action.payload;
+            const { messageId, roomId: rid, deletedForAll, currentUserId, temporaryId, localOnly } = action.payload;
 
             // Если указан roomId, используем его, иначе ищем по messageId
             const roomId = rid || Object.keys(state.messages).find(r =>
-                state.messages[r]?.byId?.[messageId]
+                state.messages[r]?.byId?.[messageId] ||
+                (temporaryId && state.messages[r]?.byId?.[temporaryId])
             );
+
+            rememberDeletedMessage(state, {
+                temporaryId,
+                messageId,
+                roomId,
+                forAll: deletedForAll,
+                currentUserId,
+            });
 
             if (!roomId) {
                 return;
@@ -4096,31 +4386,12 @@ const chatSlice = createSlice({
 
             ensureRoomBucket(state, roomId);
 
-            if (deletedForAll) {
-                // Удаляем сообщение для всех - полностью убираем из store
-                delete state.messages[roomId].byId[messageId];
-                state.messages[roomId].ids = state.messages[roomId].ids.filter(id => id !== messageId);
+            // Пока картинка ещё грузится, в ленте может лежать и temp-id, и уже
+            // пришедшая серверная копия. Убираем обе, иначе ответ sendImages вернёт пузырь.
+            if (deletedForAll || localOnly) {
+                removeMatchingMessages(state, roomId, { messageId, temporaryId });
 
-                // Также обновляем lastMessage в комнате если это было последнее сообщение
-                const room = state.rooms.byId[roomId];
-                if (room?.lastMessage?.id === messageId) {
-                    const remainingMessages = state.messages[roomId].ids
-                        .map(id => state.messages[roomId].byId[id])
-                        .filter(Boolean)
-                        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-                    if (remainingMessages.length > 0) {
-                        room.lastMessage = remainingMessages[0];
-                        room.updatedAt = remainingMessages[0].createdAt;
-                    } else {
-                        delete room.lastMessage;
-                        room.updatedAt = room.createdAt || new Date();
-                    }
-                }
-                
-                // КРИТИЧНО: Удаляем из кэша сразу при удалении для всех
-                // Используем await внутри setTimeout для неблокирующего удаления
-                if (messageId) {
+                if (messageId && !isTemporaryMessageId(messageId)) {
                     chatCacheService.removeMessageFromCache(roomId, messageId).catch((error) => {
                         if (__DEV__) {
                             console.warn('⚠️ deleteMessage.fulfilled: Failed to remove message from cache:', error);
@@ -4139,10 +4410,9 @@ const chatSlice = createSlice({
                         message.hiddenForUserIds.push(currentUserId);
                     }
                 }
-                
-                // Для скрытых сообщений тоже обновляем кэш
-                // (сообщение остается в кэше, но помечается как скрытое)
-                updateMessageCache(roomId, state.messages[roomId]);
+                if (temporaryId) {
+                    removeMatchingMessages(state, roomId, { temporaryId, messageId: temporaryId });
+                }
             }
 
             // Обновляем кэш сообщений для синхронизации состояния

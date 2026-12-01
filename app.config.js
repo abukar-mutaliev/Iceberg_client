@@ -26,6 +26,39 @@ export default {
         },
         plugins: [
             'expo-font',
+            [
+                'expo-widgets',
+                {
+                    bundleIdentifier: 'com.abuingush.iceberg.widgets',
+                    groupIdentifier: 'group.com.abuingush.iceberg',
+                    enableAndroid: true,
+                    widgets: [
+                        {
+                            name: 'StopsHomeWidget',
+                            displayName: 'Остановки',
+                            description: 'Сегодняшние остановки Iceberg в вашем районе',
+                            ios: {
+                                supportedFamilies: [
+                                    'systemSmall',
+                                    'systemMedium',
+                                    'systemLarge',
+                                    'systemExtraLarge',
+                                ],
+                                contentMarginsDisabled: true,
+                                initialLayout: './src/features/homeScreenWidget/StopsHomeWidget.ios.jsx',
+                            },
+                            android: {
+                                minWidth: 110,
+                                minHeight: 110,
+                                targetCellWidth: 4,
+                                targetCellHeight: 2,
+                                resizeMode: 'both',
+                                initialLayout: './src/features/homeScreenWidget/StopsHomeWidget.android.jsx',
+                            },
+                        },
+                    ],
+                },
+            ],
             'expo-asset',
             'expo-audio',
             'expo-sharing',

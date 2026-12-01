@@ -24,7 +24,6 @@ export const SettingsScreen = () => {
 
     const [isPasswordPressed, setIsPasswordPressed] = useState(false);
     const [isNotificationPressed, setIsNotificationPressed] = useState(false);
-    const [isPushDiagnosticPressed, setIsPushDiagnosticPressed] = useState(false);
     const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
 
     const isDeleting = useSelector(selectIsProfileDeleting);
@@ -72,16 +71,6 @@ export const SettingsScreen = () => {
         setTimeout(() => {
             setIsNotificationPressed(false);
             navigation.navigate('NotificationSettings');
-        }, 150);
-    };
-
-    const handlePushDiagnostic = () => {
-        if (isDeleting) return;
-
-        setIsPushDiagnosticPressed(true);
-        setTimeout(() => {
-            setIsPushDiagnosticPressed(false);
-            navigation.navigate('PushNotificationDiagnostic');
         }, 150);
     };
 

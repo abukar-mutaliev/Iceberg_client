@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string-array name="expo_widgets_names">
+    <item>StopsHomeWidget</item>
+  </string-array>
+  <string name="stops_home_widget_display_name">Остановки</string>
+  <string name="stops_home_widget_description">Сегодняшние остановки Iceberg в вашем районе</string>
+</resources>

@@ -619,7 +619,7 @@ export const CartScreen = ({ navigation }) => {
     // Состояние загрузки
     if (isInitialLoading && (!items || items.length === 0)) {
         return (
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <StatusBar
                     barStyle={colors.statusBarStyle}
  />
@@ -634,7 +634,7 @@ export const CartScreen = ({ navigation }) => {
     // Пустая корзина
     if (isEmpty) {
         return (
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <StatusBar
                     barStyle={colors.statusBarStyle}
  />
@@ -646,7 +646,7 @@ export const CartScreen = ({ navigation }) => {
     // ===== ОСНОВНОЙ РЕНДЕР =====
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <StatusBar
                 barStyle={colors.statusBarStyle}
  />

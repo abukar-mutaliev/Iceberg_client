@@ -1,17 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Linking } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { useDispatch, useSelector } from 'react-redux';
-import { selectStops, fetchAllStops } from '@entities/stop';
-import { selectUser } from '@entities/auth';
-import { CommonActions } from '@react-navigation/native';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 
 // Компонент для обработки deep links при холодном старте приложения
 export const DeepLinkHandler = () => {
     const navigation = useNavigation();
-    const dispatch = useDispatch();
-    const stops = useSelector(selectStops);
-    const user = useSelector(selectUser);
     const processedLinks = useRef(new Set());
 
     useEffect(() => {
@@ -53,12 +46,15 @@ export const DeepLinkHandler = () => {
             return;
         }
 
-        if (processedLinks.current.has(url)) {
+        const isRepeatableWidgetLink = /iceberg:\/\/(?:stop\/\d+|stops)(?:$|[/?#])/.test(url);
+        if (!isRepeatableWidgetLink && processedLinks.current.has(url)) {
             console.log('🚫 Deep link already processed:', url);
             return;
         }
 
-        processedLinks.current.add(url);
+        if (!isRepeatableWidgetLink) {
+            processedLinks.current.add(url);
+        }
 
         if (processedLinks.current.size > 5) {
             const linksArray = Array.from(processedLinks.current);
@@ -90,39 +86,38 @@ export const DeepLinkHandler = () => {
                 return;
             }
 
-            const stopId = extractStopIdFromUrl(url);
-
-            if (!stopId) {
-                return;
-            }
-
-
-            if (!user || user.role !== 'CLIENT') {
-                return;
-            }
-
-            await dispatch(fetchAllStops()).unwrap();
-
-
-            setTimeout(() => {
-
+            if (/(?:iceberg:\/\/stops)(?:$|[/?#])/.test(url)) {
                 navigation.dispatch(
                     CommonActions.navigate({
                         name: 'Main',
                         params: {
                             screen: 'MainTab',
                             params: {
-                                screen: 'StopDetails',
-                                params: {
-                                    stopId: parseInt(stopId),
-                                    fromDeepLink: true,
-                                    originalUrl: url
-                                }
-                            }
-                        }
+                                screen: 'StopsListScreen',
+                                params: { fromDeepLink: true },
+                            },
+                        },
                     })
                 );
-            }, 800);
+                return;
+            }
+
+            const stopId = extractStopIdFromUrl(url);
+
+            if (!stopId) {
+                return;
+            }
+
+            navigation.dispatch(
+                CommonActions.navigate({
+                    name: 'StopDetails',
+                    params: {
+                        stopId: parseInt(stopId, 10),
+                        fromDeepLink: true,
+                        originalUrl: url,
+                    },
+                })
+            );
 
         } catch (error) {
 

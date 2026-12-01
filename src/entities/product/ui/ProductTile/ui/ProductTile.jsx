@@ -297,32 +297,6 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
 
     const productData = useMemo(() => {
         try {
-            let category = 'БАСКЕТ';
-            if (product.category && typeof product.category === 'string' && product.category.trim()) {
-                category = product.category.trim();
-            } else if (Array.isArray(product.categories) && product.categories.length > 0) {
-                // Категории могут быть как строками, так и объектами с полем name
-                const firstCategory = product.categories.find(cat => {
-                    if (!cat) return false;
-                    // Если категория - строка
-                    if (typeof cat === 'string' && cat.trim()) return true;
-                    // Если категория - объект с полем name
-                    if (typeof cat === 'object' && cat.name && typeof cat.name === 'string' && cat.name.trim()) return true;
-                    return false;
-                });
-                
-                if (firstCategory) {
-                    // Если это строка
-                    if (typeof firstCategory === 'string') {
-                        category = firstCategory.trim();
-                    } 
-                    // Если это объект с полем name
-                    else if (typeof firstCategory === 'object' && firstCategory.name) {
-                        category = firstCategory.name.trim();
-                    }
-                }
-            }
-
             // Получаем priceInfo из product или originalData
             const priceInfo = product?.priceInfo || product?.originalData?.priceInfo || null;
             const pricePerItem = product?.pricePerItem || product?.originalData?.pricePerItem;
@@ -332,11 +306,11 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
 
             // Получаем первое изображение для обратной совместимости
             const firstImage = imageArray.length > 0 ? getImageSource(imageArray[0]) : placeholderImage;
+            const productName = product?.name || product?.title || product?.originalData?.name;
 
             return {
                 id: product.id,
-                name: safeString(product.name || product.title, 'Товар'),
-                category: category,
+                name: safeString(productName, 'Товар').trim() || 'Товар',
                 price: displayPrice, // Используем цену из фургона если доступна
                 image: firstImage,
                 stockQuantity: safeNumber(product.stockQuantity, 0),
@@ -348,7 +322,6 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
             return {
                 id: product.id,
                 name: 'Товар',
-                category: 'БАСКЕТ',
                 price: 0,
                 image: placeholderImage,
                 stockQuantity: 0,
@@ -533,10 +506,7 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
                 activeOpacity={0.95}
                 disabled={isNavigatingRef.current || isScrolling}
             >
-                <Text style={[styles.category, themedStyles.category]} numberOfLines={1}>
-                    {safeString(productData.category, 'БАСКЕТ').toUpperCase()}
-                </Text>
-                <Text style={[styles.title, themedStyles.title]} numberOfLines={1} ellipsizeMode="tail">
+                <Text style={[styles.title, themedStyles.title]} numberOfLines={2} ellipsizeMode="tail">
                     {productData.name}
                 </Text>
                 <View style={styles.priceContainer}>
@@ -687,21 +657,13 @@ const styles = StyleSheet.create({
         paddingBottom: 8,
         justifyContent: 'space-between',
     },
-    category: {
-        color: 'rgba(255, 255, 255, 0.7)',
-        fontFamily: FontFamily.sFProText,
-        fontSize: FontSize.size_xs,
-        fontWeight: '500',
-        textTransform: 'uppercase',
-        marginBottom: 2,
-    },
     title: {
         color: Color.colorLightMode,
         fontFamily: FontFamily.sFProText,
-        fontSize: FontSize.size_xs,
+        fontSize: FontSize.size_sm,
         fontWeight: '600',
-        lineHeight: 16,
-        flex: 1,
+        lineHeight: 18,
+        flexShrink: 0,
     },
     priceContainer: {
         flexDirection: 'row',
@@ -795,7 +757,7 @@ const createThemedStyles = (colors, isDark) => StyleSheet.create({
     title: {
         color: isDark ? colors.textPrimary : Color.colorLightMode,
     },
-    // Второстепенный текст: категория и единица измерения.
+    // Второстепенный текст: единица измерения и цена коробки.
     category: {
         color: isDark ? colors.textSecondary : 'rgba(255, 255, 255, 0.7)',
     },
