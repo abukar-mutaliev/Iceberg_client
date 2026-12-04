@@ -24,7 +24,7 @@ const isMediumScreen = SCREEN_WIDTH >= 360 && SCREEN_WIDTH < 414;
 const isLargePhone = SCREEN_WIDTH >= 414 && SCREEN_WIDTH < 768;
 const isTablet = SCREEN_WIDTH >= 768;
 
-const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = false, compactImageHeight = 140, hideAddToCart = false }) => {
+const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = false, compactImageHeight = 140, hideAddToCart = false, allowImagePaging = true }) => {
     const { showError, showWarning } = useToast();
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
@@ -179,6 +179,8 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
         return [imageArray[imageArray.length - 1], ...imageArray, imageArray[0]];
     }, [imageArray]);
     
+    const showPager = allowImagePaging && imageArray.length > 1;
+
     const realImageIndex = useMemo(() => {
         if (imageArray.length <= 1) return activeImageIndex;
         if (activeImageIndex === 0) return imageArray.length - 1;
@@ -408,7 +410,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                     onTouchMove={handleTouchMove}
                     onTouchEnd={handleTouchEnd}
                 >
-                    {imageArray.length > 1 ? (
+                    {showPager ? (
                         <PagerView
                             ref={compactPagerRef}
                             style={styles.compactPagerView}
@@ -444,7 +446,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                                 );
                             })}
                         </PagerView>
-                    ) : imageArray.length === 1 ? (
+                    ) : imageArray.length >= 1 ? (
                         <ReliableImage
                             style={styles.compactProductImage}
                             resizeMode="cover"
@@ -454,7 +456,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                     ) : (
                         renderPlaceholder(styles.compactProductImage)
                     )}
-                    {imageArray.length > 1 && (
+                    {showPager && (
                         <View style={styles.compactIndicatorContainer} pointerEvents="none">
                             <CustomSliderIndicator
                                 totalItems={imageArray.length}
@@ -515,7 +517,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
             >
-                {imageArray.length > 1 ? (
+                {showPager ? (
                     <PagerView
                         ref={pagerRef}
                         style={[styles.pagerView, { width: adaptiveStyles.imageWidth }]}
@@ -551,7 +553,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                             );
                         })}
                     </PagerView>
-                ) : imageArray.length === 1 ? (
+                ) : imageArray.length >= 1 ? (
                     <ReliableImage
                         style={[styles.productImage, { width: adaptiveStyles.imageWidth }]}
                         resizeMode="cover"
@@ -561,7 +563,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                 ) : (
                     renderPlaceholder([styles.productImage, { width: adaptiveStyles.imageWidth }])
                 )}
-                {imageArray.length > 1 && (
+                {showPager && (
                     <View style={styles.indicatorContainer} pointerEvents="none">
                         <CustomSliderIndicator
                             totalItems={imageArray.length}

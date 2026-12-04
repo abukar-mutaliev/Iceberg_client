@@ -45,8 +45,10 @@ import {
     CLIENT_TYPES,
     fetchCart,
     clearCartCache,
+    hydrateCartCache,
 } from "@entities/cart";
 import { fetchPendingPaymentCount } from '@entities/order';
+import { subscribeAppActivity } from '@app/bootstrap/appActivity';
 import { isWeightBasedProduct } from '@shared/lib/isWeightBasedProduct';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -138,11 +140,20 @@ export const CartScreen = ({ navigation }) => {
     // Сохранение кэша корзины
     const saveCartCache = useCallback(async (cartData) => {
         try {
+            const payload = cartData?.data && !Array.isArray(cartData.items) ? cartData.data : cartData;
+            const items = Array.isArray(payload?.items) ? payload.items : [];
             const cacheData = {
-                items: cartData.items || [],
-                stats: cartData.stats || {},
+                items,
+                summary: payload?.summary || payload?.stats || {
+                    totalBoxes: payload?.totalBoxes || 0,
+                    totalItems: payload?.totalItems || 0,
+                    totalAmount: payload?.totalAmount || 0,
+                    totalSavings: payload?.totalSavings || 0,
+                    itemsCount: payload?.itemsCount || items.length,
+                },
+                clientType: payload?.clientType || 'RETAIL',
                 timestamp: Date.now(),
-                isEmpty: cartData.isEmpty || false
+                isEmpty: items.length === 0,
             };
             await AsyncStorage.setItem(CART_CACHE_KEY, JSON.stringify(cacheData));
             console.log('🛒 CartScreen: Кэш корзины сохранен');
@@ -151,23 +162,27 @@ export const CartScreen = ({ navigation }) => {
         }
     }, []);
 
-    // Загрузка кэша корзины
     const loadCartCache = useCallback(async () => {
         try {
             const cachedData = await AsyncStorage.getItem(CART_CACHE_KEY);
-            if (cachedData) {
-                const parsed = JSON.parse(cachedData);
-                const isExpired = Date.now() - parsed.timestamp > CART_CACHE_DURATION;
-                
-                if (!isExpired && parsed.items?.length > 0) {
-                    console.log('🛒 CartScreen: Используем кэшированные данные корзины');
-                    return parsed;
-                }
-            }
+            if (!cachedData) return null;
+
+            const parsed = JSON.parse(cachedData);
+            const items = Array.isArray(parsed?.items) ? parsed.items : [];
+            if (items.length === 0) return null;
+
+            const timestamp = parsed.timestamp || 0;
+            return {
+                items,
+                summary: parsed.summary || parsed.stats || {},
+                clientType: parsed.clientType || 'RETAIL',
+                timestamp,
+                stale: Date.now() - timestamp > CART_CACHE_DURATION,
+            };
         } catch (error) {
             console.warn('🛒 CartScreen: Ошибка загрузки кэша:', error);
+            return null;
         }
-        return null;
     }, []);
 
     // ===== ФУНКЦИИ ЗАГРУЗКИ =====
@@ -230,14 +245,15 @@ export const CartScreen = ({ navigation }) => {
             console.log('🛒 CartScreen: Инициализация компонента');
             
             if (isCartAvailable) {
-                // Сначала пытаемся загрузить из кэша
                 const cachedData = await loadCartCache();
-                if (cachedData) {
-                    console.log('🛒 CartScreen: Загружены кэшированные данные');
+                if (cachedData?.items?.length) {
+                    dispatch(hydrateCartCache(cachedData));
+                    if (!cachedData.stale) {
+                        lastFetchTimeRef.current = cachedData.timestamp;
+                    }
                 }
-                
-                // Затем загружаем свежие данные
-                await loadCartData(false);
+
+                await loadCartData(Boolean(cachedData?.stale));
             }
         };
         
@@ -247,6 +263,14 @@ export const CartScreen = ({ navigation }) => {
             isMountedRef.current = false;
         };
     }, []);
+
+    useEffect(() => subscribeAppActivity({
+        onForeground: () => {
+            if (isCartAvailable && shouldRefreshCache()) {
+                loadCartData(true);
+            }
+        },
+    }), [isCartAvailable, shouldRefreshCache, loadCartData]);
 
     // Ref для отслеживания обработанных timestamp, чтобы избежать повторных обновлений
     const lastProcessedTimestampRef = useRef(null);

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
+import { Ionicons } from '@expo/vector-icons';
 
 import { FontFamily, Border } from '@app/styles/GlobalStyles';
 
@@ -16,6 +17,7 @@ import ThemeSettingsSection from './ThemeSettingsSection';
 import { clearError, selectIsProfileDeleting, selectProfileError, fetchProfile } from "@entities/profile";
 import { loadUserProfile, selectUser } from '@entities/auth';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { ChatWallpaperPicker } from '@entities/chat/ui/ChatWallpaperPicker';
 
 export const SettingsScreen = () => {
     const navigation = useNavigation();
@@ -25,6 +27,7 @@ export const SettingsScreen = () => {
     const [isPasswordPressed, setIsPasswordPressed] = useState(false);
     const [isNotificationPressed, setIsNotificationPressed] = useState(false);
     const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+    const [isWallpaperPickerVisible, setIsWallpaperPickerVisible] = useState(false);
 
     const isDeleting = useSelector(selectIsProfileDeleting);
     const user = useSelector(selectUser);
@@ -35,8 +38,13 @@ export const SettingsScreen = () => {
     const styles = useMemo(() => createStyles(colors), [colors]);
 
     useEffect(() => {
+        // passwordSet и прочее подтягиваем через auth; profile fetch — только если данных ещё нет
         dispatch(loadUserProfile());
-        dispatch(fetchProfile());
+        if (!profileData) {
+            dispatch(fetchProfile());
+        }
+        // mount-only: не перезапускаем при появлении profileData после fetch
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [dispatch]);
 
     useEffect(() => {
@@ -85,7 +93,7 @@ export const SettingsScreen = () => {
         : colors.primary;
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <View style={styles.header}>
                 <TouchableOpacity
                     style={styles.backButton}
@@ -101,6 +109,25 @@ export const SettingsScreen = () => {
             <View style={styles.content}>
                 {/* Переключатель темы (рендерится только при включённом фичефлаге) */}
                 <ThemeSettingsSection />
+
+                {/* Фон чата */}
+                <TouchableOpacity
+                    style={[styles.menuItem, isDeleting && styles.disabledMenuItem]}
+                    onPress={() => setIsWallpaperPickerVisible(true)}
+                    activeOpacity={isDeleting ? 1 : 0.7}
+                    disabled={isDeleting}
+                >
+                    <View style={styles.iconContainer}>
+                        <Ionicons name="image-outline" size={20} color={colors.textPrimary} />
+                    </View>
+                    <Text style={styles.menuItemText}>Фон чата</Text>
+                    <RightArrowIcon
+                        style={styles.rightIcon}
+                        width={8}
+                        height={15}
+                        color={colors.textTertiary}
+                    />
+                </TouchableOpacity>
 
                 {/* Центр уведомлений */}
                 <TouchableOpacity
@@ -192,6 +219,11 @@ export const SettingsScreen = () => {
             <DeleteAccountModal
                 visible={isDeleteModalVisible}
                 onClose={handleCloseModal}
+            />
+
+            <ChatWallpaperPicker
+                visible={isWallpaperPickerVisible}
+                onClose={() => setIsWallpaperPickerVisible(false)}
             />
         </SafeAreaView>
     );

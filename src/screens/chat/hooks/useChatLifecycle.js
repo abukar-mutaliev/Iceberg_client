@@ -154,7 +154,7 @@ export const useChatLifecycle = ({
     }
   }, [isRoomDeleted, roomId, dispatch, navigation, emitActiveRoom, isRoomDeletedRef]);
   
-  // AppState - синхронизация при возврате из фона
+  // Клавиатуру закрываем при уходе с экрана. Догон сообщений делает scheduleChatResumeSync.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextAppState) => {
       if (nextAppState.match(/inactive|background/)) {
@@ -166,7 +166,6 @@ export const useChatLifecycle = ({
           isAuthenticated &&
           roomId && 
           !isRoomDeletedRef?.current) {
-        dispatch(fetchMessages({ roomId, limit: 100 }));
         Keyboard.dismiss();
       }
       

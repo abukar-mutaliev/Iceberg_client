@@ -174,8 +174,8 @@ export const FilterScreen = () => {
                 showOverlayGradient={false}
             />
 
-            <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
-                <View style={[styles.header, { paddingTop: insets.top + normalize(4) }]}>
+            <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+                <View style={[styles.header, { paddingTop: normalize(4) }]}>
                     <TouchableOpacity
                         style={styles.headerButton}
                         onPress={handleClose}

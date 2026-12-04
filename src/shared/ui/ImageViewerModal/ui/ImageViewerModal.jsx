@@ -23,7 +23,7 @@ import {
 import { MoreVertical, Download, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import Constants from 'expo-constants';
 
-import * as MediaLibrary from 'expo-media-library';
+import { Asset, getPermissionsAsync, requestPermissionsAsync } from 'expo-media-library';
 import * as FileSystem from 'expo-file-system/legacy';
 
 import { getImageUrl } from '@shared/api/api';
@@ -91,13 +91,13 @@ const ViewerOverlay = ({
       return { status: 'granted', granted: true };
     }
 
-    const currentPermission = await MediaLibrary.getPermissionsAsync(true, ['photo']);
+    const currentPermission = await getPermissionsAsync(true, ['photo']);
 
     if (currentPermission.granted) {
       return currentPermission;
     }
 
-    return MediaLibrary.requestPermissionsAsync(true, ['photo']);
+    return requestPermissionsAsync(true, ['photo']);
   }, []);
 
   const saveImage = async () => {
@@ -151,25 +151,7 @@ const ViewerOverlay = ({
         throw new Error('Временный файл не найден');
       }
 
-      try {
-        await MediaLibrary.saveToLibraryAsync(fileUri);
-      } catch (saveError) {
-        try {
-          const asset = await MediaLibrary.createAssetAsync(fileUri);
-
-          if (Platform.OS === 'android') {
-            const album = await MediaLibrary.getAlbumAsync('Iceberg App');
-
-            if (album) {
-              await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
-            } else {
-              await MediaLibrary.createAlbumAsync('Iceberg App', asset, false);
-            }
-          }
-        } catch (assetError) {
-          throw assetError || saveError || new Error('Все методы сохранения недоступны');
-        }
-      }
+      await Asset.create(fileUri);
 
       showSuccess('Успешно', 'Изображение сохранено в галерею');
     } catch (error) {

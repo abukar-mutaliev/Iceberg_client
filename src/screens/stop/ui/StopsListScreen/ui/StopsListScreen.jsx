@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, RefreshControl, TextInput, BackHandler, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
-import { useRoute, useFocusEffect } from '@react-navigation/native';
+import { CommonActions, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Color, FontFamily, FontSize, CommonStyles } from '@app/styles/GlobalStyles';
 import { Loader } from "@shared/ui/Loader";
 import {
@@ -545,58 +545,57 @@ export const StopsListScreen = ({ navigation }) => {
 
     const handleGoBack = React.useCallback(() => {
         if (fromScreen === 'AdminPanel') {
-            try {
-                if (navigationRef.current) {
-                    navigationRef.current.navigate('Admin', {
-                        screen: 'AdminPanel'
-                    });
-                    return true;
-                } else {
-                    const parentNav = navigation.getParent()?.getParent();
-                    if (parentNav) {
-                        parentNav.navigate('Admin', {
-                            screen: 'AdminPanel'
-                        });
-                        return true;
-                    } else {
-                        navigation.goBack();
-                        return true;
-                    }
+            const stackKey = navigation.getState()?.key;
+            const resetMainStack = {
+                ...CommonActions.reset({
+                    index: 0,
+                    routes: [{ name: 'Main' }],
+                }),
+                target: stackKey,
+            };
+
+            // Стек «Главной» возвращаем к главному экрану и только потом
+            // открываем админ-панель, иначе вкладка снова показывает список.
+            if (navigationRef.isReady()) {
+                if (stackKey) {
+                    navigationRef.dispatch(resetMainStack);
                 }
-            } catch (error) {
-                navigation.goBack();
+                navigationRef.navigate('Admin', { screen: 'AdminPanel' });
                 return true;
             }
-        } else {
+
+            if (stackKey) {
+                navigation.dispatch(resetMainStack);
+            } else if (navigation.canGoBack()) {
+                navigation.goBack();
+            }
+            navigation.getParent()?.getParent()?.navigate('Admin', { screen: 'AdminPanel' });
+            return true;
+        }
+
+        if (navigation.canGoBack()) {
             navigation.goBack();
             return true;
         }
+
+        const parentNavigation = navigation.getParent();
+        if (parentNavigation?.canGoBack()) {
+            parentNavigation.goBack();
+            return true;
+        }
+
+        return false;
     }, [fromScreen, navigation]);
 
     useFocusEffect(
         React.useCallback(() => {
             if (Platform.OS !== 'android') return undefined;
 
-            const onBackPress = () => {
-                handleGoBack();
-                return true;
-            };
+            const onBackPress = () => handleGoBack();
             const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
             return () => subscription.remove();
         }, [handleGoBack])
     );
-
-    useEffect(() => {
-        const unsubscribe = navigation.addListener('beforeRemove', (e) => {
-            if (fromScreen === 'AdminPanel') {
-                e.preventDefault();
-
-                handleGoBack();
-            }
-        });
-
-        return unsubscribe;
-    }, [navigation, fromScreen, handleGoBack]);
 
     return (
         <View style={styles.container}>

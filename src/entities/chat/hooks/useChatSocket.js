@@ -3,9 +3,10 @@ import { useEffect, useRef } from 'react';
 // eslint-disable-next-line import/no-unresolved
 import io from 'socket.io-client/dist/socket.io.js';
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import { AppState } from 'react-native';
 import { getBaseUrl } from '@shared/api/api';
 import { featureFlags } from '@shared/config/featureFlags';
+import { subscribeAppActivity } from '@app/bootstrap/appActivity';
+import { scheduleChatResumeSync } from '@entities/chat/lib/chatResumeSync';
 import { enrichStopChatMessageFromStore } from '@entities/chat/lib/enrichStopChatMessageFromStore';
 import {
   fetchRooms,
@@ -68,7 +69,6 @@ export const useChatSocket = () => {
   const currentUserId = useSelector((s) => s.auth?.user?.id);
   const socketRef = useRef(null);
   const joinedRoomsRef = useRef(new Set());
-  const appStateRef = useRef(AppState.currentState);
   const processedMessageIdsRef = useRef(new Set()); // Дедупликация сообщений
   const processedReactionUpdatesRef = useRef(new Map()); // Дедупликация обновлений реакций: messageId -> timestamp
 
@@ -84,22 +84,22 @@ export const useChatSocket = () => {
 
   // Отслеживаем состояние приложения для управления соединением
   useEffect(() => {
-    const handleAppStateChange = (nextAppState) => {
-      if (socketRef.current) {
-        if (appStateRef.current.match(/inactive|background/) && nextAppState === 'active') {
-          // Приложение вернулось в активное состояние - проверяем соединение
-          if (!socketRef.current.connected) {
-            socketRef.current.connect();
-          }
+    return subscribeAppActivity({
+      onBackground: () => {
+        const socket = socketRef.current;
+        if (!socket) return;
+        socket.io.opts.reconnection = false;
+        socket.disconnect();
+      },
+      onForeground: () => {
+        const socket = socketRef.current;
+        if (!socket) return;
+        socket.io.opts.reconnection = true;
+        if (!socket.connected) {
+          socket.connect();
         }
-        // В фоне НЕ отключаем WebSocket - держим соединение для push-уведомлений
-      }
-
-      appStateRef.current = nextAppState;
-    };
-
-    const subscription = AppState.addEventListener('change', handleAppStateChange);
-    return () => subscription?.remove();
+      },
+    });
   }, []);
 
   useEffect(() => {
@@ -207,10 +207,7 @@ export const useChatSocket = () => {
           // снапшот, а reconciliation в fetchMessages.fulfilled удалит из стора
           // и кэша сообщения, которые были удалены на сервере.
           try {
-            const currentActiveRoomId = store.getState()?.chat?.activeRoomId;
-            if (currentActiveRoomId) {
-              dispatch(fetchMessages({ roomId: currentActiveRoomId, limit: 100 }));
-            }
+            scheduleChatResumeSync(dispatch, store.getState);
           } catch (e) {
             // Не должно ломать обработчик connect
             if (__DEV__) {

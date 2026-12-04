@@ -307,7 +307,7 @@ export const WarehouseSalesScreen = () => {
 
     if (loading && sales.length === 0) {
         return (
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <AdminHeader
                     title={`Продажи: ${warehouseName}`}
                     onBackPress={() => navigation.goBack()}
@@ -323,7 +323,7 @@ export const WarehouseSalesScreen = () => {
 
     if (error && sales.length === 0) {
         return (
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <AdminHeader
                     title={`Продажи: ${warehouseName}`}
                     onBackPress={() => navigation.goBack()}
@@ -343,7 +343,7 @@ export const WarehouseSalesScreen = () => {
     const totalRevenue = sales.reduce((sum, sale) => sum + (sale.salePrice * sale.quantity || 0), 0);
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <AdminHeader
                 title={`Продажи: ${warehouseName}`}
                 onBackPress={() => navigation.goBack()}

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Redux imports
@@ -33,6 +33,7 @@ import { IceCreamSeasonBanner } from "@features/iceCreamSeasonBanner";
 // Hooks
 import { useNotifications } from '@entities/notification';
 import { useAuth } from '@entities/auth/hooks/useAuth';
+import { subscribeAppActivity } from '@app/bootstrap/appActivity';
 
 // Constants
 const PRODUCTS_PER_PAGE = 10;
@@ -68,6 +69,7 @@ export const MainScreen = ({ navigation, route }) => {
     const { isCartAvailable } = useCartAvailability();
     const { currentUser: user } = useAuth();
     const notifications = useNotifications(navigation);
+    const isScreenFocused = useIsFocused();
     const isAndroid = Platform.OS === 'android';
     const insets = useSafeAreaInsets();
     const tabBarHeight = 80 + insets.bottom;
@@ -371,10 +373,19 @@ export const MainScreen = ({ navigation, route }) => {
         }
     }, [dispatch, activeBanners, categories?.length, shouldRefreshCache, loadSupplierModerationProducts, loadSuperAdminPendingProducts, usePublicCatalogForMain]);
     
-    // Сохраняем стабильную ссылку на loadAllData
+    const isScreenFocusedRef = useRef(isScreenFocused);
+    isScreenFocusedRef.current = isScreenFocused;
+
     useEffect(() => {
         loadAllDataRef.current = loadAllData;
     }, [loadAllData]);
+
+    useEffect(() => subscribeAppActivity({
+        onForeground: () => {
+            if (!isScreenFocusedRef.current || !shouldRefreshCache()) return;
+            loadAllDataRef.current?.(false);
+        },
+    }), [shouldRefreshCache]);
 
     useEffect(() => {
         const key = usePublicCatalogForMain ? 'public' : 'full';

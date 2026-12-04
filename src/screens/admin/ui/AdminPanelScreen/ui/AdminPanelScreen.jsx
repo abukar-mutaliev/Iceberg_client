@@ -93,16 +93,19 @@ export const AdminPanelScreen = () => {
     }, [navigation]);
 
     const handleStopsListPress = useCallback(() => {
-        console.log('AdminPanel: Navigating to StopsListScreen with fromScreen=AdminPanel');
-        // Переходим к StopsListScreen в MainStack с параметром возврата
+        // initial: false оставляет главный экран под списком, чтобы вкладка
+        // «Главная» могла сбросить стек. fromScreen нужен, чтобы «Назад»
+        // вернул в админ-панель и убрал список из стека «Главной».
         navigation.navigate('Main', {
             screen: 'MainTab',
-            params: { 
+            initial: false,
+            params: {
                 screen: 'StopsListScreen',
+                initial: false,
                 params: {
-                    fromScreen: 'AdminPanel'
-                }
-            }
+                    fromScreen: 'AdminPanel',
+                },
+            },
         });
     }, [navigation]);
 
@@ -321,7 +324,7 @@ export const AdminPanelScreen = () => {
         : (isEmployee ? "Панель Сотрудника" : "Панель Управления");
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <AdminHeader
                 title={panelTitle}
                 icon={<IconAdmin width={24} height={24} color={iconBlue} />}

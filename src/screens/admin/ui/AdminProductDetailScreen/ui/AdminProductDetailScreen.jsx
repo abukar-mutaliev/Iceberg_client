@@ -413,7 +413,7 @@ export const AdminProductDetailScreen = () => {
 
     if (!isInitialized || productLoading) {
         return (
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <LoadingState
                     message={!isInitialized ? 'Инициализация...' : 'Загрузка продукта...'}
                 />
@@ -423,7 +423,7 @@ export const AdminProductDetailScreen = () => {
 
     if (productError || (!displayProduct && !productLoading)) {
         return (
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <ErrorState
                     message={productError || "Продукт не найден"}
                     description="Возможно, продукт был удален или у вас нет прав доступа"
@@ -436,7 +436,7 @@ export const AdminProductDetailScreen = () => {
 
     if (!displayProduct || !displayData) {
         return (
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <ErrorState
                     message="Ошибка загрузки продукта"
                     description="Не удалось получить информацию о продукте"
@@ -452,7 +452,7 @@ export const AdminProductDetailScreen = () => {
     // === Основной рендер ===
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             {/* Заголовок с админскими действиями */}
             <AdminProductHeader
                 title={displayProduct.name}

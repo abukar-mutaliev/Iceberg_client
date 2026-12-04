@@ -29,6 +29,7 @@ import { FormSection, FormField, FormDivider } from './FormField';
 import { FormProgressBar } from './FormProgressIndicator';
 import { FormHint, QuickAction, QuickActionsGroup, InfoBanner } from './FormQuickActions';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { StopFormFields } from '@features/driver/stopForm/StopFormFields';
 
 const WEEK_DAYS = [
     { label: 'Пн', value: 1 },
@@ -917,439 +918,82 @@ export const StopForm = memo(({
     ]);
 
     return (
-        <View 
-            style={styles.formContainer}
-            onLayout={(event) => {
-                const { height } = event.nativeEvent.layout;
-                console.log('[StopForm] Form container height:', height);
+        <StopFormFields
+            logLayout
+            onPhotoChange={(newPhoto) => {
+                setPhoto(newPhoto);
+                setErrors(prev => ({...prev, photo: ''}));
             }}
-        >
-                {/* Индикатор прогресса */}
-                <FormProgressBar 
-                    totalFields={totalFields} 
-                    filledFields={filledFields} 
-                />
-
-                {/* Информационный баннер */}
-                {showHint && (
-                    <InfoBanner
-                        type="info"
-                        title="Совет"
-                        message="Заполните все поля со звездочкой (*) для успешного создания остановки"
-                        onClose={() => setShowHint(false)}
-                    />
-                )}
-
-      
-
-                {isAdminOrEmployee && (
-                    <FormSection title="Ответственный">
-                        <FormField
-                            required={isAdminOrEmployee}
-                            error={errors.driver}
-                        >
-                            <DriverPicker
-                                drivers={routeAssignees}
-                                selectedDriver={selectedDriver}
-                                setSelectedDriver={(driverId) => {
-                                    setSelectedDriver(driverId);
-                                    setErrors(prev => ({...prev, driver: ''}));
-                                }}
-                                showDriverPicker={showDriverPicker}
-                                setShowDriverPicker={setShowDriverPicker}
-                                error={errors.driver}
-                                label="Водитель или сотрудник"
-                                placeholder="Выберите ответственного"
-                                modalTitle="Выберите ответственного"
-                                searchPlaceholder="Поиск по имени или телефону..."
-                                emptyText="Список ответственных пуст"
-                                notFoundText="Ответственные не найдены"
-                            />
-                        </FormField>
-                    </FormSection>
-                )}
-
-                <FormSection title="Фотография" subtitle="Прикрепите фотографию остановки">
-                    <FormField
-                        required
-                        error={errors.photo}
-                    >
-                        <PhotoSection
-                            photo={photo}
-                            setPhoto={(newPhoto) => {
-                                setPhoto(newPhoto);
-                                setErrors(prev => ({...prev, photo: ''}));
-                            }}
-                            error={errors.photo}
-                        />
-                    </FormField>
-                </FormSection>
-
-                <FormSection 
-                    title="Местоположение" 
-                >
-                    <FormField
-                        required
-                        error={errors.district}
-                    >
-                        <DistrictPicker
-                            districts={districts}
-                            selectedDistrict={selectedDistrict}
-                            setSelectedDistrict={(districtId) => {
-                            setSelectedDistrict(districtId);
-                            setErrors(prev => ({...prev, district: ''}));
-                            setWarehouseId(null);
-                            setSelectedProducts([]);
-                            setPriceValidationErrors({});
-                        }}
-                            showDistrictPicker={showDistrictPicker}
-                            setShowDistrictPicker={setShowDistrictPicker}
-                            error={errors.district}
-                        />
-                    </FormField>
-
-                    {/* TODO: Временно скрыто для первой версии. Раскомментировать когда понадобится функционал выбора склада и товаров */}
-                    {false && selectedDistrict && (
-                        <FormField
-                            label="Склад и товары"
-                            required
-                            error={errors.warehouse}
-                        >
-                            <StopProductsSelector
-                                warehouseId={warehouseId}
-                                districtId={selectedDistrict}
-                                selectedProducts={selectedProducts}
-                                onWarehouseChange={(newWarehouseId) => {
-                                    setWarehouseId(newWarehouseId);
-                                    // Очищаем ошибки валидации цен при смене склада
-                                    setPriceValidationErrors({});
-                                }}
-                                onProductsChange={setSelectedProducts}
-                                showAlertError={showAlertError}
-                                showAlertWarning={showAlertWarning}
-                                priceValidationErrors={priceValidationErrors}
-                                onPriceErrorClear={(productId) => {
-                                    setPriceValidationErrors(prev => {
-                                        const newErrors = { ...prev };
-                                        delete newErrors[productId];
-                                        return newErrors;
-                                    });
-                                }}
-                            />
-                        </FormField>
-                    )}
-
-                    <FormHint
-                        title="Используйте карту"
-                        description="Нажмите на кнопку ниже, чтобы выбрать точное местоположение на карте"
-                        onPress={() => {
-                            if (locationData.mapLocation) {
-                                handleMapOpen(locationData.mapLocation);
-                            } else {
-                                handleMapOpen(null);
-                            }
-                        }}
-                    />
-                    
-                    <FormField
-                        label="Адрес остановки"
-                        required
-                        hint="Полный адрес остановки"
-                        error={errors.address}
-                    >
-                        <TextInput
-                            style={[styles.input, errors.address ? styles.inputError : null]}
-                            value={address}
-                            onChangeText={(text) => {
-                                setAddress(text);
-                                setErrors(prev => ({...prev, address: ''}));
-                                logData('Изменен адрес', text);
-                            }}
-                            placeholder="Введите адрес"
-                            placeholderTextColor={isDark ? colors.textTertiary : '#999'}
-                            keyboardAppearance={isDark ? 'dark' : 'light'}
-                        />
-                        <View style={[styles.inputUnderline, errors.address ? styles.underlineError : null]}/>
-                    </FormField>
-
-                    <FormField
-                        label="Координаты"
-                        required
-                        error={errors.location}
-                    >
-                        <LocationInput
-                            mapLocation={locationData.mapLocation}
-                            setMapLocation={(text) => {
-                                setLocationData(prev => ({...prev, mapLocation: text}));
-                                setErrors(prev => ({...prev, location: ''}));
-                            }}
-                            isLocationLoading={isLocationLoading}
-                            setIsLocationLoading={setIsLocationLoading}
-                            onOpenMap={handleMapOpen}
-                            error={errors.location}
-                            setAddress={setAddress}
-                        />
-                    </FormField>
-                </FormSection>
-
-                <FormSection 
-                    title="Транспорт" 
-                    subtitle="Информация о транспортном средстве"
-                >
-                    <FormField
-                        label="Модель транспорта"
-                        required
-                        error={errors.truckModel}
-                    >
-                        <TextInput
-                            style={[styles.input, errors.truckModel ? styles.inputError : null]}
-                            value={truckModel}
-                            onChangeText={(text) => {
-                                setTruckModel(text);
-                                setErrors(prev => ({...prev, truckModel: ''}));
-                                logData('Изменена модель транспорта', text);
-                            }}
-                            placeholder="LADA Largus"
-                            placeholderTextColor={isDark ? colors.textTertiary : '#999'}
-                            keyboardAppearance={isDark ? 'dark' : 'light'}
-                        />
-                        <View style={[styles.inputUnderline, errors.truckModel ? styles.underlineError : null]}/>
-                    </FormField>
-
-                    <FormField
-                        label="Номер транспорта"
-                        required
-                        error={errors.truckNumber}
-                    >
-                        <TextInput
-                            style={[styles.input, errors.truckNumber ? styles.inputError : null]}
-                            value={truckNumber}
-                            onChangeText={(text) => {
-                                setTruckNumber(text);
-                                setErrors(prev => ({...prev, truckNumber: ''}));
-                                logData('Изменен номер транспорта', text);
-                            }}
-                            placeholder="А001АА 06"
-                            placeholderTextColor={isDark ? colors.textTertiary : '#999'}
-                            keyboardAppearance={isDark ? 'dark' : 'light'}
-                            autoCapitalize="characters"
-                        />
-                        <View style={[styles.inputUnderline, errors.truckNumber ? styles.underlineError : null]}/>
-                    </FormField>
-                </FormSection>
-
-                <FormSection
-                    title="График остановки"
-                    subtitle="Повторять остановку по выбранным дням недели"
-                >
-                    <View style={styles.scheduleToggleRow}>
-                        <Text style={styles.scheduleToggleLabel}>Повторять по дням</Text>
-                        <TouchableOpacity
-                            style={[
-                                styles.scheduleToggle,
-                                scheduleEnabled && styles.scheduleToggleActive
-                            ]}
-                            onPress={() => {
-                                setScheduleEnabled((prev) => !prev);
-                                setErrors(prev => ({ ...prev, schedule: '' }));
-                            }}
-                            activeOpacity={0.8}
-                        >
-                            <Text style={[
-                                styles.scheduleToggleText,
-                                scheduleEnabled && styles.scheduleToggleTextActive
-                            ]}>
-                                {scheduleEnabled ? 'Вкл' : 'Выкл'}
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    {scheduleEnabled && (
-                        <>
-                            <View style={styles.scheduleDaysRow}>
-                                {WEEK_DAYS.map((day) => {
-                                    const isActive = scheduleDays.includes(day.value);
-                                    return (
-                                        <TouchableOpacity
-                                            key={day.value}
-                                            style={[
-                                                styles.scheduleDayButton,
-                                                isActive && styles.scheduleDayButtonActive
-                                            ]}
-                                            onPress={() => toggleScheduleDay(day.value)}
-                                            activeOpacity={0.8}
-                                        >
-                                            <Text style={[
-                                                styles.scheduleDayText,
-                                                isActive && styles.scheduleDayTextActive
-                                            ]}>
-                                                {day.label}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </View>
-
-                            {errors.schedule ? (
-                                <Text style={styles.scheduleErrorText}>{errors.schedule}</Text>
-                            ) : null}
-                        </>
-                    )}
-                </FormSection>
-
-                <FormSection 
-                    title="Время стоянки" 
-                    subtitle="Укажите дату и время начала и окончания работы остановки"
-                >
-                    <FormField
-                        label={scheduleEnabled ? 'Время начала' : 'Дата и время начала'}
-                        required
-                        error={errors.startTime}
-                    >
-                        <View style={styles.dateTimeRow}>
-                            {!scheduleEnabled && (
-                                <View style={styles.dateTimeColumn}>
-                                    <Text style={styles.sublabel}>Дата</Text>
-                                    <CustomDatePicker date={startDate} onDateChange={onStartDateChange} />
-                                    <View style={[styles.inputUnderline, errors.startTime ? styles.underlineError : null]} />
-                                </View>
-                            )}
-
-                            <View style={styles.dateTimeColumn}>
-                                <Text style={styles.sublabel}>Время</Text>
-                                <CustomTimePicker date={startTime} onTimeChange={onStartTimeChange} />
-                                <View style={[styles.inputUnderline, errors.startTime ? styles.underlineError : null]} />
-                            </View>
-                        </View>
-                    </FormField>
-
-                    <FormField
-                        label={scheduleEnabled ? 'Время окончания' : 'Дата и время окончания'}
-                        required
-                        error={errors.endTime}
-                    >
-                        <View style={styles.dateTimeRow}>
-                            {!scheduleEnabled && (
-                                <View style={styles.dateTimeColumn}>
-                                    <Text style={styles.sublabel}>Дата</Text>
-                                    <CustomDatePicker date={endDate} onDateChange={onEndDateChange} />
-                                    <View style={[styles.inputUnderline, errors.endTime ? styles.underlineError : null]} />
-                                </View>
-                            )}
-
-                            <View style={styles.dateTimeColumn}>
-                                <Text style={styles.sublabel}>Время</Text>
-                                <CustomTimePicker date={endTime} onTimeChange={onEndTimeChange} />
-                                <View style={[styles.inputUnderline, errors.endTime ? styles.underlineError : null]} />
-                            </View>
-                        </View>
-                    </FormField>
-                </FormSection>
-
-                <FormSection title="Дополнительная информация">
-                    <FormField label="Комментарий">
-                        <View
-                            onLayout={(event) => {
-                                const { y } = event.nativeEvent.layout;
-                                commentInputYPosition.current = y;
-                            }}
-                        >
-                            <TextInput
-                                ref={commentInputRef}
-                                style={[styles.input, styles.commentInput]}
-                                value={description}
-                                onChangeText={(text) => {
-                                    setDescription(text);
-                                    logData('Изменено описание', text);
-                                }}
-                                onFocus={() => {
-                                    if (scrollToEnd) {
-                                        scrollToEnd();
-                                    } else if (scrollToInput && commentInputYPosition.current > 0) {
-                                        setTimeout(() => {
-                                            scrollToInput(commentInputYPosition.current - 150);
-                                        }, 300);
-                                    }
-                                }}
-                                placeholder="Введите дополнительную информацию"
-                                placeholderTextColor={isDark ? colors.textTertiary : '#999'}
-                                keyboardAppearance={isDark ? 'dark' : 'light'}
-                                multiline
-                                numberOfLines={4}
-                                textAlignVertical="top"
-                            />
-                        </View>
-                        <View style={styles.inputUnderline}/>
-                    </FormField>
-                </FormSection>
-
-                {/* Подсказка перед отправкой */}
-                {filledFields === totalFields && !uploadFailed && (
-                    <InfoBanner
-                        type="success"
-                        title="Готово к отправке!"
-                        message="Все обязательные поля заполнены. Проверьте данные и нажмите кнопку отправки."
-                    />
-                )}
-
-                {/* Блок с кнопками Повторить/Отмена при неудачной загрузке */}
-                {uploadFailed && (
-                    <View style={styles.retryContainer}>
-                        <View style={styles.retryIconContainer}>
-                            <Text style={styles.retryIcon}>⚠️</Text>
-                        </View>
-                        <Text style={styles.retryTitle}>Не удалось отправить данные</Text>
-                        <Text style={styles.retryMessage}>
-                            Проверьте интернет-соединение и попробуйте снова
-                        </Text>
-                        <View style={styles.retryButtonsRow}>
-                            <TouchableOpacity
-                                style={[styles.retryButton, styles.cancelButton]}
-                                onPress={handleCancelUpload}
-                                activeOpacity={0.7}
-                            >
-                                <Text style={styles.cancelButtonText}>Отмена</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={[styles.retryButton, styles.retryActionButton]}
-                                onPress={handleRetryUpload}
-                                activeOpacity={0.7}
-                                disabled={isSubmitting}
-                            >
-                                {isSubmitting ? (
-                                    <ActivityIndicator size="small" color="#fff" />
-                                ) : (
-                                    <Text style={styles.retryButtonText}>🔄 Повторить</Text>
-                                )}
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                )}
-
-                {/* Кнопка отправки - скрыта при показе блока retry */}
-                {!uploadFailed && (
-                    <TouchableOpacity
-                        style={[
-                            styles.submitButton,
-                            isSubmitting && styles.disabledButton
-                        ]}
-                        onPress={handleSubmit}
-                        activeOpacity={0.7}
-                        disabled={isSubmitting}
-                    >
-                        {isSubmitting ? (
-                            <View style={styles.loadingContainer}>
-                                <ActivityIndicator size="small" color="#fff"/>
-                                <Text style={styles.submitButtonText}>
-                                    {retryCount > 0 ? `Попытка ${retryCount}/5...` : 'Добавление...'}
-                                </Text>
-                            </View>
-                        ) : (
-                            <Text style={styles.submitButtonText}>Добавить остановку</Text>
-                        )}
-                    </TouchableOpacity>
-                )}
-        </View>
+            onCommentFocus={() => {
+                if (scrollToEnd) {
+                    scrollToEnd();
+                } else if (scrollToInput && commentInputYPosition.current > 0) {
+                    setTimeout(() => {
+                        scrollToInput(commentInputYPosition.current - 150);
+                    }, 300);
+                }
+            }}
+            submitTitle="Добавить остановку"
+            totalFields={totalFields}
+            filledFields={filledFields}
+            showHint={showHint}
+            setShowHint={setShowHint}
+            isAdminOrEmployee={isAdminOrEmployee}
+            errors={errors}
+            setErrors={setErrors}
+            routeAssignees={routeAssignees}
+            selectedDriver={selectedDriver}
+            setSelectedDriver={setSelectedDriver}
+            showDriverPicker={showDriverPicker}
+            setShowDriverPicker={setShowDriverPicker}
+            photo={photo}
+            districts={districts}
+            selectedDistrict={selectedDistrict}
+            setSelectedDistrict={setSelectedDistrict}
+            showDistrictPicker={showDistrictPicker}
+            setShowDistrictPicker={setShowDistrictPicker}
+            warehouseId={warehouseId}
+            setWarehouseId={setWarehouseId}
+            selectedProducts={selectedProducts}
+            setSelectedProducts={setSelectedProducts}
+            priceValidationErrors={priceValidationErrors}
+            setPriceValidationErrors={setPriceValidationErrors}
+            showAlertError={showAlertError}
+            showAlertWarning={showAlertWarning}
+            locationData={locationData}
+            handleMapOpen={handleMapOpen}
+            address={address}
+            setAddress={setAddress}
+            setLocationData={setLocationData}
+            isLocationLoading={isLocationLoading}
+            setIsLocationLoading={setIsLocationLoading}
+            truckModel={truckModel}
+            setTruckModel={setTruckModel}
+            truckNumber={truckNumber}
+            setTruckNumber={setTruckNumber}
+            scheduleEnabled={scheduleEnabled}
+            setScheduleEnabled={setScheduleEnabled}
+            scheduleDays={scheduleDays}
+            toggleScheduleDay={toggleScheduleDay}
+            startDate={startDate}
+            onStartDateChange={onStartDateChange}
+            startTime={startTime}
+            onStartTimeChange={onStartTimeChange}
+            endDate={endDate}
+            onEndDateChange={onEndDateChange}
+            endTime={endTime}
+            onEndTimeChange={onEndTimeChange}
+            description={description}
+            setDescription={setDescription}
+            commentInputRef={commentInputRef}
+            commentInputYPosition={commentInputYPosition}
+            uploadFailed={uploadFailed}
+            handleCancelUpload={handleCancelUpload}
+            handleRetryUpload={handleRetryUpload}
+            isSubmitting={isSubmitting}
+            retryCount={retryCount}
+            handleSubmit={handleSubmit}
+        />
     );
 }, (prevProps, nextProps) => {
     return (

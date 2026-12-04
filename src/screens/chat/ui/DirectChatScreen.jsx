@@ -9,7 +9,7 @@ import { TypingIndicator } from '@entities/chat';
 import ChatApi from '@entities/chat/api/chatApi';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { navigationRef } from '@shared/utils/NavigationRef';
-import { navigateToOrderFromChat } from '@screens/ordes/lib/orderDetailsNavigation';
+import { navigateToOrderFromChat } from '@screens/order/lib/orderDetailsNavigation';
 import { MessageList } from '../components/MessageList';
 import { ChatModals } from '../components/ChatModals';
 import { useChatActions } from '../hooks/useChatActions';

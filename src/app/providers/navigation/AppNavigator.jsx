@@ -1,22 +1,20 @@
 // ============================================================================
 // ЧАСТЬ 1: Imports и Constants
 // ============================================================================
-import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { Platform, Animated, View, Text, TouchableOpacity, Image } from 'react-native';
 import ThemedStatusBar from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { NavigationContainer, DefaultTheme as NavDefaultTheme, DarkTheme as NavDarkTheme, CommonActions } from "@react-navigation/native";
+import { NavigationContainer, DefaultTheme as NavDefaultTheme, DarkTheme as NavDarkTheme } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
 // Hooks & Services
 import PushNotificationService from '@shared/services/PushNotificationService';
 import { useAuth } from "@entities/auth/hooks/useAuth";
-import { selectIsAuthenticated, selectNeedsProfile } from "@entities/auth/model/selectors";
+import { selectIsAuthenticated } from "@entities/auth/model/selectors";
 import { navigationRef } from '@shared/utils/NavigationRef';
 
 // Redux Actions
-import { fetchFavorites, removeFromFavorites } from "@entities/favorites";
-import { fetchProducts } from "@entities/product";
 
 // Components & Screens
 import { SplashScreen } from "@/features/splash";
@@ -27,74 +25,27 @@ import { OnboardingScreen } from "@/screens/auth/ui/OnboardingScreen";
 import { PrivacyPolicyScreen } from "@/screens/auth/ui/PrivacyPolicyScreen";
 import { MainScreen } from "@screens/main/ui/MainScreen";
 import { ProfileScreen } from "@/screens/profile";
-import { ProfileEdit } from "@features/profile/ui/ProfileEdit";
-import { ChangePasswordScreen, SettingsScreen, NotificationSettings, AboutAppScreen } from "@features/profile";
-import { HelpCenterScreen, AppWishesScreen, SupportAvatar, isOfficialSupportRoom } from "@features/help";
-import { AssistantChatScreen, AssistantProfileScreen } from "@features/ai-assistant";
-import { ProductListScreen } from "@screens/product/ProductListScreen/ProductListScreen";
-import { ProductDetailScreen } from "@screens/product/ProductDetailScreen";
-import { ProductManagementScreen } from "@screens/product/ProductManagementScreen";
+import { SupportAvatar, isOfficialSupportRoom } from '@features/help';
 import { CatalogScreen } from "@screens/catalog";
 import { SearchScreen } from "@screens/search";
-import { SearchResultsScreen } from "@screens/search/ui/SearchResultsScreen";
-import { CategorySelectScreen, FilterScreen } from "@screens/filter/FilterScreen";
-import { FavouritesScreen } from "@screens/favourites";
-import { CategoriesScreen, ProductsByCategoryScreen } from "@/screens/categories/ui";
-import { CategoriesManagementScreen } from "@screens/categories/ui/CategoriesManagementScreen";
-import { StopsListScreen } from "src/screens/stop/ui/StopsListScreen";
-import { AddStopScreen } from "src/screens/stop/ui/AddStopScreen";
-import { StopDetailsScreen } from "src/screens/stop/ui/StopDetailsScreen";
-import { EditStopScreen } from "src/screens/stop/ui/EditStopScreen";
-import { MapScreen } from "@screens/map/MapScreen";
-import { SupplierScreen } from "@screens/supplier";
-import { UserPublicProfileScreen } from "@screens/user/ui/UserPublicProfileScreen";
-import { AdminPanelScreen } from "@screens/admin/ui/AdminPanelScreen";
-import { AdminProductDetailScreen } from "@screens/admin/ui/AdminProductDetailScreen/ui/AdminProductDetailScreen";
-import { EmployeeManagementScreen } from "@screens/admin/ui/EmployeeManagementScreen";
-import { DriverManagementScreen } from "@screens/admin/ui/DriverManagementScreen";
-import { StaffApplicationsScreen } from "@screens/admin/ui/StaffApplicationsScreen";
-import { ProcessingRolesScreen } from "@screens/admin/ui/ProcessingRolesScreen";
-import { UsersManagementScreen } from "@screens/user/ui/UsersManagementScreen";
-import { UserAddScreen } from "@screens/user/ui/UserAddScreen";
-import { DistrictsManagementScreen } from "@screens/district";
-import { WarehouseStatisticsScreen } from "@screens/warehouse/ui/WarehouseStatisticsScreen";
-import { WarehouseSalesScreen } from "@screens/warehouse/ui/WarehouseSalesScreen";
-import { WarehouseListScreen } from "@screens/warehouse/ui/WarehouseListScreen";
-import { WarehouseSelectionScreen } from "@screens/warehouse/ui/WarehouseSelectionScreen";
-import { WarehouseDetailsScreen } from "@screens/warehouse/ui/WarehouseDetailsScreen";
-import { TurnoverProductsScreen } from "@screens/warehouse/ui/TurnoverProductsScreen";
-import { AddProductScreen } from "@screens/product/AddProductScreen";
 import { CartScreen } from "@screens/cart/ui/CartScreen";
-import { NotificationsScreen } from "@screens/notifications";
 import { ChatListScreen } from "@/screens/chat/ui/ChatListScreen";
-import { ChatRoomScreen } from "@/screens/chat/ui/ChatRoomScreen";
-import { ChatSearchScreen } from "@/screens/chat/ui/ChatSearchScreen";
-import { CreateGroupScreen } from "@/screens/chat/ui/CreateGroupScreen";
-import { GroupInfoScreen } from "@/screens/chat/ui/GroupInfoScreen";
-import { AddGroupMembersScreen } from "@/screens/chat/ui/AddGroupMembersScreen";
-import { EditGroupScreen } from "@/screens/chat/ui/EditGroupScreen";
 import { ChatHeader, ChatListHeader } from '@entities/chat';
-import { MyOrdersScreen } from "@screens/ordes/ui/MyOrdersScreen";
-import { OrderDetailsClientScreen } from "@screens/ordes/ui/OrderDetailsClientScreen/ui/OrderDetailsClientScreen";
-import { OrderDetailsEmployeeScreen } from "@screens/ordes/ui/OrderDetailsEmployeeScreen/ui/OrderDetailsEmployeeScreen";
-import { StaffOrdersScreen } from "@screens/ordes/ui/StaffOrdersScreen";
-import StockAlertsScreen from "@screens/stockAlerts/ui/StockAlertsScreen";
-import { OrderSuccessScreen } from "@screens/ordes/ui/OrderSuccessScreen";
-import { OrderChoicesListScreen } from "@screens/order/ui/OrderChoicesListScreen";
-import { CheckoutScreen } from "@screens/cart/ui/CheckoutScreen/ui/CheckoutScreen";
-import { GuestCheckoutScreen } from "@screens/cart/ui/GuestCheckoutScreen/ui/GuestCheckoutScreen";
-import { PreauthorizationInfoScreen } from "@screens/cart/ui/PreauthorizationInfoScreen/ui/PreauthorizationInfoScreen";
-import { OrderChoiceScreen } from "@screens/order/ui/OrderChoiceScreen";
-import { PaymentScreen } from "@screens/payment";
-import { JoinTeamScreen } from "@screens/profile/ui/JoinTeamScreen";
-import { EmployeeRewardsScreen } from "@screens/rewards/ui/EmployeeRewardsScreen/EmployeeRewardsScreen";
-import RewardSettingsScreen from "@screens/admin/ui/RewardSettingsScreen";
-import {
-    StagnantProductsScreen,
-    ProductReturnsScreen,
-    ProductReturnDetailScreen,
-    CreateReturnModal
-} from '@screens/product-return';
+// Hot-path screens: eager, иначе React.lazy даёт пустой кадр при каждом первом открытии
+import { ProductDetailScreen } from '@screens/product/ProductDetailScreen';
+import { StopsListScreen } from '@screens/stop/ui/StopsListScreen';
+import { StopDetailsScreen } from '@screens/stop/ui/StopDetailsScreen';
+import { AddStopScreen } from '@screens/stop/ui/AddStopScreen';
+import { EditStopScreen } from '@screens/stop/ui/EditStopScreen';
+import { ChatRoomScreen } from '@/screens/chat/ui/ChatRoomScreen';
+import { CheckoutScreen } from '@screens/cart/ui/CheckoutScreen/ui/CheckoutScreen';
+import { GuestCheckoutScreen } from '@screens/cart/ui/GuestCheckoutScreen/ui/GuestCheckoutScreen';
+import { MapScreen } from '@screens/map/MapScreen';
+import { ProductsByCategoryScreen, CategoriesScreen } from '@/screens/categories/ui';
+import { FavouritesScreen } from '@screens/favourites';
+import { SearchResultsScreen } from '@screens/search/ui/SearchResultsScreen';
+import { NotificationsScreen } from '@screens/notifications';
+import { MyOrdersScreen } from '@screens/order/ui/MyOrdersScreen';
 
 // Navigation Config
 import { linkingConfig } from '@shared/config/linkingConfig';
@@ -113,6 +64,62 @@ import {
     defaultScreenOptions,
     fullScreenModal
 } from '@app/providers/navigation/transitionConfigs';
+import { useOnboardingGuard, useFavoritesCleanup } from './navigationGuards';
+import {
+    ProfileEdit,
+    ChangePasswordScreen,
+    SettingsScreen,
+    NotificationSettings,
+    AboutAppScreen,
+    HelpCenterScreen,
+    AppWishesScreen,
+    AssistantChatScreen,
+    AssistantProfileScreen,
+    ProductListScreen,
+    ProductManagementScreen,
+    CategorySelectScreen,
+    FilterScreen,
+    CategoriesManagementScreen,
+    SupplierScreen,
+    UserPublicProfileScreen,
+    AdminPanelScreen,
+    AdminProductDetailScreen,
+    EmployeeManagementScreen,
+    DriverManagementScreen,
+    StaffApplicationsScreen,
+    ProcessingRolesScreen,
+    UsersManagementScreen,
+    UserAddScreen,
+    DistrictsManagementScreen,
+    WarehouseStatisticsScreen,
+    WarehouseSalesScreen,
+    WarehouseListScreen,
+    WarehouseSelectionScreen,
+    WarehouseDetailsScreen,
+    TurnoverProductsScreen,
+    AddProductScreen,
+    ChatSearchScreen,
+    CreateGroupScreen,
+    GroupInfoScreen,
+    AddGroupMembersScreen,
+    EditGroupScreen,
+    OrderDetailsClientScreen,
+    OrderDetailsEmployeeScreen,
+    StaffOrdersScreen,
+    StockAlertsScreen,
+    OrderSuccessScreen,
+    OrderChoicesListScreen,
+    PreauthorizationInfoScreen,
+    OrderChoiceScreen,
+    PaymentScreen,
+    JoinTeamScreen,
+    EmployeeRewardsScreen,
+    RewardSettingsScreen,
+    StagnantProductsScreen,
+    ProductReturnsScreen,
+    ProductReturnDetailScreen,
+    CreateReturnModal,
+} from './lazyScreens';
 import {
     useDeepLinking,
 } from '@app/providers/navigation/navigationServices';
@@ -132,79 +139,6 @@ import {
     SearchStack,
     Stack,
 } from './stacks/stackNavigators';
-
-
-// Возврат к незавершённому онбордингу.
-//
-// Аккаунт из телефонного потока создаётся без имени и района. Если человек
-// закрыл приложение посреди онбординга, при следующем запуске он войдёт по
-// сохранённым токенам — и без этой проверки попал бы в приложение с пустым
-// профилем и без возможности оформить заказ. Признак берём из /api/profile.
-const useOnboardingGuard = (isAuthenticated) => {
-    const needsProfile = useSelector(selectNeedsProfile);
-
-    useEffect(() => {
-        if (!isAuthenticated || !needsProfile || !navigationRef.isReady()) {
-            return;
-        }
-
-        const currentRoute = navigationRef.getCurrentRoute()?.name;
-        if (currentRoute === 'Onboarding' || currentRoute === 'PrivacyPolicy') {
-            return;
-        }
-
-        navigationRef.dispatch(
-            CommonActions.reset({
-                index: 0,
-                routes: [{ name: 'Onboarding' }],
-            })
-        );
-    }, [isAuthenticated, needsProfile]);
-};
-
-// Хук для очистки избранного
-// Оптимизация: запускается однократно за сессию с задержкой 30 сек,
-// чтобы не нагружать API и память при каждом переключении auth-состояния
-const useFavoritesCleanup = (isAuthenticated) => {
-    const dispatch = useDispatch();
-    const hasCleanedUp = useRef(false);
-
-    useEffect(() => {
-        if (!isAuthenticated || hasCleanedUp.current) return;
-
-        // Откладываем очистку избранного — она не критична для UX
-        // и не должна конкурировать с загрузкой UI при запуске
-        const timer = setTimeout(() => {
-            if (hasCleanedUp.current) return;
-            hasCleanedUp.current = true;
-
-            dispatch(fetchFavorites())
-                .then(favoritesResult => {
-                    if (!favoritesResult || !Array.isArray(favoritesResult.payload)) return;
-
-                    dispatch(fetchProducts())
-                        .then(productsResult => {
-                            if (!productsResult || !Array.isArray(productsResult.payload)) return;
-
-                            const validProductIds = new Set(
-                                productsResult.payload.map(p => Number(p.id))
-                            );
-
-                            favoritesResult.payload.forEach(favorite => {
-                                const favoriteProductId = favorite.product?.id || favorite.productId;
-
-                                if (favoriteProductId && !validProductIds.has(Number(favoriteProductId))) {
-                                    console.warn(`Удаляем несуществующий продукт ${favoriteProductId} из избранного`);
-                                    dispatch(removeFromFavorites(favoriteProductId));
-                                }
-                            });
-                        });
-                });
-        }, 30000); // 30 сек задержка — даём приложению полностью загрузиться
-
-        return () => clearTimeout(timer);
-    }, [isAuthenticated, dispatch]);
-};
 
 
 // ============================================================================

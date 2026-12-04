@@ -127,7 +127,7 @@ export const CategorySelectScreen = () => {
                 start={{ x: 0, y: 0.5 }}
                 end={{ x: 1, y: 0.5 }}
             >
-                <SafeAreaView style={styles.headerContainer}>
+                <SafeAreaView style={styles.headerContainer} edges={['left', 'right']}>
                     <View style={styles.header}>
                         <TouchableOpacity
                             style={styles.backButton}

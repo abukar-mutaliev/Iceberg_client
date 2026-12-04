@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button, StyleSheet, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useAuth } from '@entities/auth/hooks/useAuth';
@@ -8,6 +8,10 @@ import { useAppBootstrap } from './useAppBootstrap';
 import { useAppResumeAuthSync } from './useAppResumeAuthSync';
 import { useAppUpdateCheck } from './useAppUpdateCheck';
 import { useStopsHomeWidget } from '@features/homeScreenWidget/useStopsHomeWidget';
+import { persistor } from '@app/store/store';
+import { startAppActivity, subscribeAppActivity } from './appActivity';
+
+startAppActivity();
 
 export const AppInitializer = ({ children }) => {
     const [error, setError] = useState(null);
@@ -22,6 +26,12 @@ export const AppInitializer = ({ children }) => {
     useAppResumeAuthSync(dispatch);
     useAppBootstrap(dispatch, hasInitialized);
     useStopsHomeWidget();
+
+    useEffect(() => subscribeAppActivity({
+        onBackground: () => {
+            persistor.flush().catch(() => {});
+        },
+    }), []);
 
     if (error) {
         return (

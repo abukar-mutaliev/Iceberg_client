@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useRef, useEffect } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useEffect, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Text, FlatList, TouchableOpacity } from 'react-native';
 import { useSelector } from 'react-redux';
 import {
@@ -43,7 +43,9 @@ export const ProductsList = ({
 
     // Сохраняем позицию скролла
     const flatListRef = useRef(null);
-    const scrollPositionRef = useRef({ x: 0, y: 0 });
+    const endReachedCalledRef = useRef(false);
+    const pagingIdsRef = useRef(new Set());
+    const [pagingIds, setPagingIds] = useState(() => new Set());
 
     // ВСЕ ХУКИ ДОЛЖНЫ БЫТЬ ВЫЗВАНЫ ДО ЛЮБЫХ УСЛОВНЫХ ВОЗВРАТОВ!
     
@@ -79,26 +81,25 @@ export const ProductsList = ({
             }));
     }, [products?.length, products]); // Добавляем products.length для лучшего контроля зависимостей
 
-    const handleScroll = useCallback((event) => {
-        const { x, y } = event.nativeEvent.contentOffset;
-        const { height } = event.nativeEvent.layoutMeasurement;
-        const { contentSize } = event.nativeEvent;
-        
-        scrollPositionRef.current = { x, y };
-        
-        // Альтернативная проверка для коротких списков
-        // Если пользователь проскроллил близко к концу (в пределах 200px)
-        if (contentSize.height > 0 && y + height >= contentSize.height - 200) {
-            // Проверяем, нужно ли загрузить больше
-            if (safeHasMore && !safeIsLoadingMore && onEndReached && !endReachedCalledRef.current) {
-                endReachedCalledRef.current = true;
-                onEndReached();
-                setTimeout(() => {
-                    endReachedCalledRef.current = false;
-                }, 1000);
-            }
+    const onViewableItemsChanged = useRef(({ viewableItems }) => {
+        const next = new Set();
+        viewableItems.forEach((entry) => {
+            const id = entry?.item?.id;
+            if (id != null) next.add(id);
+        });
+        const prev = pagingIdsRef.current;
+        if (prev.size === next.size) {
+            let same = true;
+            next.forEach((id) => {
+                if (!prev.has(id)) same = false;
+            });
+            if (same) return;
         }
-    }, [safeHasMore, safeIsLoadingMore, onEndReached]);
+        pagingIdsRef.current = next;
+        setPagingIds(next);
+    }).current;
+
+    const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
 
     const renderItem = useCallback(({ item }) => {
         if (!item) return null;
@@ -108,19 +109,17 @@ export const ProductsList = ({
                 product={item}
                 onProductPress={onProductPress}
                 fromScreen={fromScreen}
+                allowImagePaging={pagingIds.has(item.id)}
             />
         );
-    }, [onProductPress, fromScreen]);
+    }, [onProductPress, fromScreen, pagingIds]);
 
     const keyExtractor = useCallback((item, index) => {
         if (!item) return `product-empty-${index}`;
-        return `product-${item.id}-${item.originalData?.updatedAt || 0}`;
+        return `product-${item.id}`;
     }, []);
 
     // Защита от множественных вызовов
-    const endReachedCalledRef = useRef(false);
-
-    // Обработчик для бесконечной прокрутки
     const handleEndReached = useCallback(() => {
         if (safeHasMore && !safeIsLoadingMore && onEndReached && !endReachedCalledRef.current) {
             endReachedCalledRef.current = true;
@@ -193,7 +192,8 @@ export const ProductsList = ({
                 keyExtractor={keyExtractor}
                 onEndReached={handleEndReached}
                 onEndReachedThreshold={threshold}
-                onScroll={handleScroll}
+                onViewableItemsChanged={onViewableItemsChanged}
+                viewabilityConfig={viewabilityConfig}
                 windowSize={3}
                 maxToRenderPerBatch={5}
                 updateCellsBatchingPeriod={100}
@@ -205,7 +205,6 @@ export const ProductsList = ({
                 ListHeaderComponent={ListHeaderComponent}
                 ListFooterComponent={renderListFooter}
                 ListEmptyComponent={renderEmptyComponent}
-                scrollEventThrottle={16}
                 contentContainerStyle={[styles.contentContainer, contentContainerStyle]}
             />
         </View>

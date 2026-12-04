@@ -20,7 +20,7 @@ import { useChatModals } from '../hooks/useChatModals';
 import { useChatReactions } from '../hooks/useChatReactions';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { selectIsProductDeleted } from '@entities/product/model/selectors';
-import { navigateToOrderFromChat } from '@screens/ordes/lib/orderDetailsNavigation';
+import { navigateToOrderFromChat } from '@screens/order/lib/orderDetailsNavigation';
 import { isOfficialSupportRoom } from '@features/help';
 import { useChatSocketActions } from '@entities/chat/hooks/useChatSocketActions';
 import PushNotificationService from '@shared/services/PushNotificationService';

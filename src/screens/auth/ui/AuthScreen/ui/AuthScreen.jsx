@@ -13,7 +13,7 @@ import {
     Animated,
     TouchableWithoutFeedback,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { LoginForm } from '@features/auth/ui/LoginForm';
@@ -56,8 +56,7 @@ export const AuthScreen = ({ navigation: routeNavigation, route }) => {
     const tempToken = useSelector(selectTempToken);
     const needsProfile = useSelector(selectNeedsProfile);
     const { colors, isDark } = useTheme();
-    const insets = useSafeAreaInsets();
-    const styles = useMemo(() => createStyles(colors, isDark, insets.top), [colors, isDark, insets.top]);
+    const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
     const [formState, setFormState] = useState('login');
     const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -74,7 +73,7 @@ export const AuthScreen = ({ navigation: routeNavigation, route }) => {
     
     const getHeaderHeight = () => {
         const bodyHeight = normalize(204);
-        return bodyHeight + (Platform.OS === 'android' ? insets.top : 0);
+        return bodyHeight;
     };
 
     useEffect(() => {
@@ -391,7 +390,7 @@ export const AuthScreen = ({ navigation: routeNavigation, route }) => {
     );
 };
 
-const createStyles = (colors, isDark, topInset = 0) => StyleSheet.create({
+const createStyles = (colors, isDark) => StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: isDark ? colors.background : '#FFFFFF',
@@ -433,7 +432,7 @@ const createStyles = (colors, isDark, topInset = 0) => StyleSheet.create({
         borderBottomLeftRadius: normalize(30),
         backgroundColor: isDark ? colors.surface : '#FFFFFF',
         width: '100%',
-        paddingTop: Platform.OS === 'android' ? topInset : normalize(10),
+        paddingTop: normalize(10),
         paddingBottom: normalize(2),
         borderBottomWidth: isDark ? 1 : 0,
         borderBottomColor: isDark ? colors.border : 'transparent',

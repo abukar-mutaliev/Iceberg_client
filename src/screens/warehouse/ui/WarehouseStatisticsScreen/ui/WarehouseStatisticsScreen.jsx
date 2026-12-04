@@ -156,7 +156,7 @@ export const WarehouseStatisticsScreen = () => {
 
     if (loading && !statistics) {
         return (
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <AdminHeader
                     title={warehouseName}
                     onBackPress={() => navigation.goBack()}
@@ -172,7 +172,7 @@ export const WarehouseStatisticsScreen = () => {
 
     if (error && !statistics) {
         return (
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <AdminHeader
                     title={warehouseName}
                     onBackPress={() => navigation.goBack()}
@@ -191,7 +191,7 @@ export const WarehouseStatisticsScreen = () => {
     const stats = statistics || {};
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <AdminHeader
                 title={`Статистика: ${warehouseName}`}
                 onBackPress={() => navigation.goBack()}

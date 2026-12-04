@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { resetCurrentProduct } from '@entities/product';
 import { ProductCard } from "@entities/product/ui/ProductCard";
 
-export const ProductCardItem = memo(({ product, onProductPress, fromScreen }) => {
+export const ProductCardItem = memo(({ product, onProductPress, fromScreen, allowImagePaging = true }) => {
     // Если продукт не передан или пустой, не рендерим ничего
     if (!product) return null;
 
@@ -28,12 +28,14 @@ export const ProductCardItem = memo(({ product, onProductPress, fromScreen }) =>
         <ProductCard
             product={product}
             onPress={handlePress}
+            allowImagePaging={allowImagePaging}
         />
     );
 }, (prevProps, nextProps) => {
     // Проверяем основные поля продукта для оптимизации перерендеринга
     if (prevProps.fromScreen !== nextProps.fromScreen) return false;
     if (prevProps.onProductPress !== nextProps.onProductPress) return false;
+    if (prevProps.allowImagePaging !== nextProps.allowImagePaging) return false;
 
     const prevProduct = prevProps.product;
     const nextProduct = nextProps.product;

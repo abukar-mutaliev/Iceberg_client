@@ -59,6 +59,7 @@ const persistConfig = {
     storage: AsyncStorage,
     whitelist: ['auth', 'favorites', 'profile', 'category', 'banner'],
     version: 4,
+    throttle: 1000,
     transforms: [categoryPersistTransform],
 };
 
@@ -180,25 +181,31 @@ export const store = configureStore({
     reducer: persistedReducer,
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware({
-            serializableCheck: {
-                ignoredActions: [
-                    'persist/PERSIST',
-                    'persist/REHYDRATE',
-                    'category/fetchProductsByCategory/pending',
-                    'category/fetchProductsByCategory/fulfilled',
-                    'category/fetchProductsByCategory/rejected',
-                    'category/setCategoryProductsResult',
-                ],
-                ignoredPaths: [
-                    'category.productsByCategory',
-                    'category.productsPaginationByCategory',
-                    'category.productsLoadingByCategory',
-                    'category.productsLoadingMoreByCategory',
-                    'category.productsErrorByCategory',
-                ],
-                warnAfter: 128,
-            },
-            immutableCheck: { warnAfter: 128 },
+            serializableCheck: __DEV__
+                ? {
+                    ignoredActions: [
+                        'persist/PERSIST',
+                        'persist/REHYDRATE',
+                        'persist/FLUSH',
+                        'persist/PAUSE',
+                        'persist/PURGE',
+                        'persist/REGISTER',
+                        'category/fetchProductsByCategory/pending',
+                        'category/fetchProductsByCategory/fulfilled',
+                        'category/fetchProductsByCategory/rejected',
+                        'category/setCategoryProductsResult',
+                    ],
+                    ignoredPaths: [
+                        'category.productsByCategory',
+                        'category.productsPaginationByCategory',
+                        'category.productsLoadingByCategory',
+                        'category.productsLoadingMoreByCategory',
+                        'category.productsErrorByCategory',
+                    ],
+                    warnAfter: 128,
+                }
+                : false,
+            immutableCheck: __DEV__ ? { warnAfter: 128 } : false,
         })
             .concat(localStorageMiddleware)
             .concat(notificationSettingsMiddleware)

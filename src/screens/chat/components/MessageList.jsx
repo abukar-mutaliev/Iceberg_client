@@ -586,9 +586,6 @@ export const MessageList = memo(({
     activeSwipeId,
     deletingCount: deletingMessageIds.size,
     hiddenCount: hiddenMessageIds.size,
-    // Хэш реакций для обнаружения изменений
-    reactionsHash: visibleMessages.map(m => `${m.id}:${m._reactionsUpdated || 0}`).join(','),
-    pollsHash: visibleMessages.map(m => `${m.id}:${m._pollUpdated || 0}`).join(','),
     reactionsRenderTick,
     separatorCount: listItems.length - visibleMessages.length,
   }), [
@@ -599,9 +596,9 @@ export const MessageList = memo(({
     activeSwipeId,
     deletingMessageIds.size,
     hiddenMessageIds.size,
-    visibleMessages,
     reactionsRenderTick,
     listItems.length,
+    visibleMessages.length,
   ]);
   
   if (!loading && (!visibleMessages || visibleMessages.length === 0)) {
@@ -632,9 +629,9 @@ export const MessageList = memo(({
         onTouchCancel={handleTouchEnd}
         scrollEventThrottle={32}
         contentContainerStyle={listContentStyle}
-        initialNumToRender={12}
-        windowSize={9}
-        maxToRenderPerBatch={8}
+        initialNumToRender={8}
+        windowSize={7}
+        maxToRenderPerBatch={6}
         updateCellsBatchingPeriod={50}
         legacyImplementation={false}
         // ВАЖНО: держим removeClippedSubviews=false на всех платформах.

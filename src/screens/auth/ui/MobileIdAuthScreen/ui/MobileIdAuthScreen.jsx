@@ -5,7 +5,7 @@ import {
     ActivityIndicator,
     StyleSheet,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import { useDispatch } from 'react-redux';
@@ -108,8 +108,7 @@ export const MobileIdAuthScreen = ({ route }) => {
     const navigation = useNavigation();
     const dispatch = useDispatch();
     const { colors, isDark } = useTheme();
-    const insets = useSafeAreaInsets();
-    const styles = createStyles(colors, isDark, insets.top);
+    const styles = createStyles(colors, isDark);
 
     // 'register' — экран открыт из формы регистрации, чтобы подтвердить номер
     // тем же способом, что и при входе. По умолчанию это вход.
@@ -398,7 +397,7 @@ export const MobileIdAuthScreen = ({ route }) => {
     );
 };
 
-const createStyles = (colors, isDark, topInset) =>
+const createStyles = (colors, isDark) =>
     StyleSheet.create({
         safeArea: {
             flex: 1,
@@ -408,7 +407,7 @@ const createStyles = (colors, isDark, topInset) =>
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            paddingTop: topInset,
+            paddingTop: 4,
             paddingBottom: 4,
             paddingHorizontal: 8,
             borderBottomWidth: 1,

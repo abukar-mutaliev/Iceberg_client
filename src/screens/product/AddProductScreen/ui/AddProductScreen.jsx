@@ -386,11 +386,29 @@ export const AddProductScreen = () => {
     useEffect(() => {
         if (!pendingSubmit || isSubmitting) return;
         const { uploading, failed } = getUploadStats();
-        if (uploading === 0 && failed === 0) {
+        if (uploading > 0) return;
+
+        if (failed > 0) {
             setPendingSubmit(false);
-            handleSubmit();
+            const failedEntry = Object.values(imageUploadState).find((item) => item?.status === 'error');
+            showCustomAlert({
+                type: "error",
+                title: "Не удалось загрузить изображение",
+                message: failedEntry?.error || "Товар не отправлен. Попробуйте выбрать фото ещё раз.",
+                buttons: [
+                    {text: "OK", style: "cancel"},
+                    {text: "Повторить", style: "primary", onPress: () => {
+                        retryFailedUploads();
+                        setPendingSubmit(true);
+                    }}
+                ],
+            });
+            return;
         }
-    }, [pendingSubmit, isSubmitting, getUploadStats]);
+
+        setPendingSubmit(false);
+        handleSubmit();
+    }, [pendingSubmit, isSubmitting, getUploadStats, imageUploadState, retryFailedUploads]);
 
     // Валидация формы (та же логика что и в модальном окне)
     const validateForm = () => {
@@ -738,7 +756,7 @@ export const AddProductScreen = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <View style={styles.header}>
                 <TouchableOpacity
                     style={styles.closeButton}

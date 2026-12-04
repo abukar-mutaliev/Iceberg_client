@@ -131,7 +131,7 @@ export const ProductReturnDetailScreen = () => {
   // Рендер загрузки
   if (loading && !returnDetail) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Color.purpleSoft} />
           <Text style={styles.loadingText}>Загрузка...</Text>
@@ -143,7 +143,7 @@ export const ProductReturnDetailScreen = () => {
   // Рендер ошибки
   if (error && !returnDetail) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
         <View style={styles.errorContainer}>
           <Text style={styles.errorIcon}>⚠️</Text>
           <Text style={styles.errorTitle}>Ошибка загрузки</Text>
@@ -158,7 +158,7 @@ export const ProductReturnDetailScreen = () => {
 
   if (!returnDetail) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
         <View style={styles.errorContainer}>
           <Text style={styles.errorIcon}>❌</Text>
           <Text style={styles.errorTitle}>Возврат не найден</Text>
@@ -174,7 +174,7 @@ export const ProductReturnDetailScreen = () => {
   const requestDate = formatDate(returnDetail.requestedAt, true);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Заголовок */}
         <View style={styles.header}>

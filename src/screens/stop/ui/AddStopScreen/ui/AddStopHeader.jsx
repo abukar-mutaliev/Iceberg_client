@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
 import CloseIcon from "@shared/ui/Icon/Profile/CloseIcon";
 import { normalize, normalizeFont } from '@shared/lib/normalize';
@@ -10,8 +9,7 @@ import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 export const AddStopHeader = () => {
     const navigation = useNavigation();
     const { colors, isDark } = useTheme();
-    const insets = useSafeAreaInsets();
-    const styles = useMemo(() => createStyles(colors, isDark, insets.top), [colors, isDark, insets.top]);
+    const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
     return (
         <View style={styles.header}>
@@ -33,13 +31,13 @@ export const AddStopHeader = () => {
     );
 };
 
-const createStyles = (colors, isDark, topInset = 0) => StyleSheet.create({
+const createStyles = (colors, isDark) => StyleSheet.create({
     header: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: normalize(20),
-        paddingTop: topInset + normalize(12),
+        paddingTop: normalize(12),
         paddingBottom: normalize(16),
         backgroundColor: isDark ? colors.surface : '#fff',
         borderBottomWidth: 0.5,

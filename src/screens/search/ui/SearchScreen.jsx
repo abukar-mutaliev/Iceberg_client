@@ -345,7 +345,7 @@ export const SearchScreen = ({ navigation }) => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <TouchableWithoutFeedback onPress={dismissKeyboard}>
                 <View style={styles.logoWrapper}>
                     <View style={styles.logoContainer}>

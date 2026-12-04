@@ -472,7 +472,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
 
     if (loading) {
         return (
-            <SafeAreaView style={styles.loadingContainer}>
+            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right', 'bottom']}>
                 <StatusBar
                     barStyle={isDark ? 'light-content' : 'dark-content'}
  />
@@ -484,7 +484,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
 
     if (error) {
         return (
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <StatusBar
                     barStyle={isDark ? 'light-content' : 'dark-content'}
  />

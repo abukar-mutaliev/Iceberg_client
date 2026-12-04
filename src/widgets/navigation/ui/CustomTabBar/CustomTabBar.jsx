@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useMemo, useCallback, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Dimensions, Keyboard, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Keyboard, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector, useStore } from 'react-redux';
 import { StackActions } from '@react-navigation/native';
-import { BlurView } from 'expo-blur';
 import { useChatRoomsBootstrap } from '@entities/chat/hooks/useChatRoomsBootstrap';
 import {
     HomeIcon,
@@ -19,7 +18,6 @@ import {
     selectSupplierWaitingStockCount,
     selectPendingPaymentCount,
     selectActiveOrdersCount,
-    useOrderCountsBackground,
 } from '@entities/order';
 import { selectRoomsList } from '@entities/chat/model/selectors';
 // Важно: используем тот же экземпляр контекста, что и экраны (иначе hideTabBar() не влияет на CustomTabBar)
@@ -27,13 +25,39 @@ import { selectRoomsList } from '@entities/chat/model/selectors';
 import { useTabBar } from '../../context';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 
-const { width } = Dimensions.get('window');
+// Плавающая «таблетка» как в новом таббаре Instagram.
+const PILL_HEIGHT = 62;
+const PILL_SIDE_INSET = 12;
+const ACTIVE_BUBBLE = 48;
 
-// На Android скругление и overflow обрезают низ фона на несколько пикселей,
-// и под баром проступает фон приложения. Запас уходит за край экрана.
-const ANDROID_BOTTOM_BLEED = 8;
+const PILL_PALETTE = {
+    dark: {
+        background: '#1C1C1E',
+        active: '#3A3A3C',
+        icon: '#FFFFFF',
+        ripple: 'rgba(255,255,255,0.12)',
+        border: 'rgba(255,255,255,0.08)',
+        shadowOpacity: 0.32,
+    },
+    light: {
+        background: '#FFFFFF',
+        active: '#E8E8ED',
+        icon: '#1C1C1E',
+        ripple: 'rgba(0,0,0,0.08)',
+        border: 'rgba(0,0,0,0.08)',
+        shadowOpacity: 0.14,
+    },
+};
 
 const TABS_HIDE_ON_KEYBOARD = new Set(['Search', 'ProfileTab']);
+
+const getPillBottomOffset = (bottomInset) => {
+    // Таблетка ближе к краю экрана и к home indicator.
+    if (Platform.OS === 'ios') {
+        return Math.max(bottomInset - 20, 6);
+    }
+    return Math.max(bottomInset, 0) + 4;
+};
 
 const getNestedRouteName = (tabRoute) => {
     const nestedState = tabRoute?.state;
@@ -69,18 +93,16 @@ const useKeyboardVisibility = () => {
 export const CustomTabBar = ({ state, descriptors, navigation }) => {
     const store = useStore();
     useChatRoomsBootstrap();
-    useOrderCountsBackground();
     const insets = useSafeAreaInsets();
-    const isAndroid = Platform.OS === 'android';
-    const bottomBleed = isAndroid ? ANDROID_BOTTOM_BLEED : 0;
-    const tabBarHeight = 80 + insets.bottom;
+    const bottomOffset = getPillBottomOffset(insets.bottom);
     const { isCartAvailable } = useCartAvailability();
     const { currentUser } = useAuth();
     const { setTabBarAutoHidden, isTabBarVisible, resetTabBarLocks } = useTabBar();
     const { colors, isDark } = useTheme();
     const isKeyboardVisible = useKeyboardVisibility();
+    const pill = isDark ? PILL_PALETTE.dark : PILL_PALETTE.light;
 
-    const styles = useMemo(() => createStyles(colors, isDark, isAndroid), [colors, isDark, isAndroid]);
+    const styles = useMemo(() => createStyles(colors, pill), [colors, pill]);
 
     const getCurrentTab = useCallback(
         () => state.routes[state.index]?.name,
@@ -287,14 +309,8 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
         }
     };
 
-    const activeColor = colors.primary;
-    const inactiveColor = isDark ? colors.textTertiary : '#BEBEBE';
-    const blurTint = isDark ? 'dark' : 'light';
-    const blurIntensity = isDark ? 72 : 60;
-
-    // Определение типа иконки по имени маршрута
-    const getIconComponent = (routeName, isActive) => {
-        const color = isActive ? activeColor : inactiveColor;
+    const getIconComponent = (routeName) => {
+        const color = pill.icon;
 
         switch (routeName) {
             case 'MainTab':
@@ -341,26 +357,9 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
 
     return (
         <View
-            pointerEvents="auto"
-            style={[
-                styles.menuDoneWithBack,
-                {
-                    paddingBottom: insets.bottom + bottomBleed,
-                    height: tabBarHeight + bottomBleed,
-                    bottom: -bottomBleed,
-                }
-            ]}
+            pointerEvents="box-none"
+            style={[styles.pill, { bottom: bottomOffset }]}
         >
-            {isAndroid ? null : (
-                <>
-                    <BlurView
-                        intensity={blurIntensity}
-                        tint={blurTint}
-                        style={styles.blurFill}
-                    />
-                    <View pointerEvents="none" style={styles.glassOverlay} />
-                </>
-            )}
             <View style={styles.iconMenuHomeParent}>
                 {visibleRoutes.map((route, visibleIndex) => {
                     const actualIndex = state.routes.findIndex(r => r.key === route.key);
@@ -386,12 +385,13 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
                     return (
                         <TabItem
                             key={route.key}
-                            icon={getIconComponent(route.name, isActive)}
+                            icon={getIconComponent(route.name)}
                             label={getTabLabel(route.name)}
                             isActive={isActive}
                             onPress={() => handleTabPress(route, visibleIndex, actualIndex)}
                             showBadge={showBadge}
                             badgeCount={displayBadgeCount}
+                            rippleColor={pill.ripple}
                             styles={styles}
                         />
                     );
@@ -401,114 +401,81 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
     );
 };
 
-const TabItem = ({ icon, label, isActive, onPress, showBadge, badgeCount, styles }) => {
+const TabItem = ({ icon, label, isActive, onPress, showBadge, badgeCount, rippleColor, styles }) => {
     return (
         <Pressable
             onPress={onPress}
             style={styles.iconLayout}
-            delayPressIn={0} // Убираем задержку нажатия
-            delayPressOut={0} // Убираем задержку отпускания
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: isActive }}
+            android_ripple={{ color: rippleColor, borderless: true, radius: 28 }}
+            hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }}
+            delayPressIn={0}
+            delayPressOut={0}
         >
-            <View style={styles.iconContainer}>
-                <View style={styles.iconWrapper}>
-                    {icon}
-                    {showBadge && (
-                        <View style={styles.badge}>
-                            <Text style={styles.badgeText}>
-                                {badgeCount > 99 ? '99+' : badgeCount}
-                            </Text>
-                        </View>
-                    )}
-                </View>
-                <View style={styles.textContainer}>
-                    <Text style={[
-                        styles.tabText,
-                        isActive ? styles.activeText : styles.inactiveText
-                    ]}>
-                        {label}
-                    </Text>
-                </View>
+            <View style={styles.iconWrapper}>
+                {isActive ? <View style={styles.activeBubble} /> : null}
+                {icon}
+                {showBadge && (
+                    <View style={styles.badge}>
+                        <Text style={styles.badgeText}>
+                            {badgeCount > 99 ? '99+' : badgeCount}
+                        </Text>
+                    </View>
+                )}
             </View>
         </Pressable>
     );
 };
 
-const createStyles = (colors, isDark, isAndroid) => StyleSheet.create({
-    menuDoneWithBack: {
-        borderTopLeftRadius: 10,
-        borderTopRightRadius: 10,
-        borderBottomLeftRadius: 0,
-        borderBottomRightRadius: 0,
-        // Фон на самом контейнере: на Android 15/16 (Samsung) дочерний слой
-        // с блюром или absoluteFill не рисуется, и бар просвечивает.
-        backgroundColor: isAndroid ? colors.surface : 'transparent',
-        // hidden обрезает низ фона на Android и оставляет щель с фоном приложения.
-        overflow: isAndroid ? 'visible' : 'hidden',
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.55)',
-        minHeight: 80,
-        width: "100%",
-        shadowOpacity: isDark ? 0.28 : 0.12,
-        shadowRadius: 14,
-        shadowColor: colors.shadowColor,
-        shadowOffset: { width: 0, height: -6 },
-        elevation: isDark ? 0 : 10,
+const createStyles = (colors, pill) => StyleSheet.create({
+    pill: {
         position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
+        left: PILL_SIDE_INSET,
+        right: PILL_SIDE_INSET,
+        height: PILL_HEIGHT,
+        borderRadius: PILL_HEIGHT / 2,
+        backgroundColor: pill.background,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: pill.border,
         zIndex: 999,
-    },
-    blurFill: {
-        ...StyleSheet.absoluteFillObject,
-        borderTopLeftRadius: 10,
-        borderTopRightRadius: 10,
-    },
-    glassOverlay: {
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: isDark ? 'rgba(26, 28, 36, 0.62)' : 'rgba(255, 255, 255, 0.72)',
+        shadowColor: '#000',
+        shadowOpacity: pill.shadowOpacity,
+        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 8 },
+        elevation: pill.shadowOpacity > 0.2 ? 16 : 8,
     },
     iconMenuHomeParent: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        paddingHorizontal: 20,
-        paddingTop: 15,
-        width: "100%"
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 7,
     },
     iconLayout: {
-        alignItems: "center",
-        width: 58,
-        height: 55,
-        justifyContent: 'center',
-    },
-    iconContainer: {
+        width: ACTIVE_BUBBLE,
+        height: ACTIVE_BUBBLE,
         alignItems: 'center',
         justifyContent: 'center',
     },
     iconWrapper: {
-        position: 'relative',
+        width: ACTIVE_BUBBLE,
+        height: ACTIVE_BUBBLE,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    textContainer: {
-        marginTop: 5,
-        alignItems: "center"
-    },
-    tabText: {
-        fontSize: 10,
-        fontWeight: "500",
-        textAlign: "center"
-    },
-    activeText: {
-        color: colors.primary,
-    },
-    inactiveText: {
-        color: isDark ? colors.textTertiary : '#BEBEBE',
+    activeBubble: {
+        position: 'absolute',
+        width: ACTIVE_BUBBLE,
+        height: ACTIVE_BUBBLE,
+        borderRadius: ACTIVE_BUBBLE / 2,
+        backgroundColor: pill.active,
     },
     badge: {
         position: 'absolute',
-        top: -6,
-        right: -10,
+        top: 0,
+        right: -2,
         backgroundColor: colors.error,
         borderRadius: 10,
         minWidth: 18,
@@ -517,9 +484,7 @@ const createStyles = (colors, isDark, isAndroid) => StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 2,
-        // Рамка бейджа должна совпадать с фоном таббара,
-        // иначе бейдж будет выглядеть как приклеенный
-        borderColor: colors.surface,
+        borderColor: pill.background,
     },
     badgeText: {
         color: '#fff',

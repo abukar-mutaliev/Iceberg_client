@@ -218,7 +218,7 @@ export const TurnoverProductsScreen = (props) => {
     }, [handleProductPress]);
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <AdminHeader
                 title={title}
                 onBackPress={() => navigation.goBack()}

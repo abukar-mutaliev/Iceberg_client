@@ -774,7 +774,7 @@ export const UserAddScreen = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             <AdminHeader
                 title="Добавление пользователя"

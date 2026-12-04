@@ -15,7 +15,7 @@ import { useOrderDetails } from '@shared/hooks/useOrderDetails';
 import { canCancelOrder, wasOrderPaid } from '@shared/lib/orderUtils';
 import { useOrderDetailsStyles, OrderDetailsScreenThemeProvider, ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@shared/ui/OrderDetailsStyles';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { navigateToOrderDetailsInCart } from '@screens/ordes/lib/orderDetailsNavigation';
+import { navigateToOrderDetailsInCart } from '@screens/order/lib/orderDetailsNavigation';
 import { OrderHeader } from '@shared/ui/OrderHeader/ui/OrderHeader';
 import { OrderDetailsBackButton } from '@shared/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
 import { DeliveryInfo } from '@shared/ui/DeliveryInfo/ui/DeliveryInfo';

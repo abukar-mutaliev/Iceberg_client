@@ -133,7 +133,8 @@ export const ProfileInfo = ({ onProductPress }) => {
         );
     }
 
-    if (isLoading) {
+    // Не прячем меню при фоновом обновлении — кнопки остаются, если профиль уже есть
+    if (isLoading && !profile) {
         return (
             <View style={styles.centered}>
                 <ActivityIndicator size="large" color={colors.primary} />

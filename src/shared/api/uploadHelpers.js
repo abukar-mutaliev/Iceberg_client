@@ -1,5 +1,5 @@
-import { Platform } from 'react-native';
 import { getBaseUrl, authService } from './api';
+import { appendLocalFile, describeLocalImage } from './formDataFile';
 import NetInfo from '@react-native-community/netinfo';
 
 const STORAGE_KEYS = {
@@ -249,45 +249,20 @@ export const updateProductWithImages = async (params) => {
             formDataToSend.append('removeImages', removeImages.join(','));
         }
 
-        // Подготавливаем массивы изображений
+        // Подготавливаем массивы изображений.
+        // Уже сохранённые фото (http(s) и относительные пути products/...) сервер оставляет сам.
+        // В multipart кладём только новые файлы с устройства.
         const flatImages = Array.isArray(images) ? images.flat() : [];
-
-        // Разделяем серверные и локальные изображения
-        const serverImages = flatImages.filter(img => 
-            typeof img === 'string' && (img.startsWith('http://') || img.startsWith('https://')));
-
-        const localImages = flatImages.filter(img => {
-            // Если это строка
-            if (typeof img === 'string') {
-                // Локальное изображение, если начинается с file:// или не является http/https URL
-                return img.startsWith('file://') || (!img.startsWith('http://') && !img.startsWith('https://'));
-            }
-            // Если это объект с uri
-            if (img && typeof img === 'object' && img.uri) {
-                const uri = img.uri;
-                return typeof uri === 'string' && (uri.startsWith('file://') || (!uri.startsWith('http://') && !uri.startsWith('https://')));
-            }
-            // Любые другие объекты считаем локальными
-            return img && typeof img === 'object';
-        });
+        const localImages = flatImages
+            .map((img, index) => describeLocalImage(img, index))
+            .filter(Boolean);
 
         console.log('Статистика изображений:', {
             всегоИзображений: flatImages.length,
-            серверныхИзображений: serverImages.length,
             локальныхИзображений: localImages.length,
-            удаляемыхИзображений: removeImages.length,
-            детализация: {
-                flatImages: flatImages.map(img => ({
-                    type: typeof img,
-                    isString: typeof img === 'string',
-                    value: typeof img === 'string' ? img.substring(0, 50) + '...' : 'object',
-                    startsWithFile: typeof img === 'string' && img.startsWith('file://'),
-                    startsWithHttp: typeof img === 'string' && (img.startsWith('http://') || img.startsWith('https://'))
-                }))
-            }
+            удаляемыхИзображений: removeImages.length
         });
 
-        // Проверка на превышение лимита новых файлов
         if (localImages.length > 10) {
             return {
                 status: 'error',
@@ -295,67 +270,13 @@ export const updateProductWithImages = async (params) => {
             };
         }
 
-        // Добавляем только локальные (новые) изображения
-        localImages.forEach((imageObj, index) => {
-            let uri, name, type;
-
-            if (typeof imageObj === 'string') {
-                uri = imageObj;
-                const timestamp = Date.now();
-                const uniqueSuffix = `${timestamp}-${index}`;
-
-                if (uri.startsWith('file://')) {
-                    const uriParts = uri.split('/');
-                    const origName = uriParts[uriParts.length - 1];
-                    const nameBase = origName.split('.')[0];
-                    const extension = origName.split('.').length > 1 ?
-                        origName.split('.').pop() : 'jpg';
-                    name = `${nameBase}-${uniqueSuffix}.${extension}`;
-                    type = extension.toLowerCase() === 'png' ? 'image/png' :
-                        extension.toLowerCase() === 'gif' ? 'image/gif' : 'image/jpeg';
-                } else {
-                    name = `image-${timestamp}-${index}.jpg`;
-                    type = 'image/jpeg';
-                }
-            } else if (imageObj && imageObj.uri) {
-                uri = imageObj.uri;
-
-                if (imageObj.name) {
-                    name = imageObj.name;
-                } else {
-                    const timestamp = Date.now();
-                    const uniqueSuffix = `${timestamp}-${index}`;
-                    name = `image-${uniqueSuffix}.jpg`;
-                }
-
-                type = imageObj.type ||
-                    (name.toLowerCase().endsWith('.png') ? 'image/png' :
-                        name.toLowerCase().endsWith('.gif') ? 'image/gif' : 'image/jpeg');
-            } else {
-                console.warn('Пропуск неверного формата изображения:', imageObj);
-                return;
-            }
-
-            if (!uri) {
-                console.warn('Пропуск изображения без URI');
-                return;
-            }
-
-            const preparedUri = Platform.OS === 'ios' ? uri.replace('file://', '') : uri;
-
+        localImages.forEach((file, index) => {
             console.log(`Подготовка файла #${index}:`, {
-                name,
-                type,
-                uriStart: preparedUri.substring(0, 30) + '...'
+                name: file.name,
+                type: file.type,
+                uriStart: file.uri.substring(0, 30) + '...'
             });
-
-            const fileObj = {
-                uri: preparedUri,
-                name,
-                type
-            };
-
-            formDataToSend.append('images', fileObj);
+            appendLocalFile(formDataToSend, 'images', file);
         });
 
         // Выводим содержимое FormData перед отправкой
@@ -572,41 +493,19 @@ export const uploadProductWithImages = async (params) => {
         for (let i = 0; i < flatImages.length; i++) {
             const img = flatImages[i];
 
-            // Пропускаем URL-изображения
             if (typeof img === 'string' && (img.startsWith('http://') || img.startsWith('https://'))) {
                 uploadedImages.push(img);
                 continue;
             }
 
-            // Подготавливаем одно изображение
-            const imgFormData = new FormData();
-            let fileObj;
-
-            if (typeof img === 'string') {
-                const uri = Platform.OS === 'ios' ? img.replace('file://', '') : img;
-                const name = `image-${Date.now()}-${i}.jpg`;
-
-                fileObj = {
-                    uri: uri,
-                    name: name,
-                    type: 'image/jpeg'
-                };
-            } else if (img && img.uri) {
-                const uri = Platform.OS === 'ios' ? img.uri.replace('file://', '') : img.uri;
-                const name = img.name || `image-${Date.now()}-${i}.jpg`;
-
-                fileObj = {
-                    uri: uri,
-                    name: name,
-                    type: img.type || 'image/jpeg'
-                };
-            } else {
-                console.warn('Пропуск неверного формата изображения:', img);
+            const localFile = describeLocalImage(img, i);
+            if (!localFile) {
+                console.warn('Пропуск изображения, которое не является локальным файлом:', img);
                 continue;
             }
 
-            // Добавляем изображение и ID продукта
-            imgFormData.append('image', fileObj);
+            const imgFormData = new FormData();
+            appendLocalFile(imgFormData, 'image', localFile);
             imgFormData.append('productId', productId);
 
             // Отправляем с повторными попытками

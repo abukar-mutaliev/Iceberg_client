@@ -92,10 +92,10 @@ export const ProfileScreen = ({ onProductPress }) => {
         ])
     );
 
-    // Показываем загрузку только при первой загрузке
-    if (isInitialLoading && isProfileLoading) {
+    // Полный спиннер только при первой загрузке без данных в сторе
+    if (isInitialLoading && isProfileLoading && !profile) {
         return (
-            <SafeAreaView style={styles.loadingContainer} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right', 'bottom']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={styles.loadingText}>Загрузка профиля...</Text>

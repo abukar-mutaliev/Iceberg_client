@@ -299,7 +299,7 @@ export const OrderChoicesListScreen = () => {
     // Состояние загрузки
     if (loading && choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={colors.primary} />
@@ -312,7 +312,7 @@ export const OrderChoicesListScreen = () => {
     // Состояние ошибки
     if (error && choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.errorContainer}>
                     <Icon name="error-outline" size={80} color={colors.error} />
@@ -333,7 +333,7 @@ export const OrderChoicesListScreen = () => {
     // Пустое состояние
     if (choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 
                 {/* Заголовок */}
@@ -369,7 +369,7 @@ export const OrderChoicesListScreen = () => {
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             
             {/* Современный заголовок */}

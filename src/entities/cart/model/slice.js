@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import CartService from '@shared/services/CartService';
+import CartService from '../api/cartApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const GUEST_CART_KEY = 'guest_cart';
@@ -702,6 +702,24 @@ const cartSlice = createSlice({
             }
         },
 
+        hydrateCartCache: (state, action) => {
+            if (state.items?.length > 0) return;
+
+            const { items, summary, clientType, timestamp, stale } = action.payload || {};
+            if (!Array.isArray(items) || items.length === 0) return;
+
+            state.items = [...items].sort((a, b) => (a?.id || 0) - (b?.id || 0));
+            state.totalBoxes = summary?.totalBoxes || 0;
+            state.totalItems = summary?.totalItems || 0;
+            state.totalAmount = summary?.totalAmount || 0;
+            state.totalSavings = summary?.totalSavings || 0;
+            state.itemsCount = summary?.itemsCount || items.length;
+            state.clientType = clientType || state.clientType || 'RETAIL';
+            if (!stale && timestamp) {
+                state.lastFetchTime = timestamp;
+            }
+        },
+
         clearCartCache: (state) => {
             state.lastFetchTime = null;
         },
@@ -1180,6 +1198,7 @@ export const {
     resetValidation,
     setItemLoading,
     loadGuestCart,
+    hydrateCartCache,
     clearCartCache,
     addNotification,
     removeNotification,

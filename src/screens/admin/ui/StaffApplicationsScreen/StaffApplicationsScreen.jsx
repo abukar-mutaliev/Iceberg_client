@@ -822,7 +822,7 @@ export const StaffApplicationsScreen = () => {
     );
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             <AdminHeader
                 title="Заявки на присоединение"

@@ -1,6 +1,6 @@
 import React, { memo, useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { Image, View, StyleSheet, Animated, Platform } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image as RNImage, View, StyleSheet, Text } from 'react-native';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { formatImageUrl } from '@shared/api/api';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
@@ -8,11 +8,17 @@ import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 const MAX_RETRIES = 3;
 const BASE_RETRY_DELAY = 1500;
 const FADE_DURATION = 200;
-
-const PLACEHOLDER_SOURCE = {
-    uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=='
+const CONTENT_FIT = {
+    cover: 'cover',
+    contain: 'contain',
+    stretch: 'fill',
+    center: 'none',
+    repeat: 'cover',
 };
 
+const ExpoImage = requireOptionalNativeModule('ExpoImage')
+    ? require('expo-image').Image
+    : null;
 
 export function normalizeImageSource(source) {
     if (!source) return null;
@@ -67,7 +73,6 @@ const ReliableImageComponent = ({
     const [retryCount, setRetryCount] = useState(0);
     const [isFailed, setIsFailed] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
-    const fadeAnim = useRef(new Animated.Value(skipFade ? 1 : 0)).current;
     const retryTimerRef = useRef(null);
     const isMountedRef = useRef(true);
     const sourceKeyRef = useRef(null);
@@ -83,7 +88,6 @@ const ReliableImageComponent = ({
                     setRetryCount(0);
                     setIsFailed(false);
                     setIsLoaded(false);
-                    fadeAnim.setValue(skipFade ? 1 : 0);
                 }
             });
         }
@@ -103,15 +107,8 @@ const ReliableImageComponent = ({
         if (!isMountedRef.current) return;
         setIsLoaded(true);
         setIsFailed(false);
-        if (!skipFade) {
-            Animated.timing(fadeAnim, {
-                toValue: 1,
-                duration: fadeDuration,
-                useNativeDriver: true,
-            }).start();
-        }
         onLoadProp?.();
-    }, [fadeAnim, fadeDuration, skipFade, onLoadProp]);
+    }, [onLoadProp]);
 
     const handleError = useCallback(() => {
         if (!isMountedRef.current) return;
@@ -144,17 +141,8 @@ const ReliableImageComponent = ({
         ? addRetryParam(normalized, retryCount)
         : normalized;
 
-    const cacheHeaders = typeof effectiveSource === 'object' && effectiveSource.uri
-        ? {
-            ...effectiveSource,
-            headers: {
-                ...(effectiveSource.headers || {}),
-                'Cache-Control': 'max-age=604800',
-            },
-        }
-        : effectiveSource;
-
     const wrapperStyle = [themedStyles.wrapper, style];
+    const recyclingKey = typeof effectiveSource === 'object' ? effectiveSource.uri : String(effectiveSource);
 
     return (
         <View style={wrapperStyle}>
@@ -163,15 +151,32 @@ const ReliableImageComponent = ({
                     <View style={themedStyles.loadingPulse} />
                 </View>
             )}
-            <Animated.Image
-                source={cacheHeaders}
-                style={[StyleSheet.absoluteFill, !skipFade && { opacity: fadeAnim }]}
-                resizeMode={resizeMode}
-                defaultSource={PLACEHOLDER_SOURCE}
-                onLoad={handleLoad}
-                onError={handleError}
-                {...rest}
-            />
+            {ExpoImage ? (
+                <ExpoImage
+                    source={effectiveSource}
+                    recyclingKey={recyclingKey}
+                    cachePolicy="memory-disk"
+                    contentFit={CONTENT_FIT[resizeMode] || 'cover'}
+                    transition={skipFade ? 0 : fadeDuration}
+                    style={StyleSheet.absoluteFill}
+                    onLoad={handleLoad}
+                    onError={handleError}
+                    // Декодировать в размер view, а не в полное разрешение файла.
+                    // Иначе крупные фото (например, рыба) держат десятки МБ и роняют кадры перехода.
+                    enforceEarlyResizing
+                    {...rest}
+                />
+            ) : (
+                <RNImage
+                    source={effectiveSource}
+                    style={StyleSheet.absoluteFill}
+                    resizeMode={resizeMode}
+                    resizeMethod="resize"
+                    onLoad={handleLoad}
+                    onError={handleError}
+                    {...rest}
+                />
+            )}
         </View>
     );
 };
@@ -193,26 +198,21 @@ export const Placeholder = memo(({ style, iconSize = 24, text }) => {
     const iconColor = isDark ? (colors.textSecondary || 'rgba(255,255,255,0.85)') : 'rgba(255,255,255,0.95)';
 
     return (
-        <LinearGradient
-            colors={gradientColors}
-            style={[themedStyles.placeholder, style]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-        >
+        <View style={[themedStyles.placeholder, style, { backgroundColor: gradientColors[1] }]}>
             <Icon name="image" size={iconSize} color={iconColor} />
             {text !== undefined ? (
                 text ? <PlaceholderText textColor={iconColor}>{text}</PlaceholderText> : null
             ) : (
                 <PlaceholderText textColor={iconColor}>Нет фото</PlaceholderText>
             )}
-        </LinearGradient>
+        </View>
     );
 });
 
 const PlaceholderText = ({ children, textColor }) => (
-    <Animated.Text style={[baseStyles.placeholderText, { color: textColor }]}>
+    <Text style={[baseStyles.placeholderText, { color: textColor }]}>
         {children}
-    </Animated.Text>
+    </Text>
 );
 
 export const ReliableImage = memo(ReliableImageComponent);

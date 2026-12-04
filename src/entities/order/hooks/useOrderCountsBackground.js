@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchOrderCounts, fetchPendingPaymentCount } from '../model/slice';
+import { isAppActive, subscribeAppActivity } from '@app/bootstrap/appActivity';
 
 /**
  * Хук для фоновой загрузки счетчиков заказов
@@ -36,39 +36,51 @@ export const useOrderCountsBackground = () => {
         const shouldLoad = isAdmin || (isEmployee && hasEmployeeData);
         const isClient = currentUser?.role === 'CLIENT';
         
-        if (shouldLoad) {
-            // НЕМЕДЛЕННАЯ загрузка счетчиков (без задержки)
-            dispatch(fetchOrderCounts());
-            
-            // Затем обновляем каждые 2 минуты
-            intervalRef.current = setInterval(() => {
-                if (isMountedRef.current) {
-                    dispatch(fetchOrderCounts());
-                }
-            }, 2 * 60 * 1000); // 2 минуты
-        } else if (isClient) {
-            dispatch(fetchPendingPaymentCount());
-
-            intervalRef.current = setInterval(() => {
-                if (isMountedRef.current) {
-                    dispatch(fetchPendingPaymentCount());
-                }
-            }, 60 * 1000);
-        }
-
-        const appStateSubscription = AppState.addEventListener('change', (nextAppState) => {
-            if (nextAppState !== 'active' || !isMountedRef.current) return;
+        const refreshNow = () => {
+            if (!isMountedRef.current) return;
             if (shouldLoad) {
                 dispatch(fetchOrderCounts());
             } else if (isClient) {
                 dispatch(fetchPendingPaymentCount());
             }
+        };
+
+        const startInterval = () => {
+            if (intervalRef.current) {
+                clearInterval(intervalRef.current);
+                intervalRef.current = null;
+            }
+            if (!isAppActive() || (!shouldLoad && !isClient)) return;
+
+            const period = shouldLoad ? 2 * 60 * 1000 : 60 * 1000;
+            intervalRef.current = setInterval(() => {
+                if (!isMountedRef.current || !isAppActive()) return;
+                refreshNow();
+            }, period);
+        };
+
+        if (shouldLoad || isClient) {
+            refreshNow();
+            startInterval();
+        }
+
+        const unsubscribe = subscribeAppActivity({
+            onBackground: () => {
+                if (intervalRef.current) {
+                    clearInterval(intervalRef.current);
+                    intervalRef.current = null;
+                }
+            },
+            onForeground: () => {
+                refreshNow();
+                startInterval();
+            },
         });
 
         return () => {
             isMountedRef.current = false;
-            appStateSubscription.remove();
-            
+            unsubscribe();
+
             if (intervalRef.current) {
                 clearInterval(intervalRef.current);
                 intervalRef.current = null;

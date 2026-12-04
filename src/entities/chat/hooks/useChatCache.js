@@ -9,8 +9,9 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import { AppState } from 'react-native';
 import { chatCacheService } from '../lib/chatCacheService';
+import { scheduleChatResumeSync } from '../lib/chatResumeSync';
+import { subscribeAppActivity } from '@app/bootstrap/appActivity';
 import { needsLastMessageHydration } from '../lib/mergeChatMessage';
 import {
   fetchRooms,
@@ -334,48 +335,15 @@ export const useCachedMessages = (roomId) => {
 /**
  * Хук для автоматической синхронизации при восстановлении приложения из фона
  */
-export const useChatBackgroundSync = (activeRoomId = null) => {
+export const useChatBackgroundSync = () => {
   const dispatch = useDispatch();
-  const appState = useRef(AppState.currentState);
-  const activeRoomIdFromRedux = useSelector((s) => s.chat?.activeRoomId);
-  
-  // Используем переданный activeRoomId или из Redux
-  const currentActiveRoomId = activeRoomId || activeRoomIdFromRedux;
+  const store = useStore();
 
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', async (nextAppState) => {
-      // Если приложение возвращается из фона
-      if (
-        appState.current.match(/inactive|background/) && 
-        nextAppState === 'active'
-      ) {
-        console.log('📱 App returned from background, syncing chat...', {
-          activeRoomId: currentActiveRoomId
-        });
-        
-        // Синхронизируем комнаты
-        dispatch(fetchRooms({ page: 1, limit: 100, forceRefresh: true }));
-        
-        // КРИТИЧНО: Синхронизируем сообщения активной комнаты если она открыта
-        if (currentActiveRoomId) {
-          console.log('📱 Syncing messages for active room:', currentActiveRoomId);
-          // Небольшая задержка чтобы не перегружать сервер
-          setTimeout(() => {
-            dispatch(fetchMessages({ 
-              roomId: currentActiveRoomId, 
-              limit: 100 
-            }));
-          }, 500);
-        }
-      }
-      
-      appState.current = nextAppState;
-    });
-
-    return () => {
-      subscription?.remove();
-    };
-  }, [dispatch, currentActiveRoomId]);
+  useEffect(() => subscribeAppActivity({
+    onForeground: () => {
+      scheduleChatResumeSync(dispatch, store.getState);
+    },
+  }), [dispatch, store]);
 };
 
 /**

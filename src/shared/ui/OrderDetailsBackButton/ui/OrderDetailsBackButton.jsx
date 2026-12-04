@@ -3,7 +3,7 @@ import { View, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useOrderDetailsStyles } from '@shared/ui/OrderDetailsStyles';
-import { useOrderDetailsBack } from '@screens/ordes/lib/orderDetailsNavigation';
+import { useOrderDetailsBack } from '@screens/order/lib/orderDetailsNavigation';
 
 const ON_PRIMARY_COLOR = '#FFFFFF';
 

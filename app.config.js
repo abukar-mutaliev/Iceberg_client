@@ -26,6 +26,7 @@ export default {
         },
         plugins: [
             'expo-font',
+            'expo-image',
             [
                 'expo-widgets',
                 {
@@ -169,8 +170,6 @@ export default {
                 'POST_NOTIFICATIONS',
                 'INTERNET',
                 'ACCESS_NETWORK_STATE',
-                'SYSTEM_ALERT_WINDOW',
-                'FOREGROUND_SERVICE',
                 'com.google.android.gms.permission.AD_ID',
                 'android.permission.RECEIVE_BOOT_COMPLETED',
                 'android.permission.VIBRATE',
@@ -180,8 +179,6 @@ export default {
                 'android.permission.POST_NOTIFICATIONS',
                 'android.permission.INTERNET',
                 'android.permission.ACCESS_NETWORK_STATE',
-                'android.permission.SYSTEM_ALERT_WINDOW',
-                'android.permission.FOREGROUND_SERVICE',
             ],
             blockedPermissions: [
                 'android.permission.READ_MEDIA_IMAGES',
@@ -215,7 +212,7 @@ export default {
                 yandexMapsApiKey: '17ee620d-aee1-482c-acc9-c7144fd46087',
             },
             infoPlist: {
-                UIBackgroundModes: ['remote-notification', 'fetch'],
+                UIBackgroundModes: ['remote-notification'],
                 CFBundleURLTypes: [
                     {
                         CFBundleURLName: 'iceberg',

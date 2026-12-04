@@ -205,7 +205,7 @@ export const ProductReturnsScreen = () => {
   // Рендер ошибки
   if (error && !loading && isEmpty) {
     return (
-      <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
         <StatusBar barStyle={colors.statusBarStyle} />
         <HeaderWithBackButton title="Возвраты товаров" />
         <View style={styles.errorContainer}>
@@ -221,7 +221,7 @@ export const ProductReturnsScreen = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <StatusBar barStyle={colors.statusBarStyle} />
       <HeaderWithBackButton title="Возвраты товаров" />
       <FlatList

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { fetchAllStops, selectStops } from '@entities/stop';
+import { subscribeAppActivity, isAppActive } from '@app/bootstrap/appActivity';
 import { selectCurrentUserComplete } from '@entities/user/model/selectors';
 import {
     LOADING_WIDGET_PROPS,
@@ -80,20 +81,36 @@ export const useStopsHomeWidget = () => {
     }, [dispatch, rehydrated, userId]);
 
     useEffect(() => {
-        const subscription = AppState.addEventListener('change', (state) => {
-            if (state === 'active') {
+        let timer = null;
+
+        const startTimer = () => {
+            if (timer) clearInterval(timer);
+            timer = null;
+            if (!isAppActive()) return;
+            timer = setInterval(() => setOpenedAt(Date.now()), 60000);
+        };
+
+        startTimer();
+
+        const unsubscribe = subscribeAppActivity({
+            onBackground: () => {
+                if (timer) {
+                    clearInterval(timer);
+                    timer = null;
+                }
+            },
+            onForeground: () => {
                 setOpenedAt(Date.now());
                 if (userId) {
                     dispatch(fetchAllStops(null));
                 }
-            }
+                startTimer();
+            },
         });
 
-        const timer = setInterval(() => setOpenedAt(Date.now()), 60000);
-
         return () => {
-            subscription.remove();
-            clearInterval(timer);
+            unsubscribe();
+            if (timer) clearInterval(timer);
         };
     }, [dispatch, userId]);
 

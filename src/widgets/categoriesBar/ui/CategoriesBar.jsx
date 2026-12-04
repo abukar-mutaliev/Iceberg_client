@@ -29,6 +29,7 @@ const CATEGORY_ICON_MAP = {
 
 // Порядок отображения категорий
 const CATEGORY_ORDER = [
+    'Рыба',
     'Стаканчик',
     'Эскимо',
     'Рожки',
@@ -36,8 +37,7 @@ const CATEGORY_ORDER = [
     'Брикеты',
     'Брикет',
     'Килограммовые',
-    'Фруктовый лед',
-    'Рыба'
+    'Фруктовый лед'
 ];
 
 export const CategoriesBar = ({ hideLoader = true, showInitialScrollHint = false }) => {

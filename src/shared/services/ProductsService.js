@@ -4,6 +4,7 @@ import {getBaseUrl} from "@shared/api/api";
 import {Platform} from 'react-native';
 import { authService} from "@shared/api/api";
 import { retryRequest, retryFileUpload, waitForConnection } from "@shared/api/retryHelper";
+import { appendLocalFile } from "@shared/api/formDataFile";
 import {createApiModule} from "@shared/services/ApiClient";
 
 const productsApi = createApiModule('/api/products');
@@ -254,13 +255,11 @@ const uploadSingleImage = async (productId, fileObj, accessToken, baseUrl) => {
 
         try {
             const formData = new FormData();
-            const file = {
-                uri: uri,
+            appendLocalFile(formData, 'image', {
+                uri,
                 name: fileObj.name || `image-${Date.now()}.jpg`,
                 type: fileObj.type || 'image/jpeg'
-            };
-
-            formData.append('image', file);
+            });
 
                     const response = await fetch(`${baseUrl}/api/products/${productId}/images`, {
                 method: 'POST',
@@ -336,7 +335,7 @@ const uploadSingleImage = async (productId, fileObj, accessToken, baseUrl) => {
         } catch (fetchError) {
             return {
                 success: false,
-                error: { message: 'Ошибка сети при загрузке файла' }
+                error: { message: fetchError?.message || 'Ошибка сети при загрузке файла' }
             };
         }
     } catch (error) {
@@ -395,7 +394,7 @@ async function preuploadProductImageOnce(fileObj) {
         const fileType = fileObj.type || getMimeTypeFromName(fileName) || 'image/jpeg';
 
         const formData = new FormData();
-        formData.append('image', {
+        appendLocalFile(formData, 'image', {
             uri,
             name: fileName,
             type: fileType
@@ -475,7 +474,7 @@ async function preuploadProductImageOnce(fileObj) {
     } catch (error) {
         return {
             success: false,
-            error: { message: 'Ошибка сети при загрузке файла' }
+            error: { message: error?.message || 'Ошибка сети при загрузке файла' }
         };
     }
 }

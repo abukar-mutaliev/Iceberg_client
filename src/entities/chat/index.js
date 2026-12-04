@@ -9,6 +9,7 @@ export { Composer } from './ui/Composer/Composer';
 export { AttachmentPreview } from './ui/AttachmentPreview';
 export { ChatHeader } from './ui/Header/ChatHeader/ChatHeader';
 export { ChatListHeader } from './ui/Header/ChatListHeader';
+export { ChatWallpaperPicker } from './ui/ChatWallpaperPicker';
 export { PollCreationModal } from './ui/PollCreationModal';
 export { ReplyPreview } from './ui/ReplyPreview';
 export { MessageReactions } from './ui/ReactionPicker/MessageReactions';

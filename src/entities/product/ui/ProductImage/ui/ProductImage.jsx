@@ -1,10 +1,10 @@
 import React, {useRef, useState, useCallback, useEffect, useMemo} from "react";
-import {Dimensions, StyleSheet, View, Text, TouchableOpacity} from "react-native";
+import {Dimensions, Image, StyleSheet, View, Text, TouchableOpacity} from "react-native";
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import PagerView from "react-native-pager-view";
 import {CustomSliderIndicator} from "@shared/ui/CustomSliderIndicator";
-import { ReliableImage } from '@shared/ui/ReliableImage';
+import { ReliableImage, normalizeImageSource } from '@shared/ui/ReliableImage';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -14,29 +14,56 @@ export const ProductImage = ({ images, style, onImagePress }) => {
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
     const [loadingError, setLoadingError] = useState({});
     const [activeIndex, setActiveIndex] = useState(0);
+    const [layoutReady, setLayoutReady] = useState(false);
+    // Соседние кадры — только после первого фото, чтобы открытие не декодировало всю галерею.
+    const [extrasReady, setExtrasReady] = useState(false);
     const pagerRef = useRef(null);
     const prevImagesKeyRef = useRef(null);
+    const extrasTimerRef = useRef(null);
 
-    let imageArray = [];
-
-    if (Array.isArray(images)) {
-        imageArray = images.filter(item => item && (typeof item === 'string' || item.uri) && (typeof item === 'string' ? item.trim() !== '' : true));
-    } else if (images) {
-        if (typeof images === 'string' && images.trim() !== '') {
-            imageArray = [images];
-        } else if (images.uri) {
-            imageArray = [images];
+    const imageArray = useMemo(() => {
+        if (Array.isArray(images)) {
+            return images.filter(item => item && (typeof item === 'string' || item.uri) && (typeof item === 'string' ? item.trim() !== '' : true));
         }
-    }
+        if (!images) return [];
+        if (typeof images === 'string' && images.trim() !== '') return [images];
+        if (images.uri) return [images];
+        return [];
+    }, [images]);
 
     const imagesKey = imageArray.map(i => (typeof i === 'string' ? i : i?.uri || '')).join('|');
     useEffect(() => {
         if (prevImagesKeyRef.current !== null && prevImagesKeyRef.current !== imagesKey) {
             setLoadingError({});
             setActiveIndex(0);
+            setExtrasReady(false);
+            if (extrasTimerRef.current) {
+                clearTimeout(extrasTimerRef.current);
+                extrasTimerRef.current = null;
+            }
         }
         prevImagesKeyRef.current = imagesKey;
     }, [imagesKey]);
+
+    useEffect(() => () => {
+        if (extrasTimerRef.current) {
+            clearTimeout(extrasTimerRef.current);
+        }
+    }, []);
+
+    const scheduleExtras = useCallback(() => {
+        if (extrasTimerRef.current || imageArray.length < 2) return;
+        extrasTimerRef.current = setTimeout(() => {
+            setExtrasReady(true);
+        }, 280);
+    }, [imageArray.length]);
+
+    const handleLayout = useCallback((event) => {
+        const { width, height } = event.nativeEvent.layout;
+        if (width > 0 && height > 0) {
+            setLayoutReady(true);
+        }
+    }, []);
 
     const handlePageSelected = useCallback((event) => {
         const newIndex = event.nativeEvent.position;
@@ -61,7 +88,14 @@ export const ProductImage = ({ images, style, onImagePress }) => {
 
     const handleImageError = useCallback((index) => {
         setLoadingError(prev => ({...prev, [index]: true}));
-    }, []);
+        if (index === activeIndex) {
+            scheduleExtras();
+        }
+    }, [activeIndex, scheduleExtras]);
+
+    const handleMainLoad = useCallback(() => {
+        scheduleExtras();
+    }, [scheduleExtras]);
 
     const handleImagePress = useCallback((index) => {
         if (onImagePress && imageArray.length > 0) {
@@ -83,39 +117,51 @@ export const ProductImage = ({ images, style, onImagePress }) => {
         </View>
     ), []);
 
+    const shouldMountImage = (index) => (
+        layoutReady && (index === activeIndex || (extrasReady && Math.abs(index - activeIndex) <= 1))
+    );
+
     const renderImages = () => {
         return imageArray.map((item, index) => {
+            const mounted = shouldMountImage(index);
+            const blurredSource = normalizeImageSource(item);
             return (
-                <View key={`image-${index}`} style={styles.slide}>
-                    <TouchableOpacity
-                        style={styles.imageTouchable}
-                        activeOpacity={0.9}
-                        onPress={() => handleImagePress(index)}
-                    >
-                        {loadingError[index] ? (
-                            <PlaceholderComponent />
-                        ) : (
-                            <View style={styles.blurWrapper}>
-                                <ReliableImage
-                                    source={item}
-                                    style={styles.blurBackground}
-                                    resizeMode="cover"
-                                    blurRadius={20}
-                                    showPlaceholder={false}
-                                    fadeDuration={0}
-                                />
-                                {isDark && <View style={styles.blurDarkOverlay} pointerEvents="none" />}
-                                <ReliableImage
-                                    source={item}
-                                    style={styles.fullImage}
-                                    resizeMode="contain"
-                                    showPlaceholder={false}
-                                    fadeDuration={0}
-                                    onError={() => handleImageError(index)}
-                                />
-                            </View>
-                        )}
-                    </TouchableOpacity>
+                <View key={`image-${index}`} style={styles.slide} collapsable={false}>
+                    {mounted ? (
+                        <TouchableOpacity
+                            style={styles.imageTouchable}
+                            activeOpacity={0.9}
+                            onPress={() => handleImagePress(index)}
+                        >
+                            {loadingError[index] ? (
+                                <PlaceholderComponent />
+                            ) : (
+                                <View style={styles.blurWrapper}>
+                                    {blurredSource ? (
+                                        <Image
+                                            source={blurredSource}
+                                            style={styles.blurBackground}
+                                            resizeMode="cover"
+                                            blurRadius={20}
+                                            fadeDuration={0}
+                                        />
+                                    ) : null}
+                                    <ReliableImage
+                                        source={item}
+                                        style={styles.fullImage}
+                                        resizeMode="contain"
+                                        priority={index === activeIndex ? 'high' : 'low'}
+                                        showPlaceholder={false}
+                                        fadeDuration={0}
+                                        onLoad={index === activeIndex ? handleMainLoad : undefined}
+                                        onError={() => handleImageError(index)}
+                                    />
+                                </View>
+                            )}
+                        </TouchableOpacity>
+                    ) : (
+                        <View style={styles.blurWrapper} />
+                    )}
                 </View>
             );
         });
@@ -123,19 +169,22 @@ export const ProductImage = ({ images, style, onImagePress }) => {
 
     if (imageArray.length === 0) {
         return (
-            <View style={[styles.container, style]}>
+            <View style={[styles.container, style]} onLayout={handleLayout}>
                 <PlaceholderComponent style={styles.slide} />
             </View>
         );
     }
 
     return (
-        <View style={[styles.container, style]}>
+        <View style={[styles.container, style]} onLayout={handleLayout}>
             <PagerView
                 ref={pagerRef}
                 style={styles.pagerView}
                 initialPage={0}
+                offscreenPageLimit={1}
                 onPageSelected={handlePageSelected}
+                overdrag={false}
+                scrollEnabled={imageArray.length > 1}
             >
                 {renderImages()}
             </PagerView>
@@ -216,15 +265,7 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         bottom: 0,
         width: '100%',
         height: '100%',
-        opacity: isDark ? 0.55 : 0.9,
-    },
-    blurDarkOverlay: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.35)',
+        opacity: 0.9,
     },
     fullImage: {
         position: 'absolute',

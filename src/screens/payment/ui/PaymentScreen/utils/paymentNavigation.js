@@ -129,4 +129,4 @@ export const navigateToOrderDetails = (navigation, orderId, params = {}) => {
     );
 };
 
-export { goBackFromOrderDetails, navigateToOrderDetailsInCart } from '@screens/ordes/lib/orderDetailsNavigation';
+export { goBackFromOrderDetails, navigateToOrderDetailsInCart } from '@screens/order/lib/orderDetailsNavigation';

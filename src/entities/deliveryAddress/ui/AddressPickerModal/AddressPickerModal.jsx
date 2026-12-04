@@ -13,7 +13,7 @@ import {
     KeyboardAvoidingView,
     Platform
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 // Импортируем напрямую из API, чтобы избежать циклической зависимости
@@ -67,9 +67,8 @@ export const AddressPickerModal = ({
     currentAddress = null 
 }) => {
     const dispatch = useDispatch();
-    const insets = useSafeAreaInsets();
     const { colors, isDark } = useTheme();
-    const styles = useMemo(() => createStyles(colors, isDark, insets), [colors, isDark, insets]);
+    const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
     const profile = useSelector(selectProfile);
     const authUser = useSelector((state) => state.auth?.user);
     const [loading, setLoading] = useState(false);
@@ -1125,7 +1124,7 @@ export const AddressPickerModal = ({
     );
 };
 
-const createStyles = (colors, isDark, insets) => StyleSheet.create({
+const createStyles = (colors, isDark) => StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: colors.background
@@ -1143,7 +1142,7 @@ const createStyles = (colors, isDark, insets) => StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         paddingHorizontal: 20,
-        paddingTop: insets.top + 12,
+        paddingTop: 12,
         paddingBottom: 16,
         borderBottomWidth: 1,
         borderBottomColor: colors.border,

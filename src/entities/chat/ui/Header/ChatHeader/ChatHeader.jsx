@@ -7,6 +7,7 @@ import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
 import { useChatHeaderData } from './hooks/useChatHeaderData';
 import { useChatHeaderActions } from './hooks/useChatHeaderActions';
 import { isOfficialSupportRoom, SupportAvatar } from '@features/help';
+import { ChatWallpaperPicker } from '../../ChatWallpaperPicker';
 
 // ============ MEMOIZED COMPONENTS ============
 
@@ -79,6 +80,8 @@ const MenuOverlay = memo(({
   isOwner,
   hideLeaveActions,
   allowDeleteGroup = false,
+  showRoomActions = true,
+  onChangeWallpaper,
   onDeleteChat,
   onDeleteGroup,
   onLeaveGroup,
@@ -94,7 +97,16 @@ const MenuOverlay = memo(({
         onPress={onClose}
       />
       <View style={styles.menuContainer} pointerEvents="box-none">
-        {isGroup ? (
+        {/* Фон чата - доступен всем, это личная настройка оформления */}
+        <TouchableOpacity
+          style={styles.modalItem}
+          onPress={onChangeWallpaper}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.modalItemText}>Фон чата</Text>
+        </TouchableOpacity>
+
+        {showRoomActions && (isGroup ? (
           <>
             {/* Удалить группу/канал - только для владельца */}
             {(isOwner || allowDeleteGroup) && (
@@ -146,7 +158,7 @@ const MenuOverlay = memo(({
               Удалить чат
             </Text>
           </TouchableOpacity>
-        )}
+        ))}
       </View>
     </>
   );
@@ -156,6 +168,7 @@ const MenuOverlay = memo(({
 
 export const ChatHeader = memo(({ route, navigation }) => {
   const [menuVisible, setMenuVisible] = useState(false);
+  const [wallpaperPickerVisible, setWallpaperPickerVisible] = useState(false);
   const { showError, showAlert } = useCustomAlert();
   const { colors, isDark } = useTheme();
 
@@ -192,6 +205,15 @@ export const ChatHeader = memo(({ route, navigation }) => {
   
   const handleMenuClose = useCallback(() => {
     setMenuVisible(false);
+  }, []);
+
+  const handleChangeWallpaper = useCallback(() => {
+    handleMenuClose();
+    setWallpaperPickerVisible(true);
+  }, [handleMenuClose]);
+
+  const handleWallpaperPickerClose = useCallback(() => {
+    setWallpaperPickerVisible(false);
   }, []);
   
   const handleDeleteChat = useCallback(() => {
@@ -233,9 +255,10 @@ export const ChatHeader = memo(({ route, navigation }) => {
   );
   const shouldHideLeaveActions = (isBroadcast && !isSuperAdmin) || isSupportRoom;
   
-  // Канал и чат поддержки: меню только у суперадмина.
+  // Меню показываем всегда — в нём есть «Фон чата», доступный каждому.
+  // Канал и чат поддержки: действия с комнатой (удалить/покинуть) только у суперадмина.
   // В поддержке суперадмин может удалить комнату, но не покинуть её.
-  const shouldShowMenu = (!isBroadcast || isSuperAdmin) && (!isSupportRoom || isSuperAdmin);
+  const shouldShowRoomActions = (!isBroadcast || isSuperAdmin) && (!isSupportRoom || isSuperAdmin);
   
   // ============ RENDER ============
   
@@ -263,13 +286,11 @@ export const ChatHeader = memo(({ route, navigation }) => {
           styles={styles}
         />
         
-        {shouldShowMenu && (
-          <MenuButton 
-            onPress={handleMenuPress} 
-            textColor={textColor}
-            styles={styles}
-          />
-        )}
+        <MenuButton 
+          onPress={handleMenuPress} 
+          textColor={textColor}
+          styles={styles}
+        />
       </View>
 
       <MenuOverlay
@@ -280,11 +301,18 @@ export const ChatHeader = memo(({ route, navigation }) => {
         isOwner={isOwner}
         hideLeaveActions={shouldHideLeaveActions}
         allowDeleteGroup={isSupportRoom && isSuperAdmin}
+        showRoomActions={shouldShowRoomActions}
+        onChangeWallpaper={handleChangeWallpaper}
         onDeleteChat={handleDeleteChat}
         onDeleteGroup={handleDeleteGroup}
         onLeaveGroup={handleLeaveGroup}
         onLeaveGroupWithDeletion={handleLeaveGroupWithDeletion}
         styles={styles}
+      />
+
+      <ChatWallpaperPicker
+        visible={wallpaperPickerVisible}
+        onClose={handleWallpaperPickerClose}
       />
     </View>
   );

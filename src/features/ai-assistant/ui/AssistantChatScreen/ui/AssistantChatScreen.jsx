@@ -25,7 +25,7 @@ import { useChatKeyboard } from '@screens/chat/hooks/useChatKeyboard';
 import { useTabBar } from '@widgets/navigation/context';
 import { getImageUrl } from '@shared/api/api';
 import { useAuth } from '@entities/auth/hooks/useAuth';
-import { navigateToOrderFromChat } from '@screens/ordes/lib/orderDetailsNavigation';
+import { navigateToOrderFromChat } from '@screens/order/lib/orderDetailsNavigation';
 import { useAiAssistant } from '../../../hooks/useAiAssistant';
 
 const resolveProductImage = (product) => {

@@ -2,8 +2,8 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { getBaseUrl } from '@shared/api/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState } from 'react-native';
 import io from 'socket.io-client';
+import { subscribeAppActivity } from '@app/bootstrap/appActivity';
 
 export const useWebSocket = (onMessage, onError) => {
     const { currentUser } = useAuth();
@@ -11,7 +11,8 @@ export const useWebSocket = (onMessage, onError) => {
     const reconnectTimeoutRef = useRef(null);
     const reconnectAttempts = useRef(0);
     const maxReconnectAttempts = 5;
-    const isConnectingRef = useRef(false); // Флаг для предотвращения множественных подключений
+    const isConnectingRef = useRef(false);
+    const pausedForBackgroundRef = useRef(false);
     const [isConnected, setIsConnected] = useState(false);
     
     // Сохраняем callback'и в ref чтобы не пересоздавать connect
@@ -174,22 +175,16 @@ export const useWebSocket = (onMessage, onError) => {
             socketRef.current.on('disconnect', (reason) => {
                 console.log('🔌 Orders WebSocket disconnected:', reason);
                 setIsConnected(false);
-                isConnectingRef.current = false; // Сбрасываем флаг при отключении
-                
-                // Переподключение только для определенных причин
-                const shouldReconnect = reason === 'io server disconnect' || 
-                                      reason === 'ping timeout' || 
-                                      reason === 'transport close';
-                
-                // НЕ переподключаемся при transport error - это обычно означает проблему с сервером
-                const shouldNotReconnect = reason === 'transport error' || 
-                                          reason === 'io client disconnect';
-                
-                if (shouldNotReconnect) {
-                    console.log('⚠️ Not reconnecting due to:', reason);
+                isConnectingRef.current = false;
+
+                if (pausedForBackgroundRef.current || reason === 'io client disconnect' || reason === 'transport error') {
                     return;
                 }
-                
+
+                const shouldReconnect = reason === 'io server disconnect'
+                    || reason === 'ping timeout'
+                    || reason === 'transport close';
+
                 if (shouldReconnect && reconnectAttempts.current < maxReconnectAttempts) {
                     // Увеличиваем счетчик ДО переподключения
                     reconnectAttempts.current++;
@@ -344,37 +339,34 @@ export const useWebSocket = (onMessage, onError) => {
         }, 1000);
     }, []); // Убираем зависимости
 
-    // Обработка состояний приложения для стабильности соединения
+    const connectRef = useRef(connect);
+    connectRef.current = connect;
+
     useEffect(() => {
-        const handleAppStateChange = (nextAppState) => {
-            console.log('📱 App state changed:', nextAppState, 'WebSocket connected:', socketRef.current?.connected);
-            
-            if (nextAppState === 'active') {
-                // Проверяем, нужно ли переподключиться
-                const needsReconnect = !socketRef.current || 
-                                     !socketRef.current.connected;
-                
-                if (needsReconnect && currentUser?.id) {
-                    console.log('🔄 App became active, reconnecting WebSocket...');
-                    // Сбрасываем счетчик попыток переподключения
-                    reconnectAttempts.current = 0;
-                    connect().catch(error => {
-                        console.error('❌ Ошибка переподключения к WebSocket:', error);
-                    });
-                } else {
-                    console.log('✅ WebSocket already connected, no need to reconnect');
+        return subscribeAppActivity({
+            onBackground: () => {
+                pausedForBackgroundRef.current = true;
+                if (reconnectTimeoutRef.current) {
+                    clearTimeout(reconnectTimeoutRef.current);
+                    reconnectTimeoutRef.current = null;
                 }
-            } else if (nextAppState === 'background') {
-                console.log('📱 App went to background - WebSocket will try to stay alive');
-            }
-        };
-
-        const subscription = AppState.addEventListener('change', handleAppStateChange);
-
-        return () => {
-            subscription?.remove();
-        };
-    }, [currentUser?.id]); // Убираем connect и isConnected из зависимостей
+                if (socketRef.current) {
+                    socketRef.current.io.opts.reconnection = false;
+                    socketRef.current.disconnect();
+                    socketRef.current = null;
+                }
+                isConnectingRef.current = false;
+                setIsConnected(false);
+            },
+            onForeground: () => {
+                pausedForBackgroundRef.current = false;
+                reconnectAttempts.current = 0;
+                if (currentUser?.id) {
+                    connectRef.current().catch(() => {});
+                }
+            },
+        });
+    }, [currentUser?.id]);
 
     useEffect(() => {
         if (currentUser?.id) {

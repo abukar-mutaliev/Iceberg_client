@@ -551,7 +551,7 @@ export const InteractiveMap = ({ onDistrictSelect }) => {
     }), [screenWidth, screenHeight, scaleUI, styles]);
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={[]}>
             <View style={styles.header}>
             </View>
 
