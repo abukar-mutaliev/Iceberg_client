@@ -9,8 +9,7 @@
       "@widgets/*": ["./src/widgets/*"],
       "@screens/*": ["./src/screens/*"],
       "@entities/*": ["./src/entities/*"],
-      "@app/*": ["./src/app/*"],
-      "@services/*": ["./src/services/*"]
+      "@app/*": ["./src/app/*"]
     }
   },
   "exclude": ["node_modules", "babel.config.js"]

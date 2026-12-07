@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Image, StyleSheet, Text, TouchableOpacity, Animated } from 'react-native';
 import AvatarPlaceholder from "@shared/ui/Icon/DetailScreenIcons/AvatarPlaceholder";
-import { Color } from "@app/styles/GlobalStyles";
+import { Color } from "@shared/styles/GlobalStyles";
 
 const EXPAND_DURATION = 300;
 const STAGGER_DELAY = 50;

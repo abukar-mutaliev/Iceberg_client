@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { useNotifications } from '@entities/notification';
-import PushNotificationService from '@shared/services/PushNotificationService';
+import PushNotificationService from '@entities/notification/lib/push/PushNotificationService';
 import { AppContainer } from '@app/providers/AppContainer/AppContainer';
 import {
     createNavigationFunctions,

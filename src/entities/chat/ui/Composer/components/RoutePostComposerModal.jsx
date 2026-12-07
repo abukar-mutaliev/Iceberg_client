@@ -11,9 +11,9 @@ import {
   ScrollView,
 } from 'react-native';
 import { Asset } from 'expo-asset';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { ReusableModal } from '@shared/ui/Modal';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ROUTE_VAN_IMAGES } from '@entities/chat/lib/routeVans';
 
 const readError = (error) => {

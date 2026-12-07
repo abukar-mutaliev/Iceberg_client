@@ -6,7 +6,7 @@ import {
   Animated,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { useTheme } from "@app/providers/themeProvider/ThemeProvider";
+import { useTheme } from "@shared/theme/ThemeProvider";
 import { CategoryIcon } from "@entities/category/ui/CategoryIcon";
 
 export default function IceCreamSeasonBanner() {

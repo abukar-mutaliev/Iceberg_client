@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, memo, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Image, Platform, Linking } from 'react-native';
 import * as Location from 'expo-location';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { logData } from '@shared/lib/logger';
 import { Ionicons } from '@expo/vector-icons';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { normalizeCoordinates } from '@/shared/lib/coordinatesHelper';
 import { useToast } from '@shared/ui/Toast';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const LocationInput = memo(({
                                      mapLocation,

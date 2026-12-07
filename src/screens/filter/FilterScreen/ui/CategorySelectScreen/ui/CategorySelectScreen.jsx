@@ -15,7 +15,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 
 // Селекторы
 import { selectProducts } from '@entities/product';

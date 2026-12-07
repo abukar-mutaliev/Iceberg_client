@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const LazyFallback = () => {
     const { colors } = useTheme();

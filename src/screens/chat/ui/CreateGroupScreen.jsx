@@ -22,7 +22,7 @@ import { getImageUrl } from '@shared/api/api';
 import NetInfo from '@react-native-community/netinfo';
 import { useGlobalAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { PermissionInfoModal } from '@entities/chat/ui/Composer/components/PermissionInfoModal';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { hideClientPhoneFields } from '@shared/lib/hideClientPhone';
 
 export const CreateGroupScreen = ({ navigation, route }) => {

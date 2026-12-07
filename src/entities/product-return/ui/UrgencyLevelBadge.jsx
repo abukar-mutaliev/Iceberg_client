@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { UrgencyLevel } from '../lib/constants';
 import { getUrgencyLevelLabel, getUrgencyLevelColor, getUrgencyLevelIcon } from '../lib/utils';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 
 /**
  * Компонент бейджа уровня срочности для залежавшихся товаров

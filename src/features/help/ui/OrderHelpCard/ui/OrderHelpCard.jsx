@@ -2,9 +2,9 @@ import React, { useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { useOrderDetailsScreenBackground } from '@shared/ui/OrderDetailsStyles';
-import { navigateToAssistantChat } from '@features/ai-assistant/lib/assistantNavigation';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { useOrderDetailsScreenBackground } from '@entities/order/ui/OrderDetailsStyles';
+import { navigateToAssistantChat } from '@entities/chat/lib/assistantNavigation';
 
 const { width } = Dimensions.get('window');
 const ON_PRIMARY_COLOR = '#FFFFFF';

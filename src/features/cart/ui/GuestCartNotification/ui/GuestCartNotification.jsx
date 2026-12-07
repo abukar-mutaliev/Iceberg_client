@@ -6,8 +6,8 @@ import {
     TouchableOpacity,
     Dimensions,
 } from 'react-native';
-import { FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width: screenWidth } = Dimensions.get('window');
 

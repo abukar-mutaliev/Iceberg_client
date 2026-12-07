@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, TouchableOpacity, Easing } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const CIRCLE_SIZE = normalize(44);
 

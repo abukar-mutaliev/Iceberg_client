@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, PixelRatio, Dimensions } from 'react-native';
 import { Svg, Rect, Path } from 'react-native-svg';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const scale = SCREEN_WIDTH / 440;

@@ -10,7 +10,7 @@ import {
     Alert
 } from 'react-native';
 import { useSelector } from 'react-redux';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
 import { logData } from '@shared/lib/logger';

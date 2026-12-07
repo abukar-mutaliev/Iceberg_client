@@ -12,13 +12,13 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Color, FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
 import IconWarehouse from '@shared/ui/Icon/Warehouse/IconWarehouse';
 import { MapPinIcon } from '@shared/ui/Icon/DistrictManagement/MapPinIcon';
 import { BackButton } from '@shared/ui/Button/BackButton';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');

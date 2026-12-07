@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { useOrderDetailsStyles } from '@shared/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { useOrderDetailsStyles } from '@entities/order/ui/OrderDetailsStyles';
 import { CANCEL_ORDER_REASONS, buildCancelReasonText } from '@shared/lib/cancelOrderReasons';
 
 export const CancelOrderReasonModal = ({

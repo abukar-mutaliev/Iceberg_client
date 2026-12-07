@@ -9,7 +9,7 @@ import {
     Dimensions
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { useFavorites } from '@entities/favorites/hooks/useFavorites';
 
@@ -21,7 +21,7 @@ import { ErrorMessage } from '@shared/ui/ErrorMessage';
 import Text from '@shared/ui/Text/Text';
 import { ScrollableBackgroundGradient } from '@shared/ui/BackgroundGradient';
 import { BackButton } from '@shared/ui/Button/BackButton';
-import { FontFamily, FontSize, CommonStyles } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, CommonStyles } from '@shared/styles/GlobalStyles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 

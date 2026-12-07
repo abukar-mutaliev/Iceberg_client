@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Platform, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { logData } from '@shared/lib/logger';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const PhotoSection = React.forwardRef(({ photo, setPhoto, error }, ref) => {
     const { colors, isDark } = useTheme();

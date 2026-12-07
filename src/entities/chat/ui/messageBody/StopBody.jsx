@@ -1,5 +1,5 @@
 import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-import { StopCard } from '@entities/stop/ui/StopCard';
+import { StopCard } from '@entities/stop/@x/chat';
 import { MessageReactions } from '../ReactionPicker/MessageReactions';
 import { useMessageStyles, useMutedIconColor, IMAGE_GRID_WIDTH } from '../messageBubble.styles';
 import { Avatar, StatusTicks, MessageTimeFooter, BubbleContainer } from './chrome';

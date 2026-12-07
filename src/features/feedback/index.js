@@ -1,2 +1,3 @@
 export { FeedbackAddModal } from './FeedbackAddModal';
-export { FeedbackPhotoViewerModal } from './FeedbackPhotoViewerModal';
+export { FeedbacksList } from './FeedbacksList';
+export { ProductRating } from './ProductRating';

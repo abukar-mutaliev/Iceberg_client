@@ -1,5 +1,4 @@
-/** Отображаемое имя комнаты ИИ-помощника в списке чатов и на экране диалога. */
-export const ASSISTANT_CHAT_TITLE = 'Помощник';
+export { ASSISTANT_CHAT_TITLE } from '@entities/chat/lib/assistantConstants';
 
 /** Подзаголовок на экране профиля и в шапке чата. */
 export const ASSISTANT_SUBTITLE = 'ИИ-помощник Iceberg';

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ProductReturnStatus } from '../lib/constants';
 import { getReturnStatusLabel, getReturnStatusColor } from '../lib/utils';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 
 /**
  * Компонент бейджа статуса возврата

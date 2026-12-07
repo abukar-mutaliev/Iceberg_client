@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { View, Image, Text, StyleSheet, Dimensions, TouchableOpacity, Animated, PanResponder } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily } from '@app/styles/GlobalStyles';
+import { Color, FontFamily } from '@shared/styles/GlobalStyles';
 
 const { width: screenWidth } = Dimensions.get('window');
 

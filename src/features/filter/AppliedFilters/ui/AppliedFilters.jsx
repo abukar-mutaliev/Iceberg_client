@@ -9,10 +9,10 @@ import {
     PixelRatio
 } from 'react-native';
 import { X } from 'lucide-react-native';
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectFilterCriteria, setFilterCriteria } from '@entities/filter';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const scale = SCREEN_WIDTH / 440;

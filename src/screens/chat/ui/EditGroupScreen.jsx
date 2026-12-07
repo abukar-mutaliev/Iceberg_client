@@ -19,7 +19,7 @@ import ChatApi from '@entities/chat/api/chatApi';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const EditGroupScreen = ({ route, navigation }) => {
   const { colors, isDark } = useTheme();

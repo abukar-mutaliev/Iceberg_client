@@ -1,9 +1,9 @@
 import React, { useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { FontFamily, FontSize, Color } from '@app/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { FontFamily, FontSize, Color } from '@shared/styles/GlobalStyles';
 import { HighlightChange } from '@shared/ui/HighlightChange/HighlightChange';
-import {formatPrice} from "@entities/cart";
+import { formatPrice } from "@entities/cart/@x/product";
 import {
     isWeightBasedProduct,
     estimateWeightBasedUnitPrice,

@@ -22,7 +22,7 @@ import {selectEmail, selectPassword, setEmail, setPassword} from '@entities/auth
 import {CustomTextInput} from '@shared/ui/CustomTextInput/CustomTextInput';
 import {clearProfile, fetchProfile} from '@entities/profile';
 import {normalize, normalizeFont} from "@shared/lib/normalize";
-import {useTheme} from '@app/providers/themeProvider/ThemeProvider';
+import {useTheme} from '@shared/theme/ThemeProvider';
 
 
 export const LoginForm = ({ onForgotPassword }) => {

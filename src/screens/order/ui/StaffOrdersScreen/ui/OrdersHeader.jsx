@@ -4,8 +4,8 @@ import { OrdersFilters } from '@features/order/ui/OrdersFilters';
 import ArrowBackIcon from '@shared/ui/Icon/Common/ArrowBackIcon';
 import { getStaffStatusFilterOptions } from '@entities/order/lib/constants';
 import { useAuth } from '@entities/auth/hooks/useAuth';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@shared/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@entities/order/ui/OrderDetailsStyles';
 
 const WAITING_STOCK_COLOR = '#fd7e14';
 const ON_PRIMARY_COLOR = '#FFFFFF';

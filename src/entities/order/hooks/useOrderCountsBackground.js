@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchOrderCounts, fetchPendingPaymentCount } from '../model/slice';
-import { isAppActive, subscribeAppActivity } from '@app/bootstrap/appActivity';
+import { isAppActive, subscribeAppActivity } from '@shared/lib/appActivity';
 
 /**
  * Хук для фоновой загрузки счетчиков заказов

@@ -7,11 +7,11 @@ import {
     FlatList
 } from 'react-native';
 import { useSelector } from 'react-redux';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { ProductTile } from '@entities/product/ui/ProductTile';
 import { selectDeletedProductIds } from '@entities/product/model/selectors';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 /**
  * Основные цены каталога (как на экране товара: ProductContent / useProductDetailData).

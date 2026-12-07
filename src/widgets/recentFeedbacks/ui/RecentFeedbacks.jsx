@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet, Text, ActivityIndicator } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { FeedbackCard } from "@entities/feedback/ui/FeedbackCard";
 
 export const RecentFeedbacks = ({

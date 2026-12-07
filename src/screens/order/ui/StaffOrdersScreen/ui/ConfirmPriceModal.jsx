@@ -11,7 +11,7 @@ import {
     Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ConfirmOrderPricePanel } from '@features/order/confirmOrderPrice/ui/ConfirmOrderPricePanel';
 
 const ON_PRIMARY_COLOR = '#FFFFFF';

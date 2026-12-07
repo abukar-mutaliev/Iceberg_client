@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, ActivityIndicator, StyleSheet, Animated } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily, Shadow } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, Shadow } from '@shared/styles/GlobalStyles';
 
 const BUTTON_CONFIGS = {
     edit: {

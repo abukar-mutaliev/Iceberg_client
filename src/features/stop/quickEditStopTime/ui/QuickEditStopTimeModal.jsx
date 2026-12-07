@@ -8,12 +8,12 @@ import {
     Alert,
 } from 'react-native';
 import { useDispatch } from 'react-redux';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { ReusableModal } from '@shared/ui/Modal';
 import { CustomDatePicker, CustomTimePicker } from '@shared/ui/Pickers/CustomDatePicker';
-import { FormSection, FormField } from '@features/driver/addDriverStop/ui/FormField';
+import { FormSection, FormField } from '@shared/ui/FormField/FormField';
 import { updateStop, patchStopTimes } from '@entities/stop';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const toLocalISOString = (date) => {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) {

@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet, FlatList } from 'react-native';
 import ArrowBackIcon from '@shared/ui/Icon/Common/ArrowBackIcon';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@shared/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@entities/order/ui/OrderDetailsStyles';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 const ON_PRIMARY_COLOR = '#FFFFFF';

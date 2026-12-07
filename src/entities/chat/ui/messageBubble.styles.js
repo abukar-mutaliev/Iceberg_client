@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { StyleSheet, Dimensions } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 
 // Фиксированная ширина блока изображений: процентные ширины внутри

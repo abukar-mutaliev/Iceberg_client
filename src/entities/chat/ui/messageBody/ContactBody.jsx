@@ -2,7 +2,7 @@ import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { MessageReactions } from '../ReactionPicker/MessageReactions';
 import { getImageUrl } from '@shared/api/api';
-import { PROCESSING_ROLE_LABELS } from '@entities/admin/lib/constants';
+import { PROCESSING_ROLE_LABELS } from '@entities/admin/@x/chat';
 import { useMessageStyles, useMutedIconColor, IMAGE_GRID_WIDTH } from '../messageBubble.styles';
 import { Avatar, StatusTicks, MessageTimeFooter, BubbleContainer } from './chrome';
 

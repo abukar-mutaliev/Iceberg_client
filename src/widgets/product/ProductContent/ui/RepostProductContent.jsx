@@ -25,9 +25,9 @@ import ChatApi from '@entities/chat/api/chatApi';
 import { getImageUrl } from '@shared/api/api';
 import { debounce } from 'lodash';
 import { getProductChatShareBlockReason } from '@shared/lib/productChatShare';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { AssistantAvatar, getAssistantSenderName, isAssistantRoom } from '@features/ai-assistant';
-import { buildAssistantChatTabParams } from '@features/ai-assistant/lib/assistantNavigation';
+import { buildAssistantChatTabParams } from '@entities/chat/lib/assistantNavigation';
 
 export const RepostProductContent = ({ product, currentUser, onClose }) => {
   const navigation = useNavigation();

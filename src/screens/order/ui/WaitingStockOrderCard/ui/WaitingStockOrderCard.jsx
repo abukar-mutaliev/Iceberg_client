@@ -10,7 +10,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { formatAmount, formatOrderNumber, getStatusLabel } from "@entities/order/lib/utils";
 import { getImageUrl } from "@shared/api/api";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width } = Dimensions.get('window');
 

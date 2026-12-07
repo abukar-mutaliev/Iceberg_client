@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useMemo, useCallback, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Keyboard, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Keyboard, Platform, Animated, Easing } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector, useStore } from 'react-redux';
 import { StackActions } from '@react-navigation/native';
@@ -22,13 +22,18 @@ import {
 import { selectRoomsList } from '@entities/chat/model/selectors';
 // Важно: используем тот же экземпляр контекста, что и экраны (иначе hideTabBar() не влияет на CustomTabBar)
 // Импортируем напрямую из контекста, чтобы избежать циклической зависимости
-import { useTabBar } from '../../context';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTabBar } from '@shared/lib/tabBar';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Плавающая «таблетка» как в новом таббаре Instagram.
 const PILL_HEIGHT = 62;
 const PILL_SIDE_INSET = 12;
 const ACTIVE_BUBBLE = 48;
+
+// Скрытие/появление таблетки: уезжает вниз за край экрана.
+const PILL_SLIDE_DURATION = 240;
+// Запас, чтобы за край ушла и тень.
+const PILL_SHADOW_OVERHANG = 28;
 
 const PILL_PALETTE = {
     dark: {
@@ -133,6 +138,9 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
         }
     }, [state.index, state.routes, resetTabBarLocks]);
     
+    // true — ближайшее скрытие и парное ему появление проходят без анимации (кейс клавиатуры).
+    const skipSlideRef = useRef(false);
+
     // Авто-скрытие (клавиатура, AssistantChat в табовом ChatStack).
     // Не вызываем showTabBar/hideTabBar — иначе перебиваем ручное скрытие с экранов AppStack (GroupInfo → AssistantChat).
     useEffect(() => {
@@ -143,8 +151,62 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
         const shouldHideForKeyboard =
             isKeyboardVisible && TABS_HIDE_ON_KEYBOARD.has(currentTab);
 
+        // Над клавиатурой таблетка не должна съезжать — прячем и возвращаем её мгновенно.
+        if (shouldHideForKeyboard) {
+            skipSlideRef.current = true;
+        }
+
         setTabBarAutoHidden(shouldHideForAssistantChat || shouldHideForKeyboard);
     }, [getCurrentTab, getActiveNestedRouteName, isKeyboardVisible, setTabBarAutoHidden]);
+
+    // Плавное скрытие: таблетка уезжает вниз и только после этого снимается с экрана.
+    // 0 — на месте, 1 — полностью за нижним краем.
+    const [hideProgress] = useState(() => new Animated.Value(isTabBarVisible ? 0 : 1));
+    const [isRendered, setIsRendered] = useState(isTabBarVisible);
+
+    // Возвращаем таблетку в дерево в том же рендере, чтобы анимация появления стартовала с уже смонтированной View.
+    if (isTabBarVisible && !isRendered) {
+        setIsRendered(true);
+    }
+
+    useEffect(() => {
+        const toValue = isTabBarVisible ? 0 : 1;
+        const instant = skipSlideRef.current;
+        if (isTabBarVisible) {
+            skipSlideRef.current = false;
+        }
+
+        if (instant) {
+            hideProgress.setValue(toValue);
+            if (!isTabBarVisible) {
+                setIsRendered(false);
+            }
+            return undefined;
+        }
+
+        const animation = Animated.timing(hideProgress, {
+            toValue,
+            duration: PILL_SLIDE_DURATION,
+            easing: isTabBarVisible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+            useNativeDriver: true,
+        });
+        animation.start(({ finished }) => {
+            if (finished && !isTabBarVisible) {
+                setIsRendered(false);
+            }
+        });
+
+        return () => animation.stop();
+    }, [isTabBarVisible, hideProgress]);
+
+    const pillTranslateY = useMemo(
+        () =>
+            hideProgress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, PILL_HEIGHT + bottomOffset + PILL_SHADOW_OVERHANG],
+            }),
+        [hideProgress, bottomOffset]
+    );
     
     // Получаем ID поставщика, если пользователь является поставщиком
     const supplierId = currentUser?.supplier?.id;
@@ -350,15 +412,18 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
         }
     };
 
-    // Если TabBar должен быть скрыт, не рендерим ничего
-    if (!isTabBarVisible) {
+    // Не рендерим только когда TabBar скрыт и анимация ухода уже завершилась
+    if (!isTabBarVisible && !isRendered) {
         return null;
     }
 
     return (
-        <View
-            pointerEvents="box-none"
-            style={[styles.pill, { bottom: bottomOffset }]}
+        <Animated.View
+            pointerEvents={isTabBarVisible ? 'box-none' : 'none'}
+            style={[
+                styles.pill,
+                { bottom: bottomOffset, transform: [{ translateY: pillTranslateY }] },
+            ]}
         >
             <View style={styles.iconMenuHomeParent}>
                 {visibleRoutes.map((route, visibleIndex) => {
@@ -397,7 +462,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
                     );
                 })}
             </View>
-        </View>
+        </Animated.View>
     );
 };
 

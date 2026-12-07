@@ -6,8 +6,8 @@ import {
     TextInput,
 } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import RatingStarSvg from '@shared/ui/Icon/SupplierScreenIcons/RatingStarSvg';
 import CustomButton from '@shared/ui/Button/CustomButton';
 

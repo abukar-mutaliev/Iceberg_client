@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const StatsCard = ({ title, stats = [], containerStyle }) => {
     const { colors, isDark } = useTheme();

@@ -23,7 +23,7 @@ import {
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { HeaderWithBackButton } from '@shared/ui/HeaderWithBackButton';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 enableLayoutAnimationExperimentalAndroid();
 

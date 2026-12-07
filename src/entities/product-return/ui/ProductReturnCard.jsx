@@ -2,9 +2,9 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { ReturnStatusBadge } from './ReturnStatusBadge';
 import { formatReturnNumber, formatDate } from '../lib/utils';
-import { FontFamily, FontSize, Border, Shadow, Padding } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border, Shadow, Padding } from '@shared/styles/GlobalStyles';
 import { ReliableImage, Placeholder as ImagePlaceholder } from '@shared/ui/ReliableImage';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 /**
  * Карточка возврата товара

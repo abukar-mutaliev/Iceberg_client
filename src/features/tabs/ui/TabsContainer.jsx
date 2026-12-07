@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Pressable, Text, StyleSheet } from 'react-native';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const TabsContainer = ({ tabs, activeTab, onTabChange }) => {
     const { colors, isDark } = useTheme();

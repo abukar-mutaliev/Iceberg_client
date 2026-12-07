@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { FontFamily, Color } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily, Color } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { HighlightChange } from '@shared/ui/HighlightChange/HighlightChange';
 
 export const ProductDescription = ({ shortDescription, fullDescription }) => {

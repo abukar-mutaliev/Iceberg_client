@@ -14,7 +14,7 @@ import {
   BackHandler,
   Keyboard
 } from 'react-native';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { logData } from '@/shared/lib/logger';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { useRoute } from '@react-navigation/native';
@@ -29,11 +29,11 @@ import { DistrictPicker } from "@shared/ui/Pickers/DistrictPicker";
 import { StopProductsSelector } from '@features/driver/addDriverStop/ui/StopProductsSelector';
 import { PhotoSection } from '@features/driver/addDriverStop/ui/PhotoSection';
 import { DriverPicker } from '@features/driver/DriverPicker';
-import { FormSection, FormField } from '@features/driver/addDriverStop/ui/FormField';
+import { FormSection, FormField } from '@shared/ui/FormField/FormField';
 import { FormProgressBar } from '@features/driver/addDriverStop/ui/FormProgressIndicator';
 import { FormHint, InfoBanner } from '@features/driver/addDriverStop/ui/FormQuickActions';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { StopFormFields } from '@features/driver/stopForm/StopFormFields';
 
 const WEEK_DAYS = [

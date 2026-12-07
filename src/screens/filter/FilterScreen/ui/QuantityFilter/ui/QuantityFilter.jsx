@@ -12,10 +12,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronRight } from 'lucide-react-native';
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 import { Checkbox } from '@shared/ui/Checkbox';
 import { ScrollableBackgroundGradient } from '@shared/ui/BackgroundGradient';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');

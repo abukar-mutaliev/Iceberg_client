@@ -12,9 +12,9 @@ import {
 import MapView, { Marker } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import { ReusableModal } from '@shared/ui/Modal/ui/ReusableModal';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Регион по умолчанию для карты (центр Ингушетии).
 // Совпадает с дефолтом в AddWarehouseModal, чтобы админ видел знакомую область.

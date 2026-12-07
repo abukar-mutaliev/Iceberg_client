@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { suppliersApi } from '@entities/supplier/api/suppliersApi';
-import { calculateSupplierRating } from "@services/supplierRatingService";
+import { calculateSupplierRating } from "@entities/supplier/lib/supplierRatingService";
 import { handleApiError } from '@shared/services/ApiClient';
 
 const CACHE_EXPIRY_TIME = 5 * 60 * 1000; // 5 минут в миллисекундах

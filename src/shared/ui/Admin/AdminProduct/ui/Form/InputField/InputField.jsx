@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, Border } from '@shared/styles/GlobalStyles';
 import ValidationMessage from "@shared/ui/Admin/AdminProduct/ui/ValidationMessage/ValidationMessage";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const InputField = ({
                                label,

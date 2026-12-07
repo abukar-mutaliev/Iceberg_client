@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, Platform, Alert, Linking, ActivityIndicator, Clipboard, RefreshControl } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import MapView, { Marker } from 'react-native-maps';
 import Constants from 'expo-constants';
 import { selectUser } from '@entities/auth/model/selectors';
@@ -17,7 +17,7 @@ import { selectRoomsList } from '@entities/chat/model/selectors';
 import { fetchRooms } from '@entities/chat/model/slice';
 import { useToast } from '@shared/ui/Toast';
 import { deleteStop } from '@entities/stop';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ASSISTANT_CHAT_TITLE, AssistantAvatar, isAssistantRoom } from '@features/ai-assistant';
 
 const placeholderImage = { uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==' };

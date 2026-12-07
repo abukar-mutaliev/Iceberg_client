@@ -5,7 +5,7 @@ import { PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { normalize } from "@shared/lib/normalize";
 import CloseIcon from "@shared/ui/Icon/Profile/CloseIcon";
-import { Color } from "@app/styles/GlobalStyles";
+import { Color } from "@shared/styles/GlobalStyles";
 
 export const MapModalContainer = ({ visible, onClose, onConfirm, initialLocation }) => {
   const [region, setRegion] = useState({

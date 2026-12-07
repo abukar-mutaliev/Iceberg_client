@@ -1,9 +1,9 @@
 import React, { useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, Clipboard } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 /**
  * Компонент отображения информации о доставке.

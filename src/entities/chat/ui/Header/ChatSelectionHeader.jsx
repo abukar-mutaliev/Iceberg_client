@@ -4,7 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {Ionicons} from '@expo/vector-icons';
 import {IconDelete} from '@shared/ui/Icon/ProductManagement/IconDelete';
 import ArrowBackIcon from '@shared/ui/Icon/Common/ArrowBackIcon';
-import {useTheme} from '@app/providers/themeProvider/ThemeProvider';
+import {useTheme} from '@shared/theme/ThemeProvider';
 
 const {width: screenWidth} = Dimensions.get('window');
 

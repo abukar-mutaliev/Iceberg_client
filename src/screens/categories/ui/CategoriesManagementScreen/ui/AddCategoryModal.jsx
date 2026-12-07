@@ -10,9 +10,9 @@ import {
     Switch
 } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { ReusableModal } from '@shared/ui/Modal/ui/ReusableModal';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Функция для генерации slug из имени
 const generateSlug = (name) => {

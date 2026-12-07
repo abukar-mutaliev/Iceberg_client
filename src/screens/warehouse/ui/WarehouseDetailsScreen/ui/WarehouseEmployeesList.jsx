@@ -8,12 +8,12 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { ProfileAvatar } from '@entities/profile/ui/ProfileAvatar';
 import { getImageUrl } from '@shared/api/api';
 import { PROCESSING_ROLE_LABELS } from '@entities/admin/lib/constants';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const WarehouseEmployeesList = ({ warehouseId, employees, loading, error }) => {
     const navigation = useNavigation();

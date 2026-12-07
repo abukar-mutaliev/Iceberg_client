@@ -1,9 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { feedbackApi } from '../api/feedbackApi';
-import {
-    invalidateSupplierRating,
-    setSupplierRating,
-} from '@entities/supplier/model/slice';
+import { invalidateSupplierRating, setSupplierRating } from '@entities/supplier/@x/feedback';
 
 const SUPPLIER_FEEDBACKS_CACHE_MS = 5 * 60 * 1000;
 

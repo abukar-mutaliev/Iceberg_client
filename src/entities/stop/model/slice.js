@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { stopApi } from '../api/stopApi';
-import {driverApi} from "@entities/driver";
+import { driverApi } from "@entities/driver/@x/stop";
 
 const initialState = {
     stops: [],

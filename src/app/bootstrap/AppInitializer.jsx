@@ -3,13 +3,13 @@ import { Button, StyleSheet, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { useChatSocket } from '@entities/chat/hooks/useChatSocket';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useAppBootstrap } from './useAppBootstrap';
 import { useAppResumeAuthSync } from './useAppResumeAuthSync';
 import { useAppUpdateCheck } from './useAppUpdateCheck';
 import { useStopsHomeWidget } from '@features/homeScreenWidget/useStopsHomeWidget';
 import { persistor } from '@app/store/store';
-import { startAppActivity, subscribeAppActivity } from './appActivity';
+import { startAppActivity, subscribeAppActivity } from '@shared/lib/appActivity';
 
 startAppActivity();
 

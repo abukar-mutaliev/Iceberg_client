@@ -6,7 +6,7 @@
 import React, { useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Platform, Linking } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { Color, FontFamily } from '@app/styles/GlobalStyles';
+import { Color, FontFamily } from '@shared/styles/GlobalStyles';
 
 export const PaymentWebView = ({
     paymentUrl,

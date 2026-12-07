@@ -6,9 +6,9 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { ProductManagementHeader } from './ProductManagementHeader';
 import { ProductManagementCard } from './ProductManagementCard';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { useProductManagement } from '@entities/product';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ProductManagementScreen = ({ route }) => {
     const navigation = useNavigation();

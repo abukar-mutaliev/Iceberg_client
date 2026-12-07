@@ -1,9 +1,9 @@
 import * as React from "react";
 import { useMemo } from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
-import Instance from "@screens/stop/ui/StopDetailsScreen/ui/Instance";
+import Instance from "./Instance";
 import IceCreamTruckIcon from "@shared/ui/Icon/MainScreen/IceCreamTruckIcon";
-import { useTheme } from "@app/providers/themeProvider/ThemeProvider";
+import { useTheme } from "@shared/theme/ThemeProvider";
 import { useNextDistrictStopSlides } from "../hooks/useNextDistrictStopSlides";
 
 export const DriverLocator = ({ onPress }) => {

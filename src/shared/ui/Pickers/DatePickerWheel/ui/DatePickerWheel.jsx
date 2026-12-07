@@ -9,7 +9,7 @@ import {
     Dimensions,
     Animated} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 
 const { width, height } = Dimensions.get('window');

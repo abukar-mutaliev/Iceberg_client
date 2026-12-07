@@ -1,6 +1,6 @@
 import 'react-native-gesture-handler';
 import './src/polyfills/interactionManager';
-import './src/shared/services/chatNotificationActions';
+import './src/entities/notification/lib/push/chatNotificationActions';
 import { registerRootComponent } from 'expo';
 
 import App from "@app/App";

@@ -3,7 +3,7 @@ import { Animated, View, StyleSheet } from 'react-native';
 import { PanGestureHandler, State } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { MessageBubble } from './MessageBubble';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const SWIPE_THRESHOLD = 80; // Минимальная дистанция свайпа для триггера (увеличено для предотвращения случайных срабатываний)
 const MAX_TRANSLATE = 100; // Максимальное смещение при свайпе

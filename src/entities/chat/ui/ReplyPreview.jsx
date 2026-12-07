@@ -3,8 +3,8 @@ import { useSelector } from 'react-redux';
 import {View, Text, TouchableOpacity, StyleSheet, Image} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { getImageUrl } from '@shared/api/api';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { getAssistantSenderName } from '@features/ai-assistant';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { getAssistantSenderName } from '@entities/chat/lib/isAssistantRoom';
 import { isAppSurveyMessage, APP_SURVEY_PREVIEW } from '@entities/chat/lib/appSurveyMessage';
 
 /**

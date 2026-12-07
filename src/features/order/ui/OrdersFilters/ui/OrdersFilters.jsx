@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { DatePickerWheel } from '@shared/ui/Pickers/DatePickerWheel';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@shared/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@entities/order/ui/OrderDetailsStyles';
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
 import { districtApi } from '@entities/district/api/districtApi';
 import {

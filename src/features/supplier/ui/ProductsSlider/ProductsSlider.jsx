@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, memo } from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import Text from '@shared/ui/Text/Text';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');

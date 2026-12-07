@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { View, Image, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { Border } from '@app/styles/GlobalStyles';
+import { Border } from '@shared/styles/GlobalStyles';
 
 export const AttachmentPreview = memo(({ files = [], onRemove }) => {
 

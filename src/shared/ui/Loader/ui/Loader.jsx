@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet, Text, Animated } from 'react-native';
-import { Color } from '@app/styles/GlobalStyles';
+import { Color } from '@shared/styles/GlobalStyles';
 
 // Компонент анимированного лоадера в стиле YouTube
 const YouTubeLoader = ({ color = Color.purpleSoft, text = 'Загружаем данные...' }) => {

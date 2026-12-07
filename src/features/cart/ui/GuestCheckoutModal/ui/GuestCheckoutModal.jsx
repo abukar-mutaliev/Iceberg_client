@@ -7,9 +7,9 @@ import {
     Modal,
     Dimensions} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 import { AuthDialog } from "@entities/auth/ui/AuthDialog";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width: screenWidth } = Dimensions.get('window');
 

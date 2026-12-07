@@ -6,8 +6,8 @@ import {
     StyleSheet,
 } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { Color, FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import IconRight from '@shared/ui/Icon/Profile/IconRight';
 
 export const AdminMenuItem = ({ icon, title, onPress, color, badgeCount = 0 }) => {

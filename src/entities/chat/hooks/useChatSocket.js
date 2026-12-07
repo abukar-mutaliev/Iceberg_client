@@ -5,7 +5,7 @@ import io from 'socket.io-client/dist/socket.io.js';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { getBaseUrl } from '@shared/api/api';
 import { featureFlags } from '@shared/config/featureFlags';
-import { subscribeAppActivity } from '@app/bootstrap/appActivity';
+import { subscribeAppActivity } from '@shared/lib/appActivity';
 import { scheduleChatResumeSync } from '@entities/chat/lib/chatResumeSync';
 import { enrichStopChatMessageFromStore } from '@entities/chat/lib/enrichStopChatMessageFromStore';
 import {
@@ -29,7 +29,7 @@ import {
 import { selectLastActivityType } from '@entities/chat/model/selectors';
 import { setGlobalSocket, getActivityTypeCache, setActivityTypeCache } from './useChatSocketActions';
 import { playReceiveSound } from '@entities/chat/lib/receiveSound';
-import pushNotificationService from '@shared/services/PushNotificationService';
+import { pushNotificationService } from '@entities/notification/@x/chat';
 
 const getUserDistrictIdsFromUser = (user) => {
   if (!user) return [];

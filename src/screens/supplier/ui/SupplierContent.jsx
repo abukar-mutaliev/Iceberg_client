@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useRef } from 'react';
 import { View, StyleSheet, Dimensions, RefreshControl, Text as RNText, Pressable } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import Text from '@shared/ui/Text/Text';
 import { ProductsSlider } from '@features/supplier/ui/ProductsSlider/ProductsSlider';
 import { SupplierHeader } from '@features/supplier/ui/SupplierHeader/SupplierHeader';
@@ -10,7 +10,7 @@ import { ScrollableBackgroundGradient } from '@shared/ui/BackgroundGradient';
 import { resetCurrentProduct } from "@entities/product";
 import { useDispatch, useSelector } from 'react-redux';
 import { selectUser } from '@entities/auth';
-import { Color, FontFamily, FontSize, Border, Shadow, Padding } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border, Shadow, Padding } from '@shared/styles/GlobalStyles';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
 
 const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get('window');

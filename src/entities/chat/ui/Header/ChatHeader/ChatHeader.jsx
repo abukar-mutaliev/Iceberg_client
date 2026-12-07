@@ -3,10 +3,11 @@ import { View, Text, TouchableOpacity, Image, StyleSheet, Pressable } from 'reac
 import { getImageUrl } from '@shared/api/api';
 import { MenuDotsIcon } from '@shared/ui/Icon/MenuDotsIcon';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useChatHeaderData } from './hooks/useChatHeaderData';
 import { useChatHeaderActions } from './hooks/useChatHeaderActions';
-import { isOfficialSupportRoom, SupportAvatar } from '@features/help';
+import { isOfficialSupportRoom } from '@entities/chat/lib/isOfficialSupportRoom';
+import { SupportAvatar } from '@entities/chat/ui/SupportAvatar';
 import { ChatWallpaperPicker } from '../../ChatWallpaperPicker';
 
 // ============ MEMOIZED COMPONENTS ============

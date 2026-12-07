@@ -18,7 +18,7 @@ import {
     MonthlySummaryCard
 } from './components';
 import { useAuth } from '@entities/auth/hooks/useAuth';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const EmployeeRewardsScreen = React.memo(({ navigation }) => {
     const route = useRoute();

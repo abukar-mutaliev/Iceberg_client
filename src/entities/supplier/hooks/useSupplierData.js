@@ -9,7 +9,7 @@ import {
     selectSuppliersLoading,
     selectSuppliersError
 } from '../model/selectors';
-import { fetchSupplierFeedbacks } from '@entities/feedback/model/slice';
+import { fetchSupplierFeedbacks } from '@entities/feedback/@x/supplier';
 import { 
     selectAllSupplierFeedbacks,
     selectSupplierProductsBySupplierId 

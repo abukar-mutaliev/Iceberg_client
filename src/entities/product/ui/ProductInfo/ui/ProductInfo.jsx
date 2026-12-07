@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import {Color as colors, FontFamily, FontSize} from '@app/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import {Color as colors, FontFamily, FontSize} from '@shared/styles/GlobalStyles';
 
 export const ProductInfo = ({ type, name, category }) => {
     const { colors } = useTheme();

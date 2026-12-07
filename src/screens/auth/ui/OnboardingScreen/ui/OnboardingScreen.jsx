@@ -17,7 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { markProfileCompleted, loadUserProfile, selectCurrentAuthUser } from '@entities/auth';
 import { updateProfile } from '@entities/profile';
 import { CustomTextInput } from '@shared/ui/CustomTextInput/CustomTextInput';

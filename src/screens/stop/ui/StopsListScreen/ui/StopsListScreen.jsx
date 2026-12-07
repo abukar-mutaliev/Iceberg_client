@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, RefreshControl, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { CommonActions, useRoute, useFocusEffect } from '@react-navigation/native';
-import { Color, FontFamily, FontSize, CommonStyles } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, CommonStyles } from '@shared/styles/GlobalStyles';
 import { Loader } from "@shared/ui/Loader";
 import {
     selectStops,
@@ -19,12 +19,12 @@ import { hasPublicVisibleTime } from '@entities/stop/lib/getNextDistrictStop';
 import { QuickEditStopTimeModal } from '@features/stop/quickEditStopTime';
 import { ApplyRoutePostModal } from '@features/stop/applyRoutePost';
 import { BackButton } from "@shared/ui/Button/BackButton";
-import { InteractiveMap } from "@shared/ui/InteractiveMapIngushetia";
+import { InteractiveMap } from "@entities/district/ui/InteractiveMapIngushetia";
 import { SearchIcon } from "@shared/ui/Icon/SearchIcon";
 import CloseIcon from "@shared/ui/Icon/Profile/CloseIcon";
 import { navigationRef } from '@shared/utils/NavigationRef';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 const parseStopDateTime = (value) => {

@@ -11,7 +11,7 @@ import {
   Image,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
-import { Color, FontFamily, FontSize, Border, Shadow, Padding } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border, Shadow, Padding } from '@shared/styles/GlobalStyles';
 import { normalize } from '@shared/lib/normalize';
 import {
   useCreateReturn,

@@ -6,8 +6,8 @@ import { ErrorState } from '@shared/ui/states/ErrorState';
 import { Loader } from '@shared/ui/Loader/ui/Loader';
 import { StaticBackgroundGradient } from '@shared/ui/BackgroundGradient';
 import { useSupplierData } from '@entities/supplier';
-import { Color } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { Color } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 /**
  * Оптимизированный контейнер экрана поставщика с минимизацией рендеров

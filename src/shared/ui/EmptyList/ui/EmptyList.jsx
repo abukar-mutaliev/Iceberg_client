@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import Text from '@shared/ui/Text/Text';
 import IconProducts from "@shared/ui/Icon/Profile/IconProducts";
 import {
@@ -11,7 +11,7 @@ import {
     FontFamily,
     CommonStyles,
     Shadow
-} from "@/styles/GlobalStyles";
+} from "@shared/styles/GlobalStyles";
 
 // Получаем размеры экрана для адаптивности
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');

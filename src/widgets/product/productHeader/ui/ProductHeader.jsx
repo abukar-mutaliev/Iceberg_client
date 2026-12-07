@@ -3,8 +3,8 @@ import {View, Text, StyleSheet, Dimensions, TouchableOpacity, FlatList} from 're
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { BackButton } from '@shared/ui/Button/BackButton';
 import { ProductImage } from '@entities/product/ui/ProductImage';
-import { Color } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { Color } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ProductFavoriteButton } from "@features/productFavorite";
 import {checkIsFavorite} from "@entities/favorites";
 import {useDispatch} from "react-redux";

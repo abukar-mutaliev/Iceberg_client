@@ -24,7 +24,7 @@ import { IconEdit } from '@shared/ui/Icon/Profile/IconEdit';
 import { ImageViewerModal } from '@shared/ui/ImageViewerModal/ui/ImageViewerModal';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
 import { PROCESSING_ROLE_LABELS } from '@entities/admin/lib/constants';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ASSISTANT_CHAT_TITLE, AssistantAvatar, isAssistantRoom } from '@features/ai-assistant';
 import { selectRoomsList } from '@entities/chat/model/selectors';
 import { hideClientPhoneFields } from '@shared/lib/hideClientPhone';

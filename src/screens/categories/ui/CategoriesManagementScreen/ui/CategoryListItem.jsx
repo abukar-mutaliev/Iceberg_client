@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { IconEdit, IconDelete } from '@shared/ui/Icon/ProductManagement';
 import {CategoryIcon} from "@entities/category/ui/CategoryIcon";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Объект для соответствия имени категории и типа иконки
 const CATEGORY_ICON_MAP = {

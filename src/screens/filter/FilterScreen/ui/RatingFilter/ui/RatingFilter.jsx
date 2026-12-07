@@ -8,8 +8,8 @@ import {
     PixelRatio
 } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import {IconRight} from "@shared/ui/Icon/Profile";
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');

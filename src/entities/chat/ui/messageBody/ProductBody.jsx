@@ -2,11 +2,11 @@ import React, { memo, useState, useCallback, useRef, useEffect, useMemo } from '
 import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useDispatch, useSelector } from 'react-redux';
-import { ProductCard } from '@entities/product/ui/ProductCard';
+import { ProductCard } from '@entities/product/@x/chat';
 import { MessageReactions } from '../ReactionPicker/MessageReactions';
-import { selectIsProductDeleted, selectProductById, selectCurrentProduct } from '@entities/product/model/selectors';
-import { fetchProductById } from '@entities/product/model/slice';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { selectIsProductDeleted, selectProductById, selectCurrentProduct } from '@entities/product/@x/chat';
+import { fetchProductById } from '@entities/product/@x/chat';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useMessageStyles, useMutedIconColor, IMAGE_GRID_WIDTH } from '../messageBubble.styles';
 import { Avatar, StatusTicks, MessageTimeFooter, BubbleContainer } from './chrome';
 

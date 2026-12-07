@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily } from '@app/styles/GlobalStyles';
+import { Color, FontFamily } from '@shared/styles/GlobalStyles';
 
 export const ValidationMessage = ({
                                       message,

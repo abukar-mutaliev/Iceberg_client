@@ -78,7 +78,7 @@ showCustom({
 
 ## Стилизация
 
-Компонент использует стили из `@app/styles/GlobalStyles`:
+Компонент использует стили из `@shared/styles/GlobalStyles`:
 
 - **Colors**: success (#34C759), error (#FF3B30), warning (#FFCC00), info (primary #3339B0)
 - **Border radius**: br_3xs (10px)

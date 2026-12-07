@@ -7,7 +7,7 @@ import {
     Dimensions
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { Color, FontFamily } from '@app/styles/GlobalStyles';
+import { Color, FontFamily } from '@shared/styles/GlobalStyles';
 import {
     CHOICE_TYPE_LABELS,
     ALTERNATIVE_TYPE_COLORS

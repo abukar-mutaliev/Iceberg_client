@@ -4,9 +4,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import ChatApi from '@entities/chat/api/chatApi';
 import { markAsRead, setActiveRoom } from '@entities/chat/model/slice';
 import { selectRoomsList } from '@entities/chat/model/selectors';
-import PushNotificationService from '@shared/services/PushNotificationService';
+import PushNotificationService from '@entities/notification/lib/push/PushNotificationService';
 import { ASSISTANT_CHAT_TITLE } from '../constants';
-import { isAssistantRoom } from '../lib/isAssistantRoom';
+import { isAssistantRoom } from '@entities/chat/lib/isAssistantRoom';
 import {
     ASSISTANT_DRAFT_CACHE_KEY,
     getAssistantCacheKey,

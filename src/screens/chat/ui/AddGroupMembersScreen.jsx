@@ -14,7 +14,7 @@ import { addMembers, fetchRoom } from '@entities/chat/model/slice';
 import ChatApi from '@entities/chat/api/chatApi';
 import { getImageUrl } from '@shared/api/api';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { hideClientPhoneFields } from '@shared/lib/hideClientPhone';
 
 export const AddGroupMembersScreen = ({ route, navigation }) => {

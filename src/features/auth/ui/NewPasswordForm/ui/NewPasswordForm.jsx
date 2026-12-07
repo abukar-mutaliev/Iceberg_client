@@ -12,7 +12,7 @@ import { completePasswordReset, clearError } from '@entities/auth';
 import { CustomTextInput } from '@shared/ui/CustomTextInput/CustomTextInput';
 import { normalize, normalizeFont } from "@shared/lib/normalize";
 import { useGlobalAlert } from '@shared/ui/CustomAlert';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const NewPasswordForm = ({ confirmResetToken, onSuccess, onBack }) => {
     const dispatch = useDispatch();

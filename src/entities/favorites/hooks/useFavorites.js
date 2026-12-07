@@ -17,7 +17,7 @@ import {
     selectProductStatus,
     selectFavoritesWithDetails
 } from '../model/selectors';
-import { useAuth } from '@entities/auth/hooks/useAuth';
+import { useAuth } from '@entities/auth/@x/favorites';
 
 /**
  * Оптимизированный хук для работы с избранными товарами

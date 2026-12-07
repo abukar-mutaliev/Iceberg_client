@@ -8,7 +8,7 @@ import { WarehouseDetailsContent } from './WarehouseDetailsContent';
 import { LoadingState } from '@shared/ui/states/LoadingState';
 import { ErrorState } from '@shared/ui/states/ErrorState';
 import { fetchWarehouses } from '@entities/warehouse/model/slice';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 export const WarehouseDetailsScreen = ({ navigation }) => {

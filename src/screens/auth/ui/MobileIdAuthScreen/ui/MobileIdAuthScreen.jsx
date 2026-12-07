@@ -14,7 +14,7 @@ import { fetchProfile } from '@entities/profile';
 import { BackButton } from '@shared/ui/Button/BackButton';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
 import { getUserFriendlyError, NETWORK_ERROR_MESSAGE } from '@shared/lib/errorMessages';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // URL страницы с виджетом MobileID (размещена на публичном HTTPS-домене).
 // Переопределяется через EXPO_PUBLIC_MOBILEID_WIDGET_URL.

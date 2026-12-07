@@ -21,8 +21,8 @@ import { BrandFilter } from './BrandFilter';
 import { RatingFilter } from './RatingFilter';
 import { QuantityFilter } from './QuantityFilter';
 
-import { FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 import {
     setFilterCriteria,

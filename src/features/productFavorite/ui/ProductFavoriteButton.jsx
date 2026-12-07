@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, memo } from 'react';
 import { TouchableOpacity, StyleSheet, Animated, ActivityIndicator } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { useNavigation } from '@react-navigation/native';
 import { useFavoriteStatus } from '@entities/favorites';

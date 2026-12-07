@@ -2,8 +2,8 @@ import React, {useCallback, useMemo} from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, PixelRatio } from 'react-native';
 import { Clock, X } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { removeSearchQuery, selectSearchHistoryItems } from "@entities/search";
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');

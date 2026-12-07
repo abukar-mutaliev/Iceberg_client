@@ -19,8 +19,8 @@ import {
     selectProfile,
     selectProfileLoading,
     selectProfileError
-} from '@entities/profile';
-import { useAuth } from '@entities/auth/hooks/useAuth';
+} from '@entities/profile/@x/product';
+import { useAuth } from '@entities/auth/@x/product';
 import productsApiService from '@entities/product/api/productsApi';
 
 /**

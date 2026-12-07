@@ -7,9 +7,9 @@ import { fetchCategories } from '@entities/category';
 import { fetchProfile } from '@entities/profile';
 import Text from '@shared/ui/Text/Text';
 import { IconChange } from "@shared/ui/Icon/Profile";
-import { Color, FontFamily } from "@app/styles/GlobalStyles";
+import { Color, FontFamily } from "@shared/styles/GlobalStyles";
 import { useAuth } from "@entities/auth/hooks/useAuth";
-import { EditProductModal } from "@widgets/product/EditProductModal";
+import { EditProductModal } from "@features/product/editProduct";
 import { GlobalAlert } from '@shared/ui/CustomAlert';
 
 

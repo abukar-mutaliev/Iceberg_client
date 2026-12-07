@@ -2,7 +2,7 @@ import React, {useState, useMemo, useRef, useEffect} from 'react';
 import {View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView, Pressable, Animated, Dimensions, KeyboardAvoidingView, Platform} from 'react-native';
 import {PanGestureHandler, State} from 'react-native-gesture-handler';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {useTheme} from '@app/providers/themeProvider/ThemeProvider';
+import {useTheme} from '@shared/theme/ThemeProvider';
 
 /**
  * Компонент для отображения реакций на сообщение

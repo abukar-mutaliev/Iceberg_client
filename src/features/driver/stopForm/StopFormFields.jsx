@@ -7,7 +7,7 @@ import {
     TextInput,
     ActivityIndicator,
 } from 'react-native';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { CustomDatePicker, CustomTimePicker } from '@shared/ui/Pickers/CustomDatePicker';
 import { PhotoSection } from '@features/driver/addDriverStop/ui/PhotoSection';
 import { LocationInput } from '@features/driver/addDriverStop/ui/LocationInput';
@@ -16,10 +16,10 @@ import { logData } from '@shared/lib/logger';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { DriverPicker } from '@features/driver/DriverPicker';
 import { StopProductsSelector } from '@features/driver/addDriverStop/ui/StopProductsSelector';
-import { FormSection, FormField } from '@features/driver/addDriverStop/ui/FormField';
+import { FormSection, FormField } from '@shared/ui/FormField/FormField';
 import { FormProgressBar } from '@features/driver/addDriverStop/ui/FormProgressIndicator';
 import { FormHint, InfoBanner } from '@features/driver/addDriverStop/ui/FormQuickActions';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const WEEK_DAYS = [
     { label: 'Пн', value: 1 },

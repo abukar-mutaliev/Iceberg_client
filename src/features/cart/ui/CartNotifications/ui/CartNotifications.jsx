@@ -6,7 +6,7 @@ import {
     StyleSheet,
 } from 'react-native';
 import { normalize } from "@shared/lib/normalize";
-import { FontFamily } from "@app/styles/GlobalStyles";
+import { FontFamily } from "@shared/styles/GlobalStyles";
 
 // Упрощенный компонент уведомления без анимаций
 const NotificationItem = React.memo(({ notification, onDismiss }) => {

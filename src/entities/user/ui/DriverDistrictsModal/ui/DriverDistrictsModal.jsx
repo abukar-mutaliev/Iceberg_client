@@ -11,12 +11,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import CloseIcon from '@shared/ui/Icon/Profile/CloseIcon';
 import { IconCheck } from '@shared/ui/Icon/Common';
-import { fetchAllDistricts } from '@entities/district/model/slice';
+import { fetchAllDistricts } from '@entities/district/@x/user';
 import { driverApi } from '@entities/user/api/userApi';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const DriverDistrictsModal = ({ 
     visible, 

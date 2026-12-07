@@ -3,7 +3,7 @@ import { Image as RNImage, View, StyleSheet, Text } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { formatImageUrl } from '@shared/api/api';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const MAX_RETRIES = 3;
 const BASE_RETRY_DELAY = 1500;

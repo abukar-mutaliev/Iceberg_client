@@ -1,4 +1,4 @@
-import { darkPalette } from '@app/styles/themeConfig';
+import { darkPalette } from '@shared/theme/themeConfig';
 
 export const CHAT_WALLPAPER_STORAGE_KEY = '@iceberg:chatWallpaper';
 export const DEFAULT_CHAT_WALLPAPER_ID = 'classic';

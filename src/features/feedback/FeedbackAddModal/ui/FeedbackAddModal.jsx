@@ -17,7 +17,7 @@ import {
     Dimensions,
 } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useDispatch, useSelector } from 'react-redux';

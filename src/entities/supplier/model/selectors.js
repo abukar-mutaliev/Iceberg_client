@@ -1,5 +1,5 @@
 import { createSelector } from '@reduxjs/toolkit';
-import {selectFeedbackState} from "@entities/feedback/model/selectors";
+import { selectFeedbackState } from "@entities/feedback/@x/supplier";
 
 // Константы для предотвращения создания новых ссылок
 const EMPTY_ARRAY = [];

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { Platform } from 'react-native';
 import { CardStyleInterpolators } from '@react-navigation/stack';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import {
     cardStackTransition,
     productChainTransition,

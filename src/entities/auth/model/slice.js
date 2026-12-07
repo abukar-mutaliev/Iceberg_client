@@ -2,7 +2,7 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { authApi } from '@entities/auth/api/authApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {api, authService, getBaseUrl, createProtectedRequest, isNetworkError} from '@shared/api/api';
-import { fetchNotificationSettings } from '@entities/notification/model/slice';
+import { fetchNotificationSettings, getPushNotificationService } from '@entities/notification/@x/auth';
 
 const STORAGE_KEYS = {
     TOKENS: 'tokens',
@@ -568,7 +568,7 @@ export const logout = createAsyncThunk(
         try {
             // Деактивируем OneSignal токен перед выходом
             try {
-                const PushNotificationService = require('@shared/services/PushNotificationService').default;
+                const PushNotificationService = getPushNotificationService();
                 await PushNotificationService.clearUserContext();
             } catch (pushError) {
                 // Ошибка деактивации push-токена игнорируется

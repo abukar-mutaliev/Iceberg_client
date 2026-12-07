@@ -7,9 +7,9 @@ import {
     ActivityIndicator,
 } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const ModernStockStatsCard = ({ stats, loading, selectedFilter, onFilterPress }) => {
     const { colors, isDark } = useTheme();

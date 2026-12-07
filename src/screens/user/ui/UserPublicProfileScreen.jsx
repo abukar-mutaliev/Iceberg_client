@@ -12,7 +12,7 @@ import { selectRoomsList } from '@entities/chat/model/selectors';
 import CallIcon from '@shared/ui/Chat/CallIcon';
 import ChatIcon from '@shared/ui/Chat/ChatIcon';
 import { PROCESSING_ROLE_LABELS } from '@entities/admin/lib/constants';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const UserPublicProfileScreen = ({ route, navigation }) => {
     const { colors, isDark } = useTheme();

@@ -10,7 +10,7 @@ import {
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import Text from '@shared/ui/Text/Text';
 import CloseIcon from '@shared/ui/Icon/Profile/CloseIcon';
 import { SafeFonts } from '@shared/lib/fontUtils';

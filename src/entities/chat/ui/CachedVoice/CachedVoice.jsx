@@ -15,7 +15,7 @@ import { createSoundAsync, setPlaybackAudioModeAsync } from '@entities/chat/lib/
 import * as FileSystem from 'expo-file-system/legacy';
 import { getBaseUrl, getImageUrl } from '@shared/api/api';
 import { audioManager } from '../../lib/audioManager';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // ============================================================================
 // УТИЛИТЫ И КОНСТАНТЫ

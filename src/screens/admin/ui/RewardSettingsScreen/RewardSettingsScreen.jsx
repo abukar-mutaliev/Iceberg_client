@@ -18,7 +18,7 @@ import { useAuth } from '@entities/auth/hooks/useAuth';
 import { getBaseUrl } from '@/shared/api/api';
 import { HeaderWithBackButton } from '@/shared/ui/HeaderWithBackButton';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const RewardSettingsScreen = () => {
     const dispatch = useDispatch();

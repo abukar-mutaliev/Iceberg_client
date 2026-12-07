@@ -26,10 +26,10 @@ import { Loader } from "@shared/ui/Loader";
 import { ReliableImage, normalizeImageSource } from '@shared/ui/ReliableImage';
 import { getOrderProgress, wasOrderPaid } from '@shared/lib/orderUtils';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND, OrderDetailsScreenThemeProvider } from '@shared/ui/OrderDetailsStyles';
-import { OrderDetailsBackButton } from '@shared/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
-import { exitMyOrdersScreen } from '@screens/payment/ui/PaymentScreen/utils/paymentNavigation';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND, OrderDetailsScreenThemeProvider } from '@entities/order/ui/OrderDetailsStyles';
+import { OrderDetailsBackButton } from '@entities/order/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
+import { exitMyOrdersScreen } from '@entities/payment/lib/paymentNavigation';
 import { 
     useOrderAlternatives, 
     ChoiceNotificationBanner,

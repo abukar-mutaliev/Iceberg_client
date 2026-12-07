@@ -18,13 +18,13 @@ import {
 } from '@entities/profile';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { useProfileInfo } from "@features/profile/ui/ProfileInfo/model/useProfileInfo";
-import { Color, FontFamily } from "@app/styles/GlobalStyles";
+import { Color, FontFamily } from "@shared/styles/GlobalStyles";
 import IconRight from "@shared/ui/Icon/Profile/IconRight";
 import CustomButton from "@shared/ui/Button/CustomButton";
 import { useAuth } from "@entities/auth/hooks/useAuth";
 import { useLogout } from '@entities/auth/hooks/useLogout';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ProfileInfo = ({ onProductPress }) => {
     const navigation = useNavigation();

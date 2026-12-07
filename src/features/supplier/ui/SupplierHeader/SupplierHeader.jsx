@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import Text from '@shared/ui/Text/Text';
 import { AvatarPlaceholder } from "@shared/ui/Icon/DetailScreenIcons";
 import { SupplierRatingFromRedux } from '@entities/supplier';
-import { Color, FontFamily, FontSize } from "@app/styles/GlobalStyles";
+import { Color, FontFamily, FontSize } from "@shared/styles/GlobalStyles";
 import { useImageViewer } from '@shared/lib/hooks/useImageViewer';
 import { SupplierAvatarViewer } from '@features/supplier/ui/SupplierAvatarViewer/SupplierAvatarViewer';
 import {BackButton} from "@shared/ui/Button/BackButton";

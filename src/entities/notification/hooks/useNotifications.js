@@ -2,19 +2,15 @@ import { useEffect, useCallback, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppState, Platform } from 'react-native';
 
-import { selectUser } from '@entities/auth';
-import PushNotificationService from "@shared/services/PushNotificationService";
-import OneSignalService from '@shared/services/OneSignalService';
+import { selectUser } from '@entities/auth/@x/notification';
+import PushNotificationService from "@entities/notification/lib/push/PushNotificationService";
+import OneSignalService from '@entities/notification/lib/push/OneSignalService';
 import {
     fetchNotifications,
     fetchUnreadCount,
-    fetchStopNotifications,
-    fetchOrderNotifications,
-    performBulkOperation,
-    addNotification,
-    updateNotificationData
+    addNotification
 } from '../model/slice';
-import { fetchAllStops, clearStopCache } from "@entities/stop";
+import { fetchAllStops, clearStopCache } from "@entities/stop/@x/notification";
 
 export const useNotifications = (navigation) => {
     const dispatch = useDispatch();
@@ -299,58 +295,6 @@ export const useNotifications = (navigation) => {
         }
     }, [dispatch, user?.role]);
 
-    // НОВЫЕ функции для работы с обновленными возможностями
-
-    /**
-     * Получить уведомления об остановке
-     */
-    const getStopNotifications = useCallback(async (stopId) => {
-        try {
-            const result = await dispatch(fetchStopNotifications(stopId)).unwrap();
-            console.log('✅ Stop notifications loaded:', result);
-            return result;
-        } catch (error) {
-            console.error('❌ Error loading stop notifications:', error);
-            throw error;
-        }
-    }, [dispatch]);
-
-    /**
-     * Получить уведомления о заказе
-     */
-    const getOrderNotifications = useCallback(async (orderId) => {
-        try {
-            const result = await dispatch(fetchOrderNotifications(orderId)).unwrap();
-            console.log('✅ Order notifications loaded:', result);
-            return result;
-        } catch (error) {
-            console.error('❌ Error loading order notifications:', error);
-            throw error;
-        }
-    }, [dispatch]);
-
-    /**
-     * Массовые операции с уведомлениями
-     */
-    const performBulkNotificationOperation = useCallback(async (notificationIds, action) => {
-        try {
-            console.log('🔄 Performing bulk operation:', { notificationIds, action });
-            const result = await dispatch(performBulkOperation({ notificationIds, action })).unwrap();
-            console.log('✅ Bulk operation completed:', result);
-            return result;
-        } catch (error) {
-            console.error('❌ Error in bulk operation:', error);
-            throw error;
-        }
-    }, [dispatch]);
-
-    /**
-     * Обновить навигационные данные уведомления
-     */
-    const updateNotificationNavigationData = useCallback((notificationId, data) => {
-        dispatch(updateNotificationData({ notificationId, data }));
-    }, [dispatch]);
-
     const updateBadgeCount = useCallback((count) => {
         PushNotificationService.setBadgeCount(count);
     }, []);
@@ -404,13 +348,7 @@ export const useNotifications = (navigation) => {
         clearBadge,
         clearAllNotifications,
         checkTokenStatus,
-        forceTokenRefresh,
-
-        // НОВЫЕ методы
-        getStopNotifications,
-        getOrderNotifications,
-        performBulkNotificationOperation,
-        updateNotificationNavigationData
+        forceTokenRefresh
     };
 };
 

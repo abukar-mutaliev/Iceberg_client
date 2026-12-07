@@ -18,7 +18,7 @@ import * as Contacts from 'expo-contacts';
 import ChatApi from '@entities/chat/api/chatApi';
 import { useSelector } from 'react-redux';
 import { getImageUrl } from '@shared/api/api';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ContactPicker = ({ visible, onClose, onSelect, initialMode = 'app' }) => {
   const { colors, isDark } = useTheme();

@@ -8,7 +8,7 @@ import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { useAuth } from "@entities/auth/hooks/useAuth";
 import { useLogout } from '@entities/auth/hooks/useLogout';
 import {BackButton} from "@shared/ui/Button/BackButton";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ProfileHeader = () => {
     const navigation = useNavigation();

@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { isDarkThemeEnabled, palettes } from '@app/styles/themeConfig';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { isDarkThemeEnabled, palettes } from '@shared/theme/themeConfig';
 import { CHAT_WALLPAPERS, getChatWallpaper } from '../lib/chatWallpapers';
 import { setChatWallpaper, useChatWallpaperSelection } from '../hooks/useChatWallpaper';
 import { ChatWallpaperLayer } from './ChatBackground';

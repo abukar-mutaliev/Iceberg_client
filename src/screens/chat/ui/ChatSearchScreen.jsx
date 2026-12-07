@@ -21,7 +21,7 @@ import { ContactPicker } from '@entities/chat/ui/ContactPicker/ContactPicker';
 import { PermissionInfoModal } from '@entities/chat/ui/Composer/components/PermissionInfoModal';
 import { selectRoomsList } from '@entities/chat/model/selectors';
 import { debounce } from 'lodash';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import {
   AssistantAvatar,
   ASSISTANT_CHAT_TITLE,

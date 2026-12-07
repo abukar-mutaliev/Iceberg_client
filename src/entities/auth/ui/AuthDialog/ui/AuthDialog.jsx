@@ -8,7 +8,7 @@ import {
     Animated,
     Dimensions
 } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import Text from '@shared/ui/Text/Text';
 import CloseIcon from "@shared/ui/Icon/Profile/CloseIcon";
 

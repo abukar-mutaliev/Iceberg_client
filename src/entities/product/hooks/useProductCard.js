@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useCartProduct } from '@entities/cart';
+import { useCartProduct } from '@entities/cart/@x/product';
 import { getUploadsBaseUrl } from '@shared/api/api';
 import { useProductBox } from './useProductBox';
 

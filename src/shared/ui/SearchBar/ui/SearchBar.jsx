@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { View, TextInput, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { SearchIcon } from '@shared/ui/Icon/SearchIcon';
 import CloseIcon from '@shared/ui/Icon/Profile/CloseIcon';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const SearchBar = ({ 
     placeholder = "Поиск...",

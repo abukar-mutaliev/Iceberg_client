@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { Loader } from '@/shared/ui/Loader';
 import { createStyles } from '../styles/EmployeeRewardsScreen.styles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const LoadingState = React.memo(() => {
     const { colors, isDark } = useTheme();

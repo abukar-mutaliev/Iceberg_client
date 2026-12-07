@@ -1,1 +1,0 @@
-export { AdminProductEditForm } from './ui/AdminProductEditForm'

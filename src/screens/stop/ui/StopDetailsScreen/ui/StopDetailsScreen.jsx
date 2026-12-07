@@ -8,9 +8,9 @@ import { StopDetailsContent } from './StopDetailsContent';
 import { LoadingState } from '@shared/ui/states/LoadingState';
 import { ErrorState } from '@shared/ui/states/ErrorState';
 import IceCreamTruckIcon from '@shared/ui/Icon/MainScreen/IceCreamTruckIcon';
-import { Color } from '@app/styles/GlobalStyles';
+import { Color } from '@shared/styles/GlobalStyles';
 import { selectStopById, selectStops, fetchAllStops, clearStopCache, fetchDriverStops, activateStop, skipStop, completeStop, cancelStop } from "@entities/stop";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 export const StopDetailsScreen = ({ navigation }) => {

@@ -3,8 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView, ActivityIn
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { TextInput } from 'react-native';
 import { ORDER_STATUS_COLORS, ORDER_STATUS_ICONS, CONSTANTS, getStageCompletionHint, getStatusLabel } from '@entities/order';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { useOrderDetailsScreenBackground } from '@shared/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { useOrderDetailsScreenBackground } from '@entities/order/ui/OrderDetailsStyles';
 
 const ON_PRIMARY_COLOR = '#FFFFFF';
 

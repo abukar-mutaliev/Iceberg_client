@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { fetchAllStops, selectStops } from '@entities/stop';
-import { subscribeAppActivity, isAppActive } from '@app/bootstrap/appActivity';
+import { subscribeAppActivity, isAppActive } from '@shared/lib/appActivity';
 import { selectCurrentUserComplete } from '@entities/user/model/selectors';
 import {
     LOADING_WIDGET_PROPS,

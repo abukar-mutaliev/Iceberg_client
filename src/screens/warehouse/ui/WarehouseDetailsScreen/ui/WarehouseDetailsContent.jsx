@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Platform, Alert, Linking, Act
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector, useDispatch } from 'react-redux';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import MapView, { Marker } from 'react-native-maps';
 import Constants from 'expo-constants';
 import { selectUser } from '@entities/auth/model/selectors';
@@ -13,12 +13,12 @@ import WarehouseService from '@entities/warehouse/api/warehouseApi';
 import { getImageUrl } from '@shared/api/api';
 import { WarehouseProductsList } from './WarehouseProductsList';
 import { WarehouseEmployeesList } from './WarehouseEmployeesList';
-import { AddWarehouseModal } from '@screens/district/ui/DistrictManagementScreen/AddWarehouseModal';
+import { AddWarehouseModal } from '@features/warehouse/addWarehouse/ui/AddWarehouseModal';
 import { updateWarehouse } from '@entities/warehouse/model/slice';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { loadUserProfile } from '@entities/auth/model/slice';
 import { ShareWarehouseModal } from './ShareWarehouseModal';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { selectRoomsList } from '@entities/chat/model/selectors';
 import { ASSISTANT_CHAT_TITLE, AssistantAvatar, isAssistantRoom } from '@features/ai-assistant';
 

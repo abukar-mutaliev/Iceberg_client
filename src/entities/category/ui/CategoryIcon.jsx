@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Path, G } from 'react-native-svg';
-import {Color as GlobalColor} from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import {Color as GlobalColor} from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const ConeIcon = ({ style, size = 49, color = GlobalColor.categoriesIconBlue }) => {
     const scale = size / 49;

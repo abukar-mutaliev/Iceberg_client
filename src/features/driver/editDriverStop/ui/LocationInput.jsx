@@ -4,7 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { MapModalContainer } from './MapModalContainer';
 import { normalize } from "@shared/lib/normalize";
 import { logData } from '@shared/lib/logger';
-import { Color } from '@app/styles/GlobalStyles';
+import { Color } from '@shared/styles/GlobalStyles';
 
 export const LocationInput = ({ label, value, onChange, error }) => {
   const [isMapModalVisible, setIsMapModalVisible] = useState(false);

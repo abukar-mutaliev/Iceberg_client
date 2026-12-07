@@ -1,13 +1,13 @@
 import React, { useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { navigateToAssistantChat } from '../../../lib/assistantNavigation';
+import { navigateToAssistantChat } from '@entities/chat/lib/assistantNavigation';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ASSISTANT_CHAT_TITLE } from '../../../constants';
-import { AssistantAvatar } from '../../AssistantAvatar';
+import { AssistantAvatar } from '@entities/chat/ui/AssistantAvatar';
 
 /**
  * Секция-вход в чат с ИИ-помощником (на экране Центра помощи).

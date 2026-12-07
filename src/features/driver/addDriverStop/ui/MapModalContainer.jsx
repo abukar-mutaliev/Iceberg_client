@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import UniversalMapView, { Marker } from '@shared/ui/Map/UniversalMapView';
 import { PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { logData } from '@shared/lib/logger';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import {BackButton} from "@shared/ui/Button/BackButton";

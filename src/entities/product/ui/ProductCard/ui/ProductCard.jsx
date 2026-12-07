@@ -3,11 +3,11 @@ import { View, Text, StyleSheet, Pressable, Dimensions, Platform } from 'react-n
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import PagerView from "react-native-pager-view";
-import { Color, Border, FontFamily, FontSize } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { Color, Border, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useProductCard } from "../../../hooks/useProductCard";
 import { useToast } from '@shared/ui/Toast';
-import {AddToCartButton} from "@shared/ui/Cart/ui/AddToCartButton";
+import { AddToCartButton } from "@entities/cart/@x/product";
 import {CustomSliderIndicator} from "@shared/ui/CustomSliderIndicator";
 import { ReliableImage, Placeholder as ImagePlaceholder } from '@shared/ui/ReliableImage';
 import * as navigation from "@shared/utils/NavigationRef";

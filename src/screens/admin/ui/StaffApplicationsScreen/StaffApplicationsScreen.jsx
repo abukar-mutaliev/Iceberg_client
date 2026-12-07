@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import { AdminHeader } from '@widgets/admin/AdminHeader';
 import { SearchBar } from '@shared/ui/SearchBar';
 import IconUser from '@shared/ui/Icon/Profile/IconPersona';
@@ -29,7 +29,7 @@ import {
     PROCESSING_ROLE_LABELS,
     PROCESSING_ROLE_DESCRIPTIONS
 } from '@entities/admin/lib/constants';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const STATUS_LABELS = {
     PENDING: 'На рассмотрении',

@@ -19,8 +19,8 @@ import {
     Shadow,
     Border,
     Padding
-} from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+} from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { OrderApi } from '@entities/order';
 import {
     formatAmount,

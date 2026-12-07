@@ -9,7 +9,7 @@ import { fetchProfile, selectProfileLoading, selectProfile, selectProfileError, 
 import { fetchOrderCounts } from '@entities/order';
 import { normalize } from '@shared/lib/normalize';
 import { useAuth } from "@entities/auth/hooks/useAuth";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ProfileScreen = ({ onProductPress }) => {
     const navigation = useNavigation();

@@ -24,13 +24,13 @@ import {
 } from '@entities/stockAlert';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { HeaderWithBackButton } from '@shared/ui/HeaderWithBackButton';
 import ModernStockStatsCard from '@widgets/stockAlerts/StockStatsCard';
 import ModernCriticalStockList from '@widgets/stockAlerts/CriticalStockList';
 import ModernStockAlertActions from '@widgets/stockAlerts/StockAlertActions';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const StockAlertsScreen = () => {
     const dispatch = useDispatch();

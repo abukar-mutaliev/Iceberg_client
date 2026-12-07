@@ -6,9 +6,9 @@ import { useCartAutoLoad, useCartAvailability, CartAuthHandler } from '@entities
 import { useOrderCountsBackground } from '@entities/order';
 import { AuthDialog } from "@entities/auth/ui/AuthDialog";
 import { RegistrationPromptHost } from '@features/registrationPrompt';
-import { usePushTokenAutoRegistration } from '@shared/hooks/usePushTokenAutoRegistration';
+import { usePushTokenAutoRegistration } from '@entities/notification/hooks/usePushTokenAutoRegistration';
 import { useChatCacheInit, useChatBackgroundSync } from '@entities/chat';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import ThemedStatusBar from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 // Вынесен в отдельный компонент для переиспользования

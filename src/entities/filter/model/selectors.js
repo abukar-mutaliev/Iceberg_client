@@ -1,6 +1,6 @@
 import { createSelector } from '@reduxjs/toolkit';
 // Импортируем напрямую из файлов, чтобы избежать циклической зависимости
-import { selectProducts, selectSearchResults } from '@entities/product/model/selectors';
+import { selectProducts, selectSearchResults } from '@entities/product/@x/filter';
 import { applyFiltersToProducts } from "../lib/applyFiltersToProducts";
 import { productMatchesSearchQuery } from '@shared/lib/searchText';
 

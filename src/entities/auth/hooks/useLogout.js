@@ -2,9 +2,9 @@ import { useCallback, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { CommonActions } from '@react-navigation/native';
 import { useAuth } from '@entities/auth/hooks/useAuth';
-import { useTabBar } from '@widgets/navigation/context';
-import { stopRoomsPagination } from '@entities/chat/model/slice';
-import PushNotificationService from '@shared/services/PushNotificationService';
+import { useTabBar } from '@shared/lib/tabBar';
+import { stopRoomsPagination } from '@entities/chat/@x/auth';
+import { getPushNotificationService } from '@entities/notification/@x/auth';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
 import { navigationRef } from '@shared/utils/NavigationRef';
 
@@ -60,7 +60,7 @@ export const useLogout = () => {
         setIsLoggingOut(true);
 
         try {
-            const deactivationResult = await PushNotificationService.clearUserContext();
+            const deactivationResult = await getPushNotificationService().clearUserContext();
 
             if (deactivationResult?.success) {
                 await proceedWithLogout();

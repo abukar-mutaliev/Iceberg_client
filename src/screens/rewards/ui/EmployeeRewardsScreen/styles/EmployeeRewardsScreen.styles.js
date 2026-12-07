@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
-import { palettes } from '@app/styles/themeConfig';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
+import { palettes } from '@shared/theme/themeConfig';
 
 export const createStyles = (colors, isDark = false) => StyleSheet.create({
     screen: {

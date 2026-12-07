@@ -1,9 +1,9 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Image, StyleSheet, Pressable } from 'react-native';
-import { Color, Border, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, Border, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { getImageUrl } from '@shared/api/api';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const useWarehouseStyles = () => {
     const { colors, isDark } = useTheme();

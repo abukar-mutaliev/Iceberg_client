@@ -14,8 +14,6 @@ config.resolver = {
     '@widgets': path.resolve(__dirname, 'src/widgets'),
     '@screens': path.resolve(__dirname, 'src/screens'),
     '@entities': path.resolve(__dirname, 'src/entities'),
-    '@services': path.resolve(__dirname, 'src/services'),
-    '@styles': path.resolve(__dirname, 'src/styles'),
   },
 };
 

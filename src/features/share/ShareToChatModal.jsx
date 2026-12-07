@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { fetchRooms, createRoom } from '@entities/chat/model/slice';
 import { selectRoomsList } from '@entities/chat/model/selectors';
 import { getImageUrl } from '@shared/api/api';
@@ -26,8 +26,8 @@ import { useToast } from '@shared/ui/Toast';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import ChatApi from '@entities/chat/api/chatApi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { isAssistantRoom, isAssistantUser } from '@features/ai-assistant';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { isAssistantRoom, isAssistantUser } from '@entities/chat/lib/isAssistantRoom';
 
 export const ShareToChatModal = ({
     visible,

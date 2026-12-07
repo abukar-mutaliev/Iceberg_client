@@ -11,7 +11,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { verifyResetCode, clearError } from '@entities/auth';
 import { CustomTextInput } from '@shared/ui/CustomTextInput/CustomTextInput';
 import { normalize, normalizeFont } from "@shared/lib/normalize";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ResetPasswordCodeForm = ({ resetToken, onCodeVerified, onBack }) => {
     const dispatch = useDispatch();

@@ -1,7 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { AssistantAvatar } from '../AssistantAvatar';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { AssistantAvatar } from '@entities/chat/ui/AssistantAvatar';
 import { ASSISTANT_CHAT_TITLE, ASSISTANT_SUBTITLE } from '../../constants';
 
 /**

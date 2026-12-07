@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Text from '@shared/ui/Text/Text';
 import LinesIceCream from './assets/LinesIceCream.png';
 import { SafeFonts, getSafePlatformFont } from '@shared/lib/fontUtils';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width, height } = Dimensions.get('window');
 

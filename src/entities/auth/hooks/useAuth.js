@@ -12,7 +12,7 @@ import {
 } from "@entities/auth";
 import { useDispatch, useSelector } from "react-redux";
 import { useCallback, useMemo, useRef } from "react";
-import { selectCurrentUserComplete } from "@entities/user/model/selectors";
+import { selectCurrentUserComplete } from "@entities/user/@x/auth";
 
 export const useAuth = () => {
     const dispatch = useDispatch();

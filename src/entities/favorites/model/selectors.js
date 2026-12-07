@@ -1,5 +1,5 @@
 import { createSelector } from '@reduxjs/toolkit';
-import { selectProducts } from '@entities/product';
+import { selectProducts } from '@entities/product/@x/favorites';
 
 // Константы для предотвращения создания новых ссылок
 const EMPTY_ARRAY = [];

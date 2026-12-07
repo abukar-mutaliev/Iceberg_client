@@ -1,7 +1,7 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { OrderNotificationApi } from '../api/orderNotificationApi';
-import { selectUser, selectIsAuthenticated } from '@entities/auth';
+import { selectUser, selectIsAuthenticated } from '@entities/auth/@x/order';
 
 export const useOrderNotifications = () => {
     const user = useSelector(selectUser);

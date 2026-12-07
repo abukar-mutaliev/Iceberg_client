@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import IconUser from '@shared/ui/Icon/Profile/IconPersona';
 import CustomButton from '@shared/ui/Button/CustomButton';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const EmptyUserList = ({ searchQuery, selectedRole, onRefresh }) => {
     const { colors } = useTheme();

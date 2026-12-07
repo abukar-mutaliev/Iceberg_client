@@ -9,14 +9,8 @@ import {
 import {
     selectProductById
 } from '../model/selectors';
-import {
-    fetchProductFeedbacks,
-    selectIsFeedbacksLoadedSafe
-} from '@entities/feedback';
-import {
-    fetchSupplierById,
-    selectSupplierById
-} from '@entities/supplier';
+import { fetchProductFeedbacks, selectIsFeedbacksLoadedSafe } from '@entities/feedback/@x/product';
+import { fetchSupplierById, selectSupplierById } from '@entities/supplier/@x/product';
 
 /**
  * Карточки из списков/«похожих» часто попадают в Redux без полного массива images.

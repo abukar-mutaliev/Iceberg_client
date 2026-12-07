@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { IconEdit, IconDelete } from '@shared/ui/Icon/ProductManagement';
 import { MapPinIcon } from '@shared/ui/Icon/DistrictManagement/MapPinIcon';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const DistrictListItem = ({ district, onEdit, onDelete }) => {
     const { colors, isDark } = useTheme();

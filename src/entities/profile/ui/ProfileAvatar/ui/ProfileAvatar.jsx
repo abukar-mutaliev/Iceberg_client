@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useProfileAvatar } from '../lib/useProfileAvatar';
 import { ProfileAvatarView } from './ProfileAvatarView';
-import { useAuth } from "@entities/auth/hooks/useAuth";
-import { PermissionInfoModal } from '@entities/chat/ui/Composer/components/PermissionInfoModal';
+import { useAuth } from "@entities/auth/@x/profile";
+import { PermissionInfoModal } from '@entities/chat/@x/profile';
 
 export const ProfileAvatar = ({
     profile,

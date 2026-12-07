@@ -8,7 +8,7 @@ import { PaymentApi } from '@entities/payment';
 import { CartService, clearCart } from '@entities/cart';
 import { OrderApi, fetchPendingPaymentCount } from '@entities/order';
 import { PaymentLogger } from '../utils/PaymentLogger';
-import { exitPaymentToCart, exitPaymentToMyOrders } from '../utils/paymentNavigation';
+import { exitPaymentToCart, exitPaymentToMyOrders } from '@entities/payment/lib/paymentNavigation';
 
 export const usePaymentLifecycle = ({
     params,

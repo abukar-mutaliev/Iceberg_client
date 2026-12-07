@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Color, FontFamily } from '@app/styles/GlobalStyles';
+import { Color, FontFamily } from '@shared/styles/GlobalStyles';
 import CloseIcon from "@shared/ui/Icon/Profile/CloseIcon";
 import { normalize } from '@shared/lib/normalize';
 

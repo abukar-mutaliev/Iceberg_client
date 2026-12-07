@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import {View, StyleSheet, ActivityIndicator} from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 export const LoadingState = () => {

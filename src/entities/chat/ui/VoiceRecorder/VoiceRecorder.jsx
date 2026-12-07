@@ -11,7 +11,7 @@ import {
 import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import { useChatSocketActions } from '@entities/chat/hooks/useChatSocketActions';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { audioManager } from '@entities/chat/lib/audioManager';
 import { setRecordingAudioModeAsync } from '@entities/chat/lib/expoAudio';
 

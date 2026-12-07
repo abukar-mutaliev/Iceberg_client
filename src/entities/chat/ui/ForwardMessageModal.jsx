@@ -16,8 +16,10 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import ChatApi from '@entities/chat/api/chatApi';
 import { getImageUrl } from '@shared/api/api';
 import { selectRoomsList } from '@entities/chat/model/selectors';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { AssistantAvatar, ASSISTANT_CHAT_TITLE, isAssistantRoom, isAssistantUser } from '@features/ai-assistant';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { AssistantAvatar } from '@entities/chat/ui/AssistantAvatar';
+import { ASSISTANT_CHAT_TITLE } from '@entities/chat/lib/assistantConstants';
+import { isAssistantRoom, isAssistantUser } from '@entities/chat/lib/isAssistantRoom';
 
 export const ForwardMessageModal = ({ visible, onClose, onForward, message }) => {
     const [searchQuery, setSearchQuery] = useState('');

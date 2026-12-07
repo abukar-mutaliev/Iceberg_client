@@ -10,7 +10,7 @@ import {
     selectStaffOrders,
     selectStaffOrdersLoading
 } from '@entities/order/model/selectors';
-import { loadUserProfile } from '@entities/auth/model/slice';
+import { loadUserProfile } from '@entities/auth/@x/order';
 import { CONSTANTS } from '@entities/order/lib/constants';
 
 // Cache utilities

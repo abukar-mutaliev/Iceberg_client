@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import {normalize} from "@shared/lib/normalize";
 import {CLIENT_TYPES, formatPrice} from "@entities/cart";
-import {FontFamily} from "@app/styles/GlobalStyles";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import {FontFamily} from "@shared/styles/GlobalStyles";
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Высота кастомного нижнего таб-бара без учёта safe-area inset (см. CustomTabBar).
 // SafeAreaView у CartScreen уже учитывает insets.bottom, поэтому компенсируем

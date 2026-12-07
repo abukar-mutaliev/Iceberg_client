@@ -1,6 +1,4 @@
-export { AssistantChatScreen } from './ui/AssistantChatScreen';
-export { AssistantProfileScreen } from './ui/AssistantProfileScreen';
-export { AssistantAvatar } from './ui/AssistantAvatar';
+export { AssistantAvatar } from '@entities/chat/ui/AssistantAvatar';
 export { AssistantSection } from './ui/AssistantSection';
 export { AssistantChatHeader } from './ui/AssistantChatHeader';
 export { useAiAssistant } from './hooks/useAiAssistant';
@@ -11,5 +9,5 @@ export {
     ASSISTANT_CAPABILITIES,
     ASSISTANT_ESCALATION_HINT,
 } from './constants';
-export { isAssistantRoom, isAssistantUser, getAssistantSenderName, ASSISTANT_BOT_EMAIL } from './lib/isAssistantRoom';
-export { navigateToAssistantChat } from './lib/assistantNavigation';
+export { isAssistantRoom, isAssistantUser, getAssistantSenderName, ASSISTANT_BOT_EMAIL } from '@entities/chat/lib/isAssistantRoom';
+export { navigateToAssistantChat } from '@entities/chat/lib/assistantNavigation';

@@ -12,7 +12,7 @@ import {
     clearError
 } from '@entities/category';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { AdminHeader } from '@widgets/admin/AdminHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { CategoryListItem } from './CategoryListItem';
@@ -20,7 +20,7 @@ import { AddCategoryModal } from './AddCategoryModal';
 import {ErrorState} from "@shared/ui/states/ErrorState";
 import {fetchProducts, selectProducts} from "@entities/product";
 import {CategoryIcon} from "@entities/category/ui/CategoryIcon";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const CategoriesManagementScreen = () => {
     const dispatch = useDispatch();

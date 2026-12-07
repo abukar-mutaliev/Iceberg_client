@@ -11,10 +11,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { FontFamily, FontSize, Border, Shadow, Padding } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border, Shadow, Padding } from '@shared/styles/GlobalStyles';
 import { normalize } from '@shared/lib/normalize';
 import { HeaderWithBackButton } from '@shared/ui/HeaderWithBackButton';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import {
   useProductReturns,
   useReturnPermissions,

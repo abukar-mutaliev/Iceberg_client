@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View, Image, Text, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import ArrowIcons from '@shared/ui/Icon/DetailScreenIcons/ArrowIcon';
-import { FontFamily, FontSize, Color } from "@app/styles/GlobalStyles";
+import { FontFamily, FontSize, Color } from "@shared/styles/GlobalStyles";
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import {SupplierRatingFromRedux} from "@entities/supplier";
 import { getImageUrl } from '@shared/api/api';

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import IconAdmin from '@shared/ui/Icon/IconAdmin';
 import IconUser from '@shared/ui/Icon/Profile/IconPersona';
 import IconEdit from '@shared/ui/Icon/Profile/IconEdit';
@@ -9,12 +9,12 @@ import IconDelete from '@shared/ui/Icon/Profile/IconDelete';
 import IconSettings from '@shared/ui/Icon/Profile/IconSettings';
 import { USER_ROLES_DISPLAY, USER_CARD_COLORS } from '@entities/user/model/constants';
 import { getClientDisplayName } from '@entities/user/lib/getClientDisplayName';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Пытаемся импортировать константы должностей с фолбэком
 let PROCESSING_ROLE_LABELS = {};
 try {
-    const { PROCESSING_ROLE_LABELS: importedLabels } = require('@entities/admin/lib/constants');
+    const { PROCESSING_ROLE_LABELS: importedLabels } = require('@entities/admin/@x/user');
     PROCESSING_ROLE_LABELS = importedLabels || {};
 } catch (error) {
     console.warn('Failed to import PROCESSING_ROLE_LABELS:', error);

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { FontFamily, FontSize, Color, Border } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Color, Border } from '@shared/styles/GlobalStyles';
 import {
     View,
     Text,

@@ -4,9 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { MessageErrorActions } from './MessageErrorActions';
 import { MessageReactions } from './ReactionPicker/MessageReactions';
 import { getImageUrl } from '@shared/api/api';
-import { getAssistantSenderName } from '@features/ai-assistant';
+import { getAssistantSenderName } from '@entities/chat/lib/isAssistantRoom';
 import { parseAppSurveyMessage } from '@entities/chat/lib/appSurveyMessage';
-import { AppSurveyChatModal } from '@features/help/ui/AppSurveyChatModal';
 import { useMessageStyles } from './messageBubble.styles';
 import { BubbleContainer } from './messageBody/chrome';
 import { PollMessage } from './messageBody/PollBody';
@@ -54,7 +53,9 @@ export const MessageBubble = memo(({
                                        roomType = null,
                                        participants = [],
                                        participantsById = null,
-                                       onSenderNamePress = null
+                                       onSenderNamePress = null,
+                                       // Модалка опроса живёт в features/help: её передаёт экран чата.
+                                       renderAppSurveyModal = null
                                    }) => {
     const styles = useMessageStyles();
     const [surveyOpen, setSurveyOpen] = useState(false);
@@ -942,9 +943,9 @@ export const MessageBubble = memo(({
                         />
                     </View>
                 )}
-                {surveyOpen && (
-                    <AppSurveyChatModal visible onClose={() => setSurveyOpen(false)} />
-                )}
+                {surveyOpen && renderAppSurveyModal
+                    ? renderAppSurveyModal({ onClose: () => setSurveyOpen(false) })
+                    : null}
             </>
         );
     }

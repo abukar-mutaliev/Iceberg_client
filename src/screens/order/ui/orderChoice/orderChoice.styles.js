@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 
 const normalize = (size) => {
     const scale = 375 / 375;

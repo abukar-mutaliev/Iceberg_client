@@ -11,7 +11,7 @@ import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { chatCacheService } from '../lib/chatCacheService';
 import { scheduleChatResumeSync } from '../lib/chatResumeSync';
-import { subscribeAppActivity } from '@app/bootstrap/appActivity';
+import { subscribeAppActivity } from '@shared/lib/appActivity';
 import { needsLastMessageHydration } from '../lib/mergeChatMessage';
 import {
   fetchRooms,

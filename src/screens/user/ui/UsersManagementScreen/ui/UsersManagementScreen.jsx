@@ -3,7 +3,7 @@ import { StyleSheet, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import IconUser from '@shared/ui/Icon/Profile/IconPersona';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 import { useAuth } from "@entities/auth/hooks/useAuth";
 import { useAdmin } from "@entities/admin";

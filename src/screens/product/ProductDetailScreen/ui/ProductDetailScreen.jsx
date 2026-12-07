@@ -21,11 +21,11 @@ import { sendProduct, fetchRooms, hydrateRooms } from '@entities/chat/model/slic
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { feedbackApi } from '@entities/feedback/api/feedbackApi';
 import { prefillSupplierData } from '@entities/supplier';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useToast } from '@shared/ui/Toast';
 import { Loader } from '@shared/ui/Loader';
 import Text from '@shared/ui/Text/Text';
-import { Color, FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
 import { ReusableModal } from '@shared/ui/Modal/ui/ReusableModal';
 import { RepostProductContent } from '@widgets/product/ProductContent/ui/RepostProductContent';
@@ -34,7 +34,7 @@ import { employeeApiMethods } from '@entities/user/api/userApi';
 import { profileApi } from '@entities/profile/api/profileApi';
 import { fetchAllDistricts } from '@entities/district/model/slice';
 import { loadUserProfile } from '@entities/auth/model/slice';
-import { navigateToAssistantChat } from '@features/ai-assistant/lib/assistantNavigation';
+import { navigateToAssistantChat } from '@entities/chat/lib/assistantNavigation';
 import { fetchOfficialSupportRoom } from '@features/help/hooks/useOpenManagerChat';
 
 import {

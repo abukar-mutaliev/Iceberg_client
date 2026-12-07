@@ -13,22 +13,22 @@ import { ToastSimple } from '@shared/ui/Toast/ui/ToastSimple';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
 
 // Импорты общих компонентов и утилит
-import { useOrderDetails } from '@shared/hooks/useOrderDetails';
+import { useOrderDetails } from '@entities/order/hooks/useOrderDetails';
 import { canCancelOrder, canDownloadInvoice } from '@shared/lib/orderUtils';
-import { EMPLOYEE_ROLES, EMPLOYEE_ROLE_LABELS } from '@shared/lib/orderConstants';
-import { useOrderDetailsStyles, OrderDetailsScreenThemeProvider, useOrderDetailsScreenBackground, ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@shared/ui/OrderDetailsStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { EMPLOYEE_ROLES, EMPLOYEE_ROLE_LABELS } from '@entities/order/lib/orderConstants';
+import { useOrderDetailsStyles, OrderDetailsScreenThemeProvider, useOrderDetailsScreenBackground, ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@entities/order/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { OrderHeader } from '@shared/ui/OrderHeader/ui/OrderHeader';
-import { DeliveryInfo } from '@shared/ui/DeliveryInfo/ui/DeliveryInfo';
-import { OrderItems } from '@shared/ui/OrderItems/ui/OrderItems';
-import { OrderLoadingState, OrderErrorState } from '@shared/ui/OrderLoadingState/ui/OrderLoadingState';
-import { WaitingStockInfo } from '@shared/ui/WaitingStockInfo';
-import { OrderDetailsBackButton } from '@shared/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
-import { OrderProcessingHistory } from '@shared/ui/OrderProcessingHistory';
+import { OrderHeader } from '@entities/order/ui/OrderHeader/ui/OrderHeader';
+import { DeliveryInfo } from '@entities/order/ui/DeliveryInfo/ui/DeliveryInfo';
+import { OrderItems } from '@entities/order/ui/OrderItems/ui/OrderItems';
+import { OrderLoadingState, OrderErrorState } from '@entities/order/ui/OrderLoadingState/ui/OrderLoadingState';
+import { WaitingStockInfo } from '@entities/order/ui/WaitingStockInfo';
+import { OrderDetailsBackButton } from '@entities/order/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
+import { OrderProcessingHistory } from '@entities/order/ui/OrderProcessingHistory';
 import { ConfirmOrderPricePanel } from '@features/order/confirmOrderPrice/ui/ConfirmOrderPricePanel';
 import { CancelReasonInfo } from '@features/order/cancelOrder/ui/CancelReasonInfo';
-import { PaymentInfoCard } from '@shared/ui/PaymentInfoCard/ui/PaymentInfoCard';
+import { PaymentInfoCard } from '@entities/payment/ui/PaymentInfoCard/ui/PaymentInfoCard';
 import { useOrderPermissions } from '@entities/order';
 
 // Вспомогательные функции для проверки условий (упрощённый флоу)

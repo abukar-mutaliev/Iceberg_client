@@ -15,8 +15,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { ScreenSearchBar } from '@features/search/ui/ScreenSearchBar';
-import { Border, FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { Border, FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 import { FilterIcon } from '@shared/ui/Icon/SearchIcons/FilterIcon';
 import { AppliedFilters } from '@features/filter/AppliedFilters';

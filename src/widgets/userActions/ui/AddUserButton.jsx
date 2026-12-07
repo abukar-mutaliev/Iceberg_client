@@ -3,7 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { normalize } from '@shared/lib/normalize';
 import IconAdd from '@shared/ui/Icon/Profile/JoinTeamIcon';
 import CustomButton from '@shared/ui/Button/CustomButton';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const AddUserButton = ({ onPress }) => {
     const { colors } = useTheme();

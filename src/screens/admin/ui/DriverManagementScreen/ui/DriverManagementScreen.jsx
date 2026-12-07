@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import { AdminHeader } from '@widgets/admin/AdminHeader';
 import { SearchBar } from '@shared/ui/SearchBar';
 import { userApi } from '@entities/user/api/userApi';
@@ -22,7 +22,7 @@ import { MapPinIcon } from '@shared/ui/Icon/DistrictManagement/MapPinIcon';
 import IconEdit from '@shared/ui/Icon/Profile/IconEdit';
 import { DriverDistrictsModal } from "@entities/user/ui/DriverDistrictsModal";
 import { DriverWarehouseModal } from "@entities/user/ui/DriverWarehouseModal";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const DriverManagementScreen = () => {
     const navigation = useNavigation();

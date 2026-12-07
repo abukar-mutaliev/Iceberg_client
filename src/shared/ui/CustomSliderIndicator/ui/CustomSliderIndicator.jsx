@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Color } from "@app/styles/GlobalStyles";
+import { Color } from "@shared/styles/GlobalStyles";
 
 export const CustomSliderIndicator = ({ totalItems, activeIndex }) => {
     const renderIndicators = () => {

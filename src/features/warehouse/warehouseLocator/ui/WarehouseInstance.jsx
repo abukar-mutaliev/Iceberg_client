@@ -1,6 +1,6 @@
 import * as React from "react";
 import {Text, StyleSheet, View, Dimensions} from "react-native";
-import {Color, FontFamily} from "@app/styles/GlobalStyles";
+import {Color, FontFamily} from "@shared/styles/GlobalStyles";
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const IS_SMALL_SCREEN = SCREEN_WIDTH < 375;

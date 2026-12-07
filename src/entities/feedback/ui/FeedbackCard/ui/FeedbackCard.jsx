@@ -2,15 +2,15 @@ import React, { useState, lazy, Suspense, memo, useCallback, useEffect, useMemo 
 import { View, StyleSheet, TouchableOpacity, Text, TextInput } from 'react-native';
 import { useSelector } from 'react-redux';
 import { LinearGradient } from 'expo-linear-gradient';
-import { selectUser } from '@entities/auth';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { selectUser } from '@entities/auth/@x/feedback';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { FeedbackCardHeader } from './FeedbackCardHeader';
 import { FeedbackCardPhotos } from './FeedbackCardPhotos';
 import IconDelete from "@shared/ui/Icon/Profile/IconDelete";
-import { Color } from '@app/styles/GlobalStyles'
+import { Color } from '@shared/styles/GlobalStyles'
 
 const PhotoViewerModal = lazy(() =>
-    import('@features/feedback/FeedbackPhotoViewerModal').then(module => ({
+    import('@entities/feedback/ui/FeedbackPhotoViewerModal').then(module => ({
         default: module.FeedbackPhotoViewerModal,
     }))
 );

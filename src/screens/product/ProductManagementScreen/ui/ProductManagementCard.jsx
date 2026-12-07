@@ -1,8 +1,8 @@
 import React, { useMemo, useCallback, useRef } from 'react';
 import { View, StyleSheet, Image, Text, Pressable } from 'react-native';
-import { Color, FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import { ProductActions } from '@widgets/product/ProductActions';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const defaultProductImage = { uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==' };
 

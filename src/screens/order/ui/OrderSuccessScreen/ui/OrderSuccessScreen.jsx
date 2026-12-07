@@ -11,11 +11,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND, OrderDetailsScreenThemeProvider } from '@shared/ui/OrderDetailsStyles';
-import { OrderDetailsBackButton } from '@shared/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND, OrderDetailsScreenThemeProvider } from '@entities/order/ui/OrderDetailsStyles';
+import { OrderDetailsBackButton } from '@entities/order/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
 import { OrderHelpCard } from '@features/help/ui/OrderHelpCard';
-import { exitPaymentToMyOrders, exitPaymentToMain, navigateToOrderDetails } from '@screens/payment/ui/PaymentScreen/utils/paymentNavigation';
+import { exitPaymentToMyOrders, exitPaymentToMain, navigateToOrderDetails } from '@entities/payment/lib/paymentNavigation';
 import { calculateItemsFromBoxes } from '@shared/utils/productBoxUtils';
 
 const { width, height } = Dimensions.get('window');

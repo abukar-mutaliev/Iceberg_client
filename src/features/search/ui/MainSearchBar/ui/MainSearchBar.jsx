@@ -3,8 +3,8 @@ import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { SearchIcon } from '@shared/ui/Icon/SearchIcon';
 import { AndroidShadow } from '@shared/ui/Shadow';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const MainSearchBar = ({ customOnPress }) => {
     const navigation = useNavigation();

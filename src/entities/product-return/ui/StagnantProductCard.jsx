@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { UrgencyLevelBadge } from './UrgencyLevelBadge';
-import { FontFamily, FontSize, Border, Shadow, Padding } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily, FontSize, Border, Shadow, Padding } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ReliableImage, Placeholder as ImagePlaceholder } from '@shared/ui/ReliableImage';
 
 /**

@@ -11,18 +11,18 @@ import { ToastSimple } from '@shared/ui/Toast/ui/ToastSimple';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
 
 // Импорты общих компонентов и утилит
-import { useOrderDetails } from '@shared/hooks/useOrderDetails';
+import { useOrderDetails } from '@entities/order/hooks/useOrderDetails';
 import { canCancelOrder, wasOrderPaid } from '@shared/lib/orderUtils';
-import { useOrderDetailsStyles, OrderDetailsScreenThemeProvider, ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@shared/ui/OrderDetailsStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { navigateToOrderDetailsInCart } from '@screens/order/lib/orderDetailsNavigation';
-import { OrderHeader } from '@shared/ui/OrderHeader/ui/OrderHeader';
-import { OrderDetailsBackButton } from '@shared/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
-import { DeliveryInfo } from '@shared/ui/DeliveryInfo/ui/DeliveryInfo';
-import { OrderItems } from '@shared/ui/OrderItems/ui/OrderItems';
-import { OrderLoadingState, OrderErrorState } from '@shared/ui/OrderLoadingState/ui/OrderLoadingState';
+import { useOrderDetailsStyles, OrderDetailsScreenThemeProvider, ORDER_DETAILS_CLIENT_DARK_BACKGROUND } from '@entities/order/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { navigateToOrderDetailsInCart } from '@entities/order/lib/orderDetailsNavigation';
+import { OrderHeader } from '@entities/order/ui/OrderHeader/ui/OrderHeader';
+import { OrderDetailsBackButton } from '@entities/order/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
+import { DeliveryInfo } from '@entities/order/ui/DeliveryInfo/ui/DeliveryInfo';
+import { OrderItems } from '@entities/order/ui/OrderItems/ui/OrderItems';
+import { OrderLoadingState, OrderErrorState } from '@entities/order/ui/OrderLoadingState/ui/OrderLoadingState';
 import { WaitingStockIndicator, SplitOrderInfo, useSplitOrders } from '@entities/order';
-import { PaymentInfoCard } from '@shared/ui/PaymentInfoCard/ui/PaymentInfoCard';
+import { PaymentInfoCard } from '@entities/payment/ui/PaymentInfoCard/ui/PaymentInfoCard';
 import { formatAmount } from '@shared/lib/orderUtils';
 import { CancelOrderReasonModal } from '@features/order/cancelOrder/ui/CancelOrderReasonModal';
 import { CancelReasonInfo } from '@features/order/cancelOrder/ui/CancelReasonInfo';

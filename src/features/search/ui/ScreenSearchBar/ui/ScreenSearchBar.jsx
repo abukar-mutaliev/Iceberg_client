@@ -12,8 +12,8 @@ import {
     Pressable
 } from 'react-native';
 import { X } from 'lucide-react-native';
-import { FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { AndroidShadow } from '@shared/ui/Shadow';
 
 // Настройка масштабирования для адаптивности

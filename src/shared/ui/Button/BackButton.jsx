@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useTheme } from "@app/providers/themeProvider/ThemeProvider";
+import { useTheme } from "@shared/theme/ThemeProvider";
 import BackArrowIcon from "@shared/ui/Icon/BackArrowIcon/BackArrowIcon";
 
 export const BackButton = ({ onPress, style, disabled = false }) => {

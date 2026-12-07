@@ -1,6 +1,6 @@
 import React from 'react';
 import { Appearance, Button, StyleSheet, Text, View } from 'react-native';
-import { darkPalette, isDarkThemeEnabled, lightPalette } from '@app/styles/themeConfig';
+import { darkPalette, isDarkThemeEnabled, lightPalette } from '@shared/theme/themeConfig';
 
 export class AppErrorBoundary extends React.Component {
     constructor(props) {

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { createStyles } from '../styles/EmployeeRewardsScreen.styles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ErrorState = React.memo(({ onRetry, errorMessage = "Ошибка загрузки данных" }) => {
     const { colors, isDark } = useTheme();

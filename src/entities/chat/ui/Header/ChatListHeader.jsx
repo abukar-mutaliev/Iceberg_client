@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, TouchableWithoutFeedback, Dimensions } fr
 import { useSelector } from 'react-redux';
 import { SearchIcon } from '@shared/ui/Icon/SearchIcon';
 import { MenuDotsIcon } from '@shared/ui/Icon/MenuDotsIcon';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ChatListHeader = ({ navigation }) => {
   const [menuVisible, setMenuVisible] = useState(false);

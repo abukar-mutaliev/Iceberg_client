@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { SearchBar } from '@/shared/ui/SearchBar';
-import { RewardCard } from '@/shared/ui/Reward/RewardCard';
+import { RewardCard } from '@entities/reward/ui/RewardCard';
 import { createStyles } from '../styles/EmployeeRewardsScreen.styles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Мемоизированный компонент для элемента списка
 const MemoizedRewardCard = React.memo(({ item, showEmployee, onProcessReward }) => (

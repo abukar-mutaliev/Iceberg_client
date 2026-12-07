@@ -13,8 +13,8 @@ import { OrdersSkeleton } from '../ui/OrdersSkeleton';
 import { WaitingStockOrderCard } from '../../WaitingStockOrderCard';
 import { ToastSimple } from '@shared/ui/Toast/ui/ToastSimple';
 import { Loader } from '@shared/ui/Loader';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND, OrderDetailsScreenThemeProvider } from '@shared/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND, OrderDetailsScreenThemeProvider } from '@entities/order/ui/OrderDetailsStyles';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 // ============== Компоненты ==============

@@ -21,11 +21,11 @@ import { PhoneAuthForm } from '@features/auth/ui/PhoneAuthForm';
 import { ForgotPasswordForm } from '@features/auth/ui/ForgotPasswordForm';
 import { ResetPasswordCodeForm } from '@features/auth/ui/ResetPasswordCodeForm';
 import { NewPasswordForm } from '@features/auth/ui/NewPasswordForm';
-import { Color } from "@app/styles/GlobalStyles";
+import { Color } from "@shared/styles/GlobalStyles";
 import { useAuth } from "@entities/auth/hooks/useAuth";
 import { selectRequiresTwoFactor, selectTempToken, selectNeedsProfile } from "@entities/auth";
 import { BackButton } from "@shared/ui/Button/BackButton";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width, height } = Dimensions.get('window');
 const scale = width / 430;

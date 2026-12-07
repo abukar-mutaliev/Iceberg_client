@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import { selectIsAuthenticated } from '@entities/auth/model/selectors';
+import { selectIsAuthenticated } from '@entities/auth/@x/cart';
 import { useCartAuth } from "../../../hooks/useCartAuth";
 
 /**

@@ -14,16 +14,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import IconPersona from '@shared/ui/Icon/Profile/IconPersona';
 import CustomButton from '@shared/ui/Button/CustomButton';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 import { useAuth } from "@entities/auth/hooks/useAuth";
 import { useAdmin } from "@entities/admin";
 import { AdminHeader } from "@widgets/admin/AdminHeader";
 import { DistrictPicker } from '@shared/ui/Pickers/DistrictPicker';
-import { WarehousePicker } from '@shared/ui/Pickers/WarehousePicker';
+import { WarehousePicker } from '@entities/warehouse/ui/WarehousePicker';
 import { MultiDistrictPicker } from '@shared/ui/Pickers/MultiDistrictPicker';
 import { useDistrict } from '@entities/district';
 

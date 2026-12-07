@@ -25,18 +25,18 @@ import {
     selectDistrictsWithStats
 } from '@entities/district';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { AdminHeader } from '@widgets/admin/AdminHeader';
 import { useNavigation } from '@react-navigation/native';
 import { DistrictListItem } from './DistrictListItem';
 import { AddDistrictModal } from './AddDistrictModal';
 import { WarehouseListItem } from './WarehouseListItem';
-import { AddWarehouseModal } from './AddWarehouseModal';
+import { AddWarehouseModal } from '@features/warehouse/addWarehouse/ui/AddWarehouseModal';
 import { ErrorState } from "@shared/ui/states/ErrorState";
 import IconDistrict from "@shared/ui/Icon/DistrictManagement/IconDistrict";
 import IconWarehouse from "@shared/ui/Icon/Warehouse/IconWarehouse";
 import { IconSearch } from '@shared/ui/Icon/DistrictManagement/IconSearch';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const DistrictsManagementScreen = () => {
     const dispatch = useDispatch();

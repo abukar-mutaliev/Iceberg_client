@@ -5,10 +5,10 @@ import {
     StyleSheet,
     ActivityIndicator
 } from 'react-native';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { stopApi } from '../api/stopApi';
-import { ProductTile } from '@entities/product/ui/ProductTile';
+import { ProductTile } from '@entities/product/@x/stop';
 
 export const StopProductsList = ({ stopId, isActive, refreshKey }) => {
     const [products, setProducts] = useState([]);

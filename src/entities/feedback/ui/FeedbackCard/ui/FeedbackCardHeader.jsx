@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 import { RatingStarIcon, AvatarPlaceholder } from '@shared/ui/Icon/DetailScreenIcons';
 import { formatFeedbackDate } from '../../../model';
 import { getImageUrl } from '@shared/api/api';

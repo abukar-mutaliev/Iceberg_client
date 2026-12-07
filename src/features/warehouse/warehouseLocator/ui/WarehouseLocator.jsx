@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import WarehouseInstance from "./WarehouseInstance";
 import { IconWarehouse } from "@shared/ui/Icon/Warehouse";
-import { useTheme } from "@app/providers/themeProvider/ThemeProvider";
+import { useTheme } from "@shared/theme/ThemeProvider";
 
 const WarehouseLocator = ({ onPress }) => {
     const { isDark } = useTheme();

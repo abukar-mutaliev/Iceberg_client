@@ -5,7 +5,7 @@ import { SearchBar } from '@/shared/ui/SearchBar';
 import { EmployeeStatsCard } from '@/shared/ui/EmployeeStatsCard';
 import { createStyles } from '../styles/EmployeeRewardsScreen.styles';
 import { useAuth } from '@entities/auth/hooks/useAuth';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Мемоизированный компонент кнопки pending карточки
 const PendingCard = React.memo(({ styles, totalStats, onPress }) => (

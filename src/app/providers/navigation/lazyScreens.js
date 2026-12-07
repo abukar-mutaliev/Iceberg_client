@@ -1,39 +1,39 @@
 import { lazyScreen } from './lazyScreen';
 
 export const ProfileEdit = lazyScreen(() =>
-    import('@features/profile/ui/ProfileEdit').then((mod) => ({ default: mod.ProfileEdit }))
+    import('@screens/profile/ui/ProfileEditScreen').then((mod) => ({ default: mod.ProfileEdit }))
 );
 
 export const ChangePasswordScreen = lazyScreen(() =>
-    import('@features/profile').then((mod) => ({ default: mod.ChangePasswordScreen }))
+    import('@screens/profile/ui/ChangePasswordScreen').then((mod) => ({ default: mod.ChangePasswordScreen }))
 );
 
 export const SettingsScreen = lazyScreen(() =>
-    import('@features/profile').then((mod) => ({ default: mod.SettingsScreen }))
+    import('@screens/profile/ui/SettingsScreen').then((mod) => ({ default: mod.SettingsScreen }))
 );
 
 export const NotificationSettings = lazyScreen(() =>
-    import('@features/profile').then((mod) => ({ default: mod.NotificationSettings }))
+    import('@screens/profile/ui/NotificationSettingsScreen/ui/NotificationSettings').then((mod) => ({ default: mod.NotificationSettings }))
 );
 
 export const AboutAppScreen = lazyScreen(() =>
-    import('@features/profile').then((mod) => ({ default: mod.AboutAppScreen }))
+    import('@screens/profile/ui/AboutAppScreen').then((mod) => ({ default: mod.AboutAppScreen }))
 );
 
 export const HelpCenterScreen = lazyScreen(() =>
-    import('@features/help').then((mod) => ({ default: mod.HelpCenterScreen }))
+    import('@screens/help/ui/HelpCenterScreen').then((mod) => ({ default: mod.HelpCenterScreen }))
 );
 
 export const AppWishesScreen = lazyScreen(() =>
-    import('@features/help').then((mod) => ({ default: mod.AppWishesScreen }))
+    import('@screens/help/ui/AppWishesScreen').then((mod) => ({ default: mod.AppWishesScreen }))
 );
 
 export const AssistantChatScreen = lazyScreen(() =>
-    import('@features/ai-assistant').then((mod) => ({ default: mod.AssistantChatScreen }))
+    import('@screens/ai-assistant/ui/AssistantChatScreen').then((mod) => ({ default: mod.AssistantChatScreen }))
 );
 
 export const AssistantProfileScreen = lazyScreen(() =>
-    import('@features/ai-assistant').then((mod) => ({ default: mod.AssistantProfileScreen }))
+    import('@screens/ai-assistant/ui/AssistantProfileScreen').then((mod) => ({ default: mod.AssistantProfileScreen }))
 );
 
 export const ProductListScreen = lazyScreen(() =>

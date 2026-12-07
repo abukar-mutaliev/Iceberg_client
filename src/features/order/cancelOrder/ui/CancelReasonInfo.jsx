@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useOrderDetailsStyles } from '@shared/ui/OrderDetailsStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useOrderDetailsStyles } from '@entities/order/ui/OrderDetailsStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const CancelReasonInfo = ({ reason }) => {
     const styles = useOrderDetailsStyles();

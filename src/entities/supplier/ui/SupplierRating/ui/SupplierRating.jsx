@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import RatingStarSvg from '@shared/ui/Icon/SupplierScreenIcons/RatingStarSvg';
-import { FontFamily, Color } from '@app/styles/GlobalStyles';
+import { FontFamily, Color } from '@shared/styles/GlobalStyles';
 import {
     selectSupplierRating,
     selectSupplierTotalFeedbacks,
@@ -11,7 +11,7 @@ import {
 } from '@entities/supplier/model/selectors';
 // Импортируем напрямую из slice, чтобы избежать циклической зависимости
 // через index.js entities.
-import { fetchSupplierFeedbacks } from '@entities/feedback/model/slice';
+import { fetchSupplierFeedbacks } from '@entities/feedback/@x/supplier';
 
 export const SupplierRatingFromRedux = React.memo(({
                                                 supplierId,

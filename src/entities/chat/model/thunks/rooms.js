@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import ChatApi from '@entities/chat/api/chatApi';
-import { userApi } from '@entities/user/api/userApi';
+import { userApi } from '@entities/user/@x/chat';
 import { chatCacheService } from '../../lib/chatCacheService';
 import { isEssentialListRoom } from '../../lib/isEssentialListRoom';
 import { enrichStopChatMessageFromStore } from '../../lib/enrichStopChatMessageFromStore';

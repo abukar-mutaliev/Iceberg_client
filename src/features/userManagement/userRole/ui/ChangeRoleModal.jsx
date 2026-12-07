@@ -1,17 +1,17 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, Modal, FlatList, Animated, ScrollView, KeyboardAvoidingView, Platform, Dimensions, Keyboard, Switch } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import CustomButton from '@shared/ui/Button/CustomButton';
 import { USER_ROLES_DISPLAY } from '@entities/user/model/constants';
 import { isIncompleteClientName } from '@entities/user/lib/getClientDisplayName';
-import { WarehousePicker } from '@shared/ui/Pickers/WarehousePicker';
+import { WarehousePicker } from '@entities/warehouse/ui/WarehousePicker';
 import { MultiDistrictPicker } from '@shared/ui/Pickers/MultiDistrictPicker';
 import { useAdmin } from '@entities/admin';
 import { useDistrict } from '@entities/district';
 import { useWarehouses } from '@entities/warehouse/hooks/useWarehouses';
 import { PROCESSING_ROLES, PROCESSING_ROLE_LABELS } from '@entities/admin/lib/constants';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 

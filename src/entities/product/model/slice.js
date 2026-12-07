@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import productsApi from "@entities/product/api/productsApi";
-import ProductsService from "@shared/services/ProductsService";
+import ProductsService from "@entities/product/api/ProductsService";
 import { productMatchesSearchQuery } from '@shared/lib/searchText';
 
 const initialState = {

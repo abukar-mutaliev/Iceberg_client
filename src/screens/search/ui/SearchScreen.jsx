@@ -23,8 +23,8 @@ import {
     resetCurrentProduct
 } from '@entities/product';
 import { Loader } from '@shared/ui/Loader';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import LogoSvg from '@assets/logo/Logo';
 import { useFocusEffect } from '@react-navigation/native';
 

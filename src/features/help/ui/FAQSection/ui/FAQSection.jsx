@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import { enableLayoutAnimationExperimentalAndroid } from '@shared/lib/enableLayoutAnimationAndroid';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { faqData } from '../model/faqData';
 import { useAuth } from '@entities/auth/hooks/useAuth';

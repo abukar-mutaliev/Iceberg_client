@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Image, View, StyleSheet } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getImageUrl } from '@shared/api/api';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Глобальный кэш проверенных путей
 const verifiedPaths = new Map();

@@ -17,7 +17,7 @@ import { ErrorScreen } from '../components/ErrorScreen';
 import { usePaymentState } from '../hooks/usePaymentState';
 import { usePaymentLifecycle } from '../hooks/usePaymentLifecycle';
 import { PaymentLogger } from '../utils/PaymentLogger';
-import { Color } from '@app/styles/GlobalStyles';
+import { Color } from '@shared/styles/GlobalStyles';
 
 export const PaymentScreen = ({ navigation, route }) => {
     const dispatch = useDispatch();

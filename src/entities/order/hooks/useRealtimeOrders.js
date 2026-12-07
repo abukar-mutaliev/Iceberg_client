@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { useDispatch } from 'react-redux';
-import { useWebSocket } from '@shared/hooks/useWebSocket';
+import { useWebSocket } from '@entities/order/hooks/useWebSocket';
 // Импортируем напрямую из slice, чтобы избежать циклической зависимости
 import { fetchStaffOrders, fetchOrderCounts } from '../model/slice';
 

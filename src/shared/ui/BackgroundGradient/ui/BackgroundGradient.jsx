@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -121,7 +121,7 @@ export const ScrollableBackgroundGradient = React.memo(({ contentHeight, showOve
 });
 
 
-const BackgroundGradient = StaticBackgroundGradient;
+export const BackgroundGradient = StaticBackgroundGradient;
 export default BackgroundGradient;
 
 const styles = StyleSheet.create({

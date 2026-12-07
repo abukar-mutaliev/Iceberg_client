@@ -14,9 +14,9 @@ import { useCartProduct } from '@entities/cart';
 import { useFavoriteStatus } from '@entities/favorites/hooks/useFavoriteStatus';
 import { useToast } from '@shared/ui/Toast';
 
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 import { TrashIcon } from '@shared/ui/Cart/ui/DeleteProductButton/TrashIcon';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 

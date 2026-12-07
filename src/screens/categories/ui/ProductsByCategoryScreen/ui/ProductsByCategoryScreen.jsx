@@ -19,11 +19,11 @@ import { CommonActions, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { Color, Padding, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, Padding, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { ProductTile } from "@entities/product";
 import { AndroidShadow } from '@shared/ui/Shadow';
 import { ScrollableBackgroundGradient } from "@shared/ui/BackgroundGradient";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 
 import {

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { useCartProduct } from '@entities/cart';
-import { useProductStock } from '@entities/warehouse';
+import { useCartProduct } from '@entities/cart/@x/product';
+import { useProductStock } from '@entities/warehouse/@x/product';
 import { getUploadsBaseUrl } from '@shared/api/api';
 
 // Дефолтное изображение

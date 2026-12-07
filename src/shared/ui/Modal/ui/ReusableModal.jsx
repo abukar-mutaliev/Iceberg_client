@@ -15,8 +15,8 @@ import {
     View,
 } from "react-native";
 import CloseIcon from "@shared/ui/Icon/Profile/CloseIcon";
-import { Color, FontFamily } from "@app/styles/GlobalStyles";
-import { useTheme } from "@app/providers/themeProvider/ThemeProvider";
+import { Color, FontFamily } from "@shared/styles/GlobalStyles";
+import { useTheme } from "@shared/theme/ThemeProvider";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { getBaseUrl } from '@shared/api/api';
-import { buildAssistantChatTabParams } from '@features/ai-assistant/lib/assistantNavigation';
+import { buildAssistantChatTabParams } from '@entities/chat/lib/assistantNavigation';
 
 let navigationHandlers = {};
 

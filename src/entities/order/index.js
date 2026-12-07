@@ -92,9 +92,10 @@ export {
     useOrdersAnalytics,
     useOrderNotifications,
     useBulkOrderOperations,
-    useOrdersExport,
-    useStaffOrders
+    useOrdersExport
 } from './hooks/useOrders';
+
+export { useStaffOrders } from './hooks/useStaffOrders';
 
 export { useOrderPermissions } from './hooks/useOrderPermissions';
 export { useOrderFiltering } from './hooks/useOrderFiltering';

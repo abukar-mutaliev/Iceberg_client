@@ -20,11 +20,11 @@ import {
     selectProductsHasMore,
     selectProductsCurrentPage
 } from '@entities/product/model/selectors';
-import { FontFamily, FontSize } from '@app/styles/GlobalStyles';
+import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { ProductCard } from "@entities/product";
 import {BackButton} from "@shared/ui/Button/BackButton";
 import { navigateToProductDetail } from '@shared/utils/NavigationUtils';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 // Заменяем изображение на простой серый блок
 const defaultProductImage = { uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==' };

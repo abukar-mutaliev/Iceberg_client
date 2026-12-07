@@ -1,7 +1,7 @@
 import React, {useMemo} from 'react';
 import {View, Text, TouchableOpacity, StyleSheet, Modal, Pressable, ScrollView, Dimensions} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {useTheme} from '@app/providers/themeProvider/ThemeProvider';
+import {useTheme} from '@shared/theme/ThemeProvider';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 

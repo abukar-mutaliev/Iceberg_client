@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { Color, FontFamily, FontSize, Border } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { CustomDatePicker, CustomTimePicker } from '@shared/ui/Pickers/CustomDatePicker';
 import { selectDriverLoading } from "@entities/driver";
 import { PhotoSection } from './PhotoSection';
@@ -25,10 +25,10 @@ import { createStop } from "@entities/stop";
 import { useToast } from '@shared/ui/Toast';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { StopProductsSelector } from './StopProductsSelector';
-import { FormSection, FormField, FormDivider } from './FormField';
+import { FormSection, FormField, FormDivider } from '@shared/ui/FormField/FormField';
 import { FormProgressBar } from './FormProgressIndicator';
 import { FormHint, QuickAction, QuickActionsGroup, InfoBanner } from './FormQuickActions';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { StopFormFields } from '@features/driver/stopForm/StopFormFields';
 
 const WEEK_DAYS = [

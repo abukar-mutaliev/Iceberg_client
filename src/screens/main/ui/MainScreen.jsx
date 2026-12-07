@@ -22,18 +22,18 @@ import { fetchAllStops } from '@entities/stop';
 import productsApi from '@entities/product/api/productsApi';
 
 // UI Components
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 import { Header } from "@widgets/header";
 import { CategoriesBar } from "@widgets/categoriesBar";
 import { ProductsList } from "@widgets/product/productsList";
-import { LocatorsSlider } from "@features/locatorsSlider";
+import { LocatorsSlider } from "@widgets/locatorsSlider";
 import { IceCreamSeasonBanner } from "@features/iceCreamSeasonBanner";
 
 // Hooks
 import { useNotifications } from '@entities/notification';
 import { useAuth } from '@entities/auth/hooks/useAuth';
-import { subscribeAppActivity } from '@app/bootstrap/appActivity';
+import { subscribeAppActivity } from '@shared/lib/appActivity';
 
 // Constants
 const PRODUCTS_PER_PAGE = 10;

@@ -15,11 +15,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector, useDispatch } from 'react-redux';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 // Импортируем напрямую из API, чтобы избежать циклической зависимости
 import { DeliveryAddressApi } from '../../api/deliveryAddressApi';
-import { profileApi } from '@entities/profile/api/profileApi';
-import { selectProfile, fetchProfile } from '@entities/profile';
+import { profileApi } from '@entities/profile/@x/deliveryAddress';
+import { selectProfile, fetchProfile } from '@entities/profile/@x/deliveryAddress';
 import CustomButton from "@shared/ui/Button/CustomButton";
 import { IconEdit } from '@shared/ui/Icon/Profile/IconEdit';
 import IconDelete from '@shared/ui/Icon/Profile/IconDelete';

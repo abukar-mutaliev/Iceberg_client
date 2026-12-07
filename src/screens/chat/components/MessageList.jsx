@@ -1,7 +1,14 @@
 import React, { useCallback, useRef, useMemo, memo, useState, useEffect } from 'react';
 import { FlatList, View, Text, StyleSheet, TouchableWithoutFeedback, Animated, Easing, Platform } from 'react-native';
 import { SwipeableMessageBubble } from '@entities/chat';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { AppSurveyChatModal } from '@features/help/ui/AppSurveyChatModal';
+import { useTheme } from '@shared/theme/ThemeProvider';
+
+// Сообщение-опрос открывает модалку из features/help. Сущность чата о фиче не знает,
+// поэтому модалку отдаёт экран. Функция на уровне модуля: ссылка стабильна для memo.
+const renderAppSurveyModal = ({ onClose }) => (
+  <AppSurveyChatModal visible onClose={onClose} />
+);
 
 const useListStyles = () => {
   const { colors, isDark } = useTheme();
@@ -320,6 +327,7 @@ const MessageItem = memo(({
           participants={participants}
           participantsById={participantsById}
           onSenderNamePress={onSenderNamePress}
+          renderAppSurveyModal={renderAppSurveyModal}
           onSwipeStart={onSwipeStart}
           onSwipeEnd={onSwipeEnd}
           shouldReset={shouldReset}

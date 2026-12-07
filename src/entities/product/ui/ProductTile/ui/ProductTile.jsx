@@ -12,11 +12,11 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import PagerView from "react-native-pager-view";
-import { FontFamily, FontSize, Border, Color } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { FontFamily, FontSize, Border, Color } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useDispatch } from "react-redux";
-import { AddToCartButton } from '@shared/ui/Cart/ui/AddToCartButton';
+import { AddToCartButton } from '@entities/cart/@x/product';
 import { CustomSliderIndicator } from '@shared/ui/CustomSliderIndicator';
 import { ReliableImage, Placeholder as ImagePlaceholder, normalizeImageSource } from '@shared/ui/ReliableImage';
 import {

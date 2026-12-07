@@ -10,13 +10,13 @@ import {
     Alert} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
-import { useWarehouses } from '@entities/warehouse/hooks/useWarehouses';
+import { FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
+import { useWarehouses } from '@entities/warehouse/@x/user';
 import { employeeApi } from '@entities/user/api/userApi';
 import IconClose from '@shared/ui/Icon/Profile/CloseIcon';
 import IconWarehouse from '@shared/ui/Icon/Warehouse/IconWarehouse';
 import { MapPinIcon } from '@shared/ui/Icon/DistrictManagement/MapPinIcon';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const EmployeeWarehouseModal = ({ visible, employee, onClose, onSuccess }) => {
     const { colors, isDark } = useTheme();

@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import ChatApi from '@entities/chat/api/chatApi';
 import { markAsRead } from '@entities/chat/model/slice';
 import { isAssistantRoom } from '@features/ai-assistant';
-import { buildAssistantChatTabParams } from '@features/ai-assistant/lib/assistantNavigation';
+import { buildAssistantChatTabParams } from '@entities/chat/lib/assistantNavigation';
 import { DirectChatScreen } from './DirectChatScreen';
 import { GroupChatScreen } from './GroupChatScreen';
 

@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, Switch } from 'rea
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { OrderApi } from '@entities/order';
 import { formatAmount } from '@shared/lib/orderUtils';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
 
 const parseNumber = (value) => {

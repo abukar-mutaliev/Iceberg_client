@@ -17,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
-import { Color, FontFamily, FontSize, Border, Shadow } from '@app/styles/GlobalStyles';
+import { Color, FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import { CustomTextInput } from '@shared/ui/CustomTextInput/CustomTextInput';
 import CustomButton from '@shared/ui/Button/CustomButton';
 import { BackButton } from '@shared/ui/Button/BackButton';
@@ -28,7 +28,7 @@ import { fetchAllDistricts } from '@entities/district/model/slice';
 import { authApi } from '@entities/auth/api/authApi';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const roleOptions = [
     { value: 'EMPLOYEE', label: 'Сотрудник', description: 'Работа в офисе или на складе' },

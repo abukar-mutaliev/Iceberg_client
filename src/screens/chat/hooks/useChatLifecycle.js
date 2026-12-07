@@ -8,13 +8,13 @@ import {
   markAsRead, 
   fetchRoom, 
   setActiveRoom,
-  fetchProductById,
   sendProduct
 } from '@entities/chat/model/slice';
+import { fetchProductById } from '@entities/product/model/slice';
 import { useChatSocketActions } from '@entities/chat/hooks/useChatSocketActions';
 import { useTypingIndicatorHeight } from '@entities/chat';
-import PushNotificationService from '@shared/services/PushNotificationService';
-import { useTabBar } from '@widgets/navigation/context';
+import PushNotificationService from '@entities/notification/lib/push/PushNotificationService';
+import { useTabBar } from '@shared/lib/tabBar';
 import { MESSAGES_LOAD_LIMIT } from '../utils/chatConstants';
 import { getProductChatShareBlockReason } from '@shared/lib/productChatShare';
 

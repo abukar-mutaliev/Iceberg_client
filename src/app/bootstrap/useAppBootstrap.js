@@ -75,7 +75,7 @@ export const useAppBootstrap = (dispatch, externalInitializedRef) => {
                 }
 
                 try {
-                    const pushService = await import('@shared/services/PushNotificationService');
+                    const pushService = await import('@entities/notification/lib/push/PushNotificationService');
                     if (pushService?.default?.initialize) {
                         await pushService.default.initialize();
                     }

@@ -7,8 +7,8 @@ import {
     selectCategoriesError
 } from '@entities/category/model/selectors';
 import { CategoryIcon } from '@entities/category/ui/CategoryIcon';
-import { Padding, Gap, FontFamily, FontSize } from '@app/styles/GlobalStyles';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { Padding, Gap, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { AndroidShadow } from "@shared/ui/Shadow";
 import { useNavigation } from '@react-navigation/native';
 import {normalize} from "@shared/lib/normalize";

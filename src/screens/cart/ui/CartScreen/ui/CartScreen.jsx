@@ -17,9 +17,9 @@ import {
     RefreshControl
 } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FontFamily } from '@app/styles/GlobalStyles';
+import { FontFamily } from '@shared/styles/GlobalStyles';
 import { useToast } from '@shared/ui/Toast';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 import {
     CartSummary,
@@ -48,7 +48,7 @@ import {
     hydrateCartCache,
 } from "@entities/cart";
 import { fetchPendingPaymentCount } from '@entities/order';
-import { subscribeAppActivity } from '@app/bootstrap/appActivity';
+import { subscribeAppActivity } from '@shared/lib/appActivity';
 import { isWeightBasedProduct } from '@shared/lib/isWeightBasedProduct';
 
 const { width: screenWidth } = Dimensions.get('window');

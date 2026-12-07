@@ -16,7 +16,7 @@ import {
   PROCESSING_ROLE_DESCRIPTIONS
 } from '../../lib/constants';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 export const ProcessingRoleAssignment = ({ 
   employee, 

@@ -4,12 +4,12 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { Platform, Animated, View, Text, TouchableOpacity, Image } from 'react-native';
 import ThemedStatusBar from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { NavigationContainer, DefaultTheme as NavDefaultTheme, DarkTheme as NavDarkTheme } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
 // Hooks & Services
-import PushNotificationService from '@shared/services/PushNotificationService';
+import PushNotificationService from '@entities/notification/lib/push/PushNotificationService';
 import { useAuth } from "@entities/auth/hooks/useAuth";
 import { selectIsAuthenticated } from "@entities/auth/model/selectors";
 import { navigationRef } from '@shared/utils/NavigationRef';
@@ -17,7 +17,7 @@ import { navigationRef } from '@shared/utils/NavigationRef';
 // Redux Actions
 
 // Components & Screens
-import { SplashScreen } from "@/features/splash";
+import { SplashScreen } from "@screens/splash";
 import { WelcomeScreen } from "@/screens/welcome";
 import { AuthScreen } from "@/screens/auth/ui/AuthScreen";
 import { MobileIdAuthScreen } from "@/screens/auth/ui/MobileIdAuthScreen";

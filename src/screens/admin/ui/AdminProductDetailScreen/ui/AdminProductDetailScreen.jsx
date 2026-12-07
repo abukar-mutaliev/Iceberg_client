@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
 
-import { Color } from '@app/styles/GlobalStyles';
+import { Color } from '@shared/styles/GlobalStyles';
 import { LoadingState } from "@shared/ui/states/LoadingState";
 import { ErrorState } from "@shared/ui/states/ErrorState";
 
@@ -23,13 +23,18 @@ import { useProductStock } from '@entities/warehouse/hooks/useProductStock';
 import { selectCategories, selectCategoriesLoading, fetchCategories } from '@entities/category';
 import ProductsService from '@entities/product/api/productsApi';
 
-import { useAdminPermissions } from "@features/admin/hooks/useAdminPermissions";
-import { useProductEdit } from "@features/admin/hooks/useProductEdit";
-import { AdminProductBasicInfo, AdminProductEditForm, AdminProductHeader } from "@features/admin";
-import {ProductWarehouseInfo} from "@entities/product";
+import {
+    ProductEditForm,
+    AdminWarehouseInfo,
+    useAdminPermissions,
+    useProductEditForm,
+    getSaveNotice,
+} from "@features/product/editProduct";
+import { ProductWarehouseInfo, fetchProducts } from "@entities/product";
+import { AdminProductBasicInfo } from "./AdminProductBasicInfo";
+import { AdminProductHeader } from "./AdminProductHeader";
 import { StagnantProductWarning } from "./StagnantProductWarning";
-import { AdminWarehouseInfo } from "@widgets/warehouse/AdminWarehouseInfo";
-import { useTheme } from "@app/providers/themeProvider/ThemeProvider";
+import { useTheme } from "@shared/theme/ThemeProvider";
 
 export const AdminProductDetailScreen = () => {
     const navigation = useNavigation();
@@ -49,8 +54,11 @@ export const AdminProductDetailScreen = () => {
     const [isModerating, setIsModerating] = useState(false);
 
     const isMountedRef = useRef(true);
-    
-    const saveFormRef = useRef(null);
+
+    // Снимок товара на момент входа в режим правки: фоновое обновление данных
+    // не должно сбрасывать уже введённые значения
+    const [editingProduct, setEditingProduct] = useState(null);
+    const isEditMode = Boolean(editingProduct);
 
     const {
         product: displayProduct,
@@ -87,18 +95,20 @@ export const AdminProductDetailScreen = () => {
         includeInactiveWarehouses: canEdit
     });
 
-    // Хуки для админской функциональности
+    // Та же форма и та же логика, что в модальном окне правки товара.
+    // Публикация на этой странице делается отдельными кнопками модерации.
+    const editForm = useProductEditForm({
+        product: editingProduct,
+        active: isEditMode,
+        user: currentUser,
+        allowPublish: false,
+        withSku: true,
+    });
     const {
-        isEditMode,
-        isSaving,
-        editFormData,
-        editErrors,
-        removedImages,
-        handleEditPress,
-        handleCancelEdit,
-        handleFieldChange,
-        handleSaveEdit
-    } = useProductEdit(productId, displayProduct);
+        isSubmitting: isSaving,
+        submit: submitEditForm,
+        reset: resetEditForm,
+    } = editForm;
 
 
     const categories = useSelector(selectCategories);
@@ -348,6 +358,50 @@ export const AdminProductDetailScreen = () => {
         }
     }, [refreshData, refreshProductStock]);
 
+    // === Правка товара ===
+
+    const handleEditPress = useCallback(() => {
+        if (!isMountedRef.current || !displayProduct || isEditMode || isSaving) return;
+
+        runAfterInteractions(() => {
+            if (isMountedRef.current) {
+                setEditingProduct(displayProduct);
+            }
+        });
+    }, [displayProduct, isEditMode, isSaving]);
+
+    const handleCancelEdit = useCallback(() => {
+        if (!isMountedRef.current) return;
+
+        runAfterInteractions(() => {
+            if (isMountedRef.current) {
+                setEditingProduct(null);
+                resetEditForm();
+            }
+        });
+    }, [resetEditForm]);
+
+    const handleSaveEdit = useCallback(async () => {
+        const result = await submitEditForm({ publish: false });
+        if (!isMountedRef.current) return;
+
+        if (result.status === 'success') {
+            // Обновляем список товаров в store
+            dispatch(fetchProducts(true));
+
+            const notice = getSaveNotice(result.outcome);
+            Alert.alert(notice?.title || 'Успешно', notice?.message || 'Изменения сохранены');
+
+            setEditingProduct(null);
+            resetEditForm();
+            handleForceRefreshProduct();
+        } else if (result.status === 'error') {
+            Alert.alert('Ошибка', result.message);
+        } else if (result.status === 'invalid') {
+            Alert.alert('Проверьте форму', 'Заполните обязательные поля, отмеченные в форме.');
+        }
+    }, [submitEditForm, resetEditForm, dispatch, handleForceRefreshProduct]);
+
     const handleApproveProduct = useCallback(async () => {
         if (!displayProduct?.id || isModerating) return;
         try {
@@ -463,15 +517,7 @@ export const AdminProductDetailScreen = () => {
                 isSaving={isSaving}
                 isDeleting={isDeleting}
                 onEdit={handleEditPress}
-                onSave={() => {
-                    // Вызываем функцию сохранения из формы если она есть
-                    if (saveFormRef.current) {
-                        saveFormRef.current();
-                    } else {
-                        // Fallback к старой логике
-                        handleSaveEdit();
-                    }
-                }}
+                onSave={handleSaveEdit}
                 onCancel={handleCancelEdit}
                 onDelete={handleDeletePress}
             />
@@ -484,38 +530,9 @@ export const AdminProductDetailScreen = () => {
 
                 {/* Основная информация или форма редактирования */}
                 {isEditMode ? (
-                    <AdminProductEditForm
-                        formData={editFormData}
-                        errors={editErrors}
-                        removedImages={removedImages}
-                        onFieldChange={handleFieldChange}
-                        // Передаем функцию сохранения из хука
+                    <ProductEditForm
+                        form={editForm}
                         onSubmit={handleSaveEdit}
-                        onSaveSuccess={(updatedProduct) => {
-                            console.log('[AdminProductDetailScreen] Продукт успешно обновлен:', {
-                                id: updatedProduct.id,
-                                name: updatedProduct.name,
-                                imagesCount: updatedProduct.images?.length || 0
-                            });
-                            
-                            // Выходим из режима редактирования
-                            handleCancelEdit();
-                            
-                            // Принудительно обновляем данные продукта
-                            handleForceRefreshProduct();
-                        }}
-                        isLoading={isSaving}
-                        canChangeSupplier={canEdit}
-                        user={currentUser}
-                        // Передаем данные продукта для инициализации
-                        displayProduct={displayProduct}
-                        // Данные приходят из хука useProductEdit
-                        isEditMode={true}
-                        // Передаем функцию для получения ссылки на сохранение
-                        onGetSaveFunction={(saveFunction) => {
-                            // Сохраняем функцию сохранения в ref для вызова из заголовка
-                            saveFormRef.current = saveFunction;
-                        }}
                     />
                 ) : (
                     <AdminProductBasicInfo

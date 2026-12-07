@@ -10,7 +10,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { formatAmount, formatOrderNumber, isPriorityOrder, ORDER_STATUS_COLORS, ORDER_STATUS_ICONS, getStatusLabel, getOrderStatusProgress } from "@entities/order/lib/utils";
 import { PROCESSING_STAGE_LABELS, PROCESSING_STAGE_COLORS, PROCESSING_STAGE_ICONS  } from "@entities/order/lib/constants";
-import { useTheme } from '@app/providers/themeProvider/ThemeProvider';
+import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width } = Dimensions.get('window');
 
