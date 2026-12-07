@@ -9,9 +9,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@shared/theme/ThemeProvider";
 import { CategoryIcon } from "@entities/category/ui/CategoryIcon";
 
-export default function IceCreamSeasonBanner() {
-  const scaleAnim = useRef(new Animated.Value(0.92)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+export default function IceCreamSeasonBanner({ embedded = false }) {
+  const scaleAnim = useRef(new Animated.Value(embedded ? 1 : 0.92)).current;
+  const fadeAnim = useRef(new Animated.Value(embedded ? 1 : 0)).current;
   const { isDark } = useTheme();
   const styles = useMemo(() => createStyles(isDark), [isDark]);
 
@@ -21,6 +21,12 @@ export default function IceCreamSeasonBanner() {
   const iconColor = isDark ? "#F4E3D7" : "#3a2c2c";
 
   useEffect(() => {
+    if (embedded) {
+      fadeAnim.setValue(1);
+      scaleAnim.setValue(1);
+      return;
+    }
+
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -33,12 +39,13 @@ export default function IceCreamSeasonBanner() {
         useNativeDriver: true,
       }),
     ]).start();
-  }, []);
+  }, [embedded, fadeAnim, scaleAnim]);
 
   return (
     <Animated.View
       style={[
         styles.container,
+        embedded && styles.embedded,
         {
           opacity: fadeAnim,
           transform: [{ scale: scaleAnim }],
@@ -49,7 +56,7 @@ export default function IceCreamSeasonBanner() {
         colors={gradientColors}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
-        style={styles.gradient}
+        style={[styles.gradient, embedded && styles.gradientEmbedded]}
       >
         <View style={styles.iconRow}>
           <CategoryIcon type="рожок" size={32} color={iconColor} />
@@ -88,6 +95,13 @@ const createStyles = (isDark) => StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
   },
 
+  embedded: {
+    marginHorizontal: 0,
+    marginBottom: 0,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+
   gradient: {
     flexDirection: "row",
     alignItems: "center",
@@ -98,6 +112,11 @@ const createStyles = (isDark) => StyleSheet.create({
     overflow: "hidden",
     borderWidth: isDark ? 1 : 0,
     borderColor: isDark ? "rgba(244, 176, 196, 0.2)" : "transparent",
+  },
+
+  gradientEmbedded: {
+    paddingRight: 20,
+    minHeight: 56,
   },
 
   iconRow: {

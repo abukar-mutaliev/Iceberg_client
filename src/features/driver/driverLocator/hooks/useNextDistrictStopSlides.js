@@ -6,7 +6,7 @@ import { useAuth } from '@entities/auth/hooks/useAuth';
 import {
     buildNextStopSlides,
     getClientDistrictId,
-    getNextDistrictStop,
+    getNearestHourStops,
 } from '@entities/stop/lib/getNextDistrictStop';
 
 const NEXT_STOP_TICK_MS = 30 * 1000;
@@ -37,7 +37,8 @@ export const useNextDistrictStopSlides = () => {
     );
 
     return useMemo(() => {
-        const nextStop = getNextDistrictStop(stops, districtId, new Date(now));
-        return buildNextStopSlides(nextStop);
+        const moment = new Date(now);
+        const nearestStops = getNearestHourStops(stops, districtId, moment);
+        return buildNextStopSlides(nearestStops, moment);
     }, [stops, districtId, now]);
 };

@@ -659,7 +659,7 @@ export const GroupChatScreen = ({ route, navigation }) => {
                     participants={roomData?.participants}
                     maxImages={maxImages}
                     allowRoutePost={roomData?.purpose === 'ROUTES' || roomData?.title === 'Маршруты'}
-                    onRouteSent={setRouteApplyText}
+                    onRouteSent={(texts) => setRouteApplyText(Array.isArray(texts) ? texts : [texts])}
                   />
                 </View>
                 <TypingIndicator roomId={roomId} bottomOffset={typingIndicatorBottomOffset} />
@@ -700,8 +700,8 @@ export const GroupChatScreen = ({ route, navigation }) => {
       </ChatBackground>
 
       <ApplyRoutePostModal
-        visible={routeApplyText != null}
-        initialText={routeApplyText || ''}
+        visible={Array.isArray(routeApplyText)}
+        initialTexts={Array.isArray(routeApplyText) ? routeApplyText : []}
         onClose={() => setRouteApplyText(null)}
         onApplied={() => setRouteApplyText(null)}
       />

@@ -1210,7 +1210,7 @@ const chatSlice = createSlice({
         if (message.type === 'POLL' && message.temporaryId) {
           const foundByTemporaryId = bucket.ids.find(id => {
             const msg = bucket.byId[id];
-            return msg?.temporaryId === message.temporaryId ||
+            return msg?.temporaryId === message.temporaryId || 
                    String(msg?.id) === String(message.temporaryId) ||
                    String(id) === String(message.temporaryId) ||
                    (msg?.id === message.id && msg?.temporaryId);
@@ -1233,7 +1233,7 @@ const chatSlice = createSlice({
         if (message.temporaryId) {
           const foundByTemporaryId = bucket.ids.find(id => {
             const msg = bucket.byId[id];
-            return msg?.temporaryId === message.temporaryId ||
+            return msg?.temporaryId === message.temporaryId || 
                    String(msg?.id) === String(message.temporaryId) ||
                    String(id) === String(message.temporaryId) ||
                    (msg?.id === message.id && msg?.temporaryId);
@@ -1818,7 +1818,7 @@ const chatSlice = createSlice({
           || (isTemporaryMessageId(foundMessage.id) ? foundMessage.id : null)
           || (isTemporaryMessageId(foundMessageKey) ? foundMessageKey : null))
         : null;
-
+      
       if (!foundMessageKey || !foundMessage) {
         // Сообщение не найдено в bucket (уже убрано), но lastMessage/unread могли остаться
         if (__DEV__) {

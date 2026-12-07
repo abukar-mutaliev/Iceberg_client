@@ -2,12 +2,9 @@ import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Text, StyleSheet, View, Dimensions } from "react-native";
 import Animated, {
-    cancelAnimation,
     Easing,
-    runOnJS,
     useAnimatedStyle,
     useSharedValue,
-    withSpring,
     withTiming,
 } from "react-native-reanimated";
 import { Color, FontFamily } from "@shared/styles/GlobalStyles";
@@ -55,45 +52,36 @@ const Instance = ({ slides = DEFAULT_SLIDES }) => {
     }, [slidesSignature, opacity, translateY]);
 
     useEffect(() => {
+        opacity.value = 0.2;
+        translateY.value = 10;
+        opacity.value = withTiming(1, {
+            duration: 320,
+            easing: Easing.out(Easing.cubic),
+        });
+        translateY.value = withTiming(0, {
+            duration: 320,
+            easing: Easing.out(Easing.cubic),
+        });
+    }, [slideIndex, opacity, translateY]);
+
+    useEffect(() => {
         if (safeSlides.length < 2) {
             return undefined;
         }
 
         const intervalId = setInterval(() => {
-            opacity.value = withTiming(0, {
-                duration: 260,
-                easing: Easing.in(Easing.cubic),
-            });
-            translateY.value = withTiming(-12, {
-                duration: 260,
-                easing: Easing.in(Easing.cubic),
-            }, (finished) => {
-                if (!finished) {
-                    return;
-                }
+            const length = slidesRef.current.length;
+            if (length < 2) {
+                return;
+            }
 
-                const nextIndex = (slideIndexRef.current + 1) % slidesRef.current.length;
-                slideIndexRef.current = nextIndex;
-                runOnJS(setSlideIndex)(nextIndex);
-                translateY.value = 16;
-                opacity.value = withTiming(1, {
-                    duration: 380,
-                    easing: Easing.out(Easing.cubic),
-                });
-                translateY.value = withSpring(0, {
-                    damping: 16,
-                    stiffness: 170,
-                    mass: 0.7,
-                });
-            });
+            const nextIndex = (slideIndexRef.current + 1) % length;
+            slideIndexRef.current = nextIndex;
+            setSlideIndex(nextIndex);
         }, ROTATION_INTERVAL_MS);
 
-        return () => {
-            clearInterval(intervalId);
-            cancelAnimation(opacity);
-            cancelAnimation(translateY);
-        };
-    }, [safeSlides.length, opacity, translateY]);
+        return () => clearInterval(intervalId);
+    }, [safeSlides.length]);
 
     const animatedStyle = useAnimatedStyle(() => ({
         opacity: opacity.value,
@@ -105,16 +93,27 @@ const Instance = ({ slides = DEFAULT_SLIDES }) => {
             <View style={styles.tickerViewport}>
                 <Animated.View style={[styles.tickerContent, animatedStyle]}>
                     {isPlaceSlide ? (
-                        <Text
-                            style={[styles.placeText, IS_SMALL_SCREEN && styles.placeTextSmall]}
-                            numberOfLines={2}
-                            adjustsFontSizeToFit
-                            minimumFontScale={0.62}
-                            maxFontSizeMultiplier={1.15}
-                            ellipsizeMode="tail"
-                        >
-                            {currentSlide.line1}
-                        </Text>
+                        <>
+                            <Text
+                                style={[styles.placeText, IS_SMALL_SCREEN && styles.placeTextSmall]}
+                                numberOfLines={currentSlide.line2 ? 1 : 2}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.62}
+                                maxFontSizeMultiplier={1.15}
+                                ellipsizeMode="tail"
+                            >
+                                {currentSlide.line1}
+                            </Text>
+                            {currentSlide.line2 ? (
+                                <Text
+                                    style={[styles.timeText, IS_SMALL_SCREEN && styles.timeTextSmall]}
+                                    numberOfLines={1}
+                                    ellipsizeMode="tail"
+                                >
+                                    {currentSlide.line2}
+                                </Text>
+                            ) : null}
+                        </>
                     ) : (
                         <>
                             <Text
@@ -197,15 +196,27 @@ const styles = StyleSheet.create({
     },
     placeText: {
         fontSize: 12,
-        lineHeight: 16,
+        lineHeight: LINE_HEIGHT,
         fontWeight: "600",
         fontFamily: FontFamily.sFProText,
         color: Color.colorLightMode,
         textAlign: "left",
         includeFontPadding: false,
         width: '100%',
-        height: TEXT_BLOCK_HEIGHT,
-        textAlignVertical: 'center',
+    },
+    timeText: {
+        fontSize: 12,
+        lineHeight: LINE_HEIGHT,
+        fontWeight: "600",
+        fontFamily: FontFamily.sFProText,
+        color: Color.colorLightMode,
+        textAlign: "left",
+        includeFontPadding: false,
+        width: '100%',
+    },
+    timeTextSmall: {
+        fontSize: 11,
+        lineHeight: LINE_HEIGHT,
     },
     placeTextSmall: {
         fontSize: 11,

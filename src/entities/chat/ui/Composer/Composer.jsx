@@ -393,10 +393,17 @@ export const Composer = memo(({
     }
   }, [setPendingAction, setShowAttachmentMenu]);
 
-  const handleRouteSubmit = useCallback(async ({ file, text: routeText }) => {
+  const handleRouteSubmit = useCallback(async ({ routes, file, text: routeText }) => {
+    const batch = Array.isArray(routes) && routes.length
+      ? routes
+      : (file && routeText ? [{ file, text: routeText }] : []);
+    if (!batch.length) return;
     setShowRouteComposer(false);
-    await send.sendImageMessages([file], routeText);
-    setTimeout(() => onRouteSent?.(routeText), 280);
+    batch.forEach((route) => {
+      send.sendImageMessages([route.file], route.text);
+    });
+    const texts = batch.map((route) => route.text).filter(Boolean);
+    setTimeout(() => onRouteSent?.(texts), 280);
   }, [onRouteSent, send]);
   
   const handleDismissAttachmentMenu = useCallback(() => {

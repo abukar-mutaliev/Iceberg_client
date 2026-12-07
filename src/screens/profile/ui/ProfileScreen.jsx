@@ -3,7 +3,7 @@ import { StyleSheet, ScrollView, View, ActivityIndicator, Text, StatusBar } from
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { ProfileInfo } from "@features/profile";
+import { ProfileInfo, InstagramProfileButton } from "@features/profile";
 import { ProfileHeader } from "@widgets/ProfileHeader";
 import { fetchProfile, selectProfileLoading, selectProfile, selectProfileError, clearProfile } from '@entities/profile';
 import { fetchOrderCounts } from '@entities/order';
@@ -124,6 +124,7 @@ export const ProfileScreen = ({ onProductPress }) => {
                         key={`profile-info-${screenKey}`}
                     />
                 </View>
+                <InstagramProfileButton />
             </ScrollView>
         </SafeAreaView>
     );
@@ -139,6 +140,7 @@ const createStyles = (colors) => StyleSheet.create({
         flex: 1,
     },
     content: {
+        flexGrow: 1,
         marginTop: normalize(8),
     },
     scrollContent: {

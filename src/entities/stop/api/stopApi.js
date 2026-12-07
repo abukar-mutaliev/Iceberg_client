@@ -243,15 +243,19 @@ export const stopApi = {
         }
     },
 
-    previewRoutePost: async (text) => {
-        const payload = text ? { text } : {};
+    previewRoutePost: async (input) => {
+        let payload = {};
+        if (typeof input === 'string' && input.trim()) payload = { text: input };
+        else if (Array.isArray(input)) payload = { texts: input };
+        else if (input && typeof input === 'object') payload = input;
         const response = await createProtectedRequest('post', '/api/stops/route-post/preview', payload);
         return response;
     },
 
-    applyRoutePost: async ({ text, assignments, hideOmitted }) => {
+    applyRoutePost: async ({ text, texts, assignments, hideOmitted }) => {
         const response = await createProtectedRequest('post', '/api/stops/route-post/apply', {
             text,
+            texts,
             assignments,
             hideOmitted,
         });

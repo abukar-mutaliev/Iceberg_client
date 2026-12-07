@@ -473,6 +473,44 @@ const withRuStorePush = (config) => {
   return config;
 };
 
+/**
+ * Android 11+ скрывает чужие схемы, пока их нет в <queries>.
+ * Без этого Linking.canOpenURL('instagram://...') всегда false.
+ */
+const withInstagramPackageQuery = (config) => {
+  return withAndroidManifest(config, (config) => {
+    const { manifest } = config.modResults;
+    const queries = Array.isArray(manifest.queries) && manifest.queries.length > 0
+      ? manifest.queries
+      : [{}];
+    const query = queries[0];
+
+    const packages = Array.isArray(query.package) ? query.package : [];
+    const hasPackage = packages.some(
+      (item) => item.$?.['android:name'] === 'com.instagram.android'
+    );
+    if (!hasPackage) {
+      packages.push({ $: { 'android:name': 'com.instagram.android' } });
+    }
+    query.package = packages;
+
+    const intents = Array.isArray(query.intent) ? query.intent : [];
+    const hasScheme = intents.some((intent) =>
+      (intent.data || []).some((data) => data.$?.['android:scheme'] === 'instagram')
+    );
+    if (!hasScheme) {
+      intents.push({
+        action: [{ $: { 'android:name': 'android.intent.action.VIEW' } }],
+        data: [{ $: { 'android:scheme': 'instagram' } }],
+      });
+    }
+    query.intent = intents;
+
+    manifest.queries = [query, ...queries.slice(1)];
+    return config;
+  });
+};
+
 module.exports = (config) => {
   config = withBlockedMediaPermissions(config);
   config = withAndroidWindowSoftInputMode(config);
@@ -481,6 +519,7 @@ module.exports = (config) => {
   config = withReactNativeMapsFix(config);
   config = withNotificationIcons(config);
   config = withRuStorePush(config);
+  config = withInstagramPackageQuery(config);
   return config;
 };
 

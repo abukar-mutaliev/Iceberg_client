@@ -16,12 +16,15 @@ import { ReusableModal } from '@shared/ui/Modal';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { stopApi } from '@entities/stop';
+import { loadRoutesChannelTexts } from '../lib/collectRouteTexts';
 
 const readError = (error) => {
     if (!error) return 'Не удалось разобрать маршрут';
     if (typeof error === 'string') return error;
     return error.message || 'Не удалось разобрать маршрут';
 };
+
+const selectionKey = (routeIndex, index) => `${routeIndex}:${index}`;
 
 const formatPostedAt = (value) => {
     const date = new Date(value);
@@ -34,7 +37,7 @@ const formatPostedAt = (value) => {
     });
 };
 
-export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText = '' }) => {
+export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText = '', initialTexts }) => {
     const { colors, isDark } = useTheme();
     const insets = useSafeAreaInsets();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
@@ -45,25 +48,46 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
     const [pasteMode, setPasteMode] = useState(false);
     const [draftText, setDraftText] = useState('');
     const [selections, setSelections] = useState({});
-    const [pickerIndex, setPickerIndex] = useState(null);
+    const [pickerTarget, setPickerTarget] = useState(null);
     const [pickerQuery, setPickerQuery] = useState('');
+    const textsKey = Array.isArray(initialTexts) ? initialTexts.join('\u0000') : '';
 
-    const loadPreview = useCallback(async (text) => {
+    const loadPreview = useCallback(async (input) => {
         setLoading(true);
         setError('');
         try {
-            const body = await stopApi.previewRoutePost(text);
+            let request = input;
+            const hasTexts = Array.isArray(request?.texts) && request.texts.some((item) => String(item || '').trim());
+            if (!request?.text && !hasTexts) {
+                try {
+                    const channelTexts = await loadRoutesChannelTexts();
+                    if (channelTexts.length) {
+                        request = { texts: channelTexts, text: channelTexts.join('\n\n') };
+                    }
+                } catch {
+                    request = input;
+                }
+            }
+            const body = await stopApi.previewRoutePost(request);
             const nextPreview = body?.data;
-            if (!nextPreview?.entries?.length) {
+            const nextRoutes = Array.isArray(nextPreview?.routes) && nextPreview.routes.length
+                ? nextPreview.routes
+                : (nextPreview?.entries?.length
+                    ? [{ routeIndex: 0, routeNumber: nextPreview.routeNumber, text: nextPreview.text, entries: nextPreview.entries }]
+                    : []);
+            if (!nextRoutes.length) {
                 setPreview(null);
                 setError('В тексте нет остановок со временем');
                 return;
             }
             const nextSelections = {};
-            nextPreview.entries.forEach((entry) => {
-                if (entry.status === 'matched' && entry.stop?.id) {
-                    nextSelections[entry.index] = entry.stop.id;
-                }
+            nextRoutes.forEach((route, position) => {
+                const routeIndex = route.routeIndex ?? position;
+                (route.entries || []).forEach((entry) => {
+                    if (entry.status === 'matched' && entry.stop?.id) {
+                        nextSelections[selectionKey(routeIndex, entry.index)] = entry.stop.id;
+                    }
+                });
             });
             setSelections(nextSelections);
             setPreview(nextPreview);
@@ -77,37 +101,66 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
 
     useEffect(() => {
         if (!visible) return;
-        const text = String(initialText || '').trim();
+        const texts = textsKey
+            .split('\u0000')
+            .map((item) => item.trim())
+            .filter(Boolean);
+        const single = String(initialText || '').trim();
+        const nextTexts = texts.length ? texts : (single ? [single] : []);
         setPasteMode(false);
-        setDraftText(text);
+        setDraftText(nextTexts.join('\n\n'));
         setPreview(null);
-        setPickerIndex(null);
+        setPickerTarget(null);
         setPickerQuery('');
-        loadPreview(text || undefined);
-    }, [visible, initialText, loadPreview]);
+        loadPreview(nextTexts.length ? { texts: nextTexts, text: nextTexts.join('\n\n') } : undefined);
+    }, [visible, initialText, textsKey, loadPreview]);
 
     const stopById = useMemo(() => {
         const map = new Map();
         (preview?.availableStops || []).forEach((stop) => map.set(stop.id, stop));
-        (preview?.entries || []).forEach((entry) => {
+        const listed = Array.isArray(preview?.routes) && preview.routes.length
+            ? preview.routes.flatMap((route) => route.entries || [])
+            : (preview?.entries || []);
+        listed.forEach((entry) => {
             if (entry.stop) map.set(entry.stop.id, entry.stop);
             (entry.candidates || []).forEach((stop) => map.set(stop.id, stop));
         });
         return map;
     }, [preview]);
 
+    const routes = useMemo(() => {
+        if (Array.isArray(preview?.routes) && preview.routes.length) return preview.routes;
+        if (preview?.entries?.length) {
+            return [{
+                routeIndex: 0,
+                routeNumber: preview.routeNumber,
+                text: preview.text,
+                messageCreatedAt: preview.messageCreatedAt,
+                entries: preview.entries,
+            }];
+        }
+        return [];
+    }, [preview]);
+
     const selectedIds = useMemo(
         () => new Set(Object.values(selections).filter(Boolean)),
         [selections]
     );
-    const openRows = (preview?.entries || []).filter((entry) => !selections[entry.index]);
-    const assignments = (preview?.entries || []).flatMap((entry) => {
-        const stopId = selections[entry.index];
-        if (!stopId) return [];
-        return [{ index: entry.index, stopId }];
+    const openRows = routes.flatMap((route, position) => (
+        (route.entries || []).filter((entry) => !selections[selectionKey(route.routeIndex ?? position, entry.index)])
+    ));
+    const assignments = routes.flatMap((route, position) => {
+        const routeIndex = route.routeIndex ?? position;
+        return (route.entries || []).flatMap((entry) => {
+            const stopId = selections[selectionKey(routeIndex, entry.index)];
+            if (!stopId) return [];
+            return [{ routeIndex, index: entry.index, stopId }];
+        });
     });
-    const everyEntryAssigned = (preview?.entries || []).length > 0
-        && preview.entries.every((entry) => selections[entry.index]);
+    const everyEntryAssigned = routes.length > 0
+        && routes.every((route, position) => (
+            (route.entries || []).every((entry) => selections[selectionKey(route.routeIndex ?? position, entry.index)])
+        ));
     const canApply = !loading && !applying && assignments.length > 0;
     const hiddenPreview = useMemo(() => {
         if (!everyEntryAssigned || !preview) return [];
@@ -119,11 +172,15 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
             rows.push(stop);
         };
         (preview.omitted || []).forEach(push);
-        (preview.entries || []).forEach((entry) => {
-            if (entry.stop && entry.stop.id !== selections[entry.index]) push(entry.stop);
+        routes.forEach((route, position) => {
+            const routeIndex = route.routeIndex ?? position;
+            (route.entries || []).forEach((entry) => {
+                const selectedId = selections[selectionKey(routeIndex, entry.index)];
+                if (entry.stop && entry.stop.id !== selectedId) push(entry.stop);
+            });
         });
         return rows;
-    }, [everyEntryAssigned, preview, selectedIds, selections]);
+    }, [everyEntryAssigned, preview, routes, selectedIds, selections]);
 
     const pickerStops = useMemo(() => {
         const query = pickerQuery.trim().toLowerCase();
@@ -136,11 +193,13 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
     }, [pickerQuery, preview]);
 
     const handleApply = useCallback(async () => {
-        if (!canApply || !preview?.text) return;
+        const texts = routes.map((route) => route.text).filter(Boolean);
+        if (!canApply || !texts.length) return;
         setApplying(true);
         try {
             const body = await stopApi.applyRoutePost({
-                text: preview.text,
+                text: texts.join('\n\n'),
+                texts,
                 assignments,
                 hideOmitted: everyEntryAssigned,
             });
@@ -159,38 +218,39 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
         } finally {
             setApplying(false);
         }
-    }, [assignments, canApply, everyEntryAssigned, onApplied, onClose, preview?.text]);
+    }, [assignments, canApply, everyEntryAssigned, onApplied, onClose, routes]);
 
-    const clearSelection = useCallback((index) => {
+    const clearSelection = useCallback((routeIndex, index) => {
         setSelections((prev) => {
             const next = { ...prev };
-            delete next[index];
+            delete next[selectionKey(routeIndex, index)];
             return next;
         });
     }, []);
 
-    const chooseStop = useCallback((index, stopId) => {
+    const chooseStop = useCallback((routeIndex, index, stopId) => {
+        const key = selectionKey(routeIndex, index);
         setSelections((prev) => {
             const next = { ...prev };
-            Object.entries(next).forEach(([key, value]) => {
-                if (Number(key) !== index && value === stopId) {
-                    delete next[key];
+            Object.entries(next).forEach(([entryKey, value]) => {
+                if (entryKey !== key && value === stopId) {
+                    delete next[entryKey];
                 }
             });
-            next[index] = stopId;
+            next[key] = stopId;
             return next;
         });
-        setPickerIndex(null);
+        setPickerTarget(null);
         setPickerQuery('');
     }, []);
 
-    const renderEntry = (entry) => {
-        const selectedId = selections[entry.index];
+    const renderEntry = (routeIndex, entry) => {
+        const selectedId = selections[selectionKey(routeIndex, entry.index)];
         const selected = selectedId ? stopById.get(selectedId) : null;
         const accent = isDark ? colors.primary : Color.blue3;
 
         return (
-            <View key={entry.index} style={styles.entryCard}>
+            <View key={selectionKey(routeIndex, entry.index)} style={styles.entryCard}>
                 <View style={styles.entryHead}>
                     <View style={styles.entryMain}>
                         <Text style={styles.entryPlace}>{entry.place}</Text>
@@ -200,7 +260,7 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
                     {selectedId ? (
                         <TouchableOpacity
                             style={styles.removeButton}
-                            onPress={() => clearSelection(entry.index)}
+                            onPress={() => clearSelection(routeIndex, entry.index)}
                             disabled={applying}
                         >
                             <Ionicons name="close" size={16} color={isDark ? '#ffb4b4' : '#9b1c1c'} />
@@ -219,7 +279,7 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
                         <TouchableOpacity
                             key={stop.id}
                             style={[styles.candidate, active && styles.candidateActive]}
-                            onPress={() => chooseStop(entry.index, stop.id)}
+                            onPress={() => chooseStop(routeIndex, entry.index, stop.id)}
                             disabled={applying}
                         >
                             <Text style={[styles.candidateText, active && styles.candidateTextActive]} numberOfLines={2}>
@@ -232,7 +292,7 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
                     style={styles.pickButton}
                     onPress={() => {
                         setPickerQuery('');
-                        setPickerIndex(entry.index);
+                        setPickerTarget({ routeIndex, index: entry.index });
                     }}
                     disabled={applying}
                 >
@@ -245,7 +305,17 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
         );
     };
 
-    const pickerEntry = (preview?.entries || []).find((entry) => entry.index === pickerIndex);
+    const pickerEntry = routes
+        .flatMap((route, position) => (
+            (route.entries || []).map((entry) => ({
+                routeIndex: route.routeIndex ?? position,
+                entry,
+            }))
+        ))
+        .find((item) => pickerTarget
+            && item.routeIndex === pickerTarget.routeIndex
+            && item.entry.index === pickerTarget.index)
+        ?.entry;
 
     return (
         <>
@@ -259,9 +329,9 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
         >
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
                 <Text style={styles.lead}>
-                    {String(initialText || '').trim()
-                        ? 'Пост отправлен. Проверьте, каким остановкам поставить это время. Картинка на время не влияет.'
-                        : 'Берётся текст последнего поста в канале «Маршруты». Картинка не используется. Время запишется после подтверждения.'}
+                    {textsKey || String(initialText || '').trim()
+                        ? 'Посты отправлены. Проверьте остановки каждого маршрута. Картинка на время не влияет.'
+                        : 'Берутся все маршруты последней даты из канала «Маршруты», не только последний пост. Время запишется после подтверждения.'}
                 </Text>
 
                 {loading ? (
@@ -273,12 +343,22 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
                 {preview && !loading ? (
                     <View>
                         <Text style={styles.meta}>
-                            {preview.source === 'channel'
-                                ? `Пост от ${formatPostedAt(preview.messageCreatedAt)}`
-                                : 'Текст вставлен вручную'}
-                            {preview.dateLabel ? ` · ${preview.dateLabel}` : ''}
+                            {preview.dateLabel || 'Дата маршрута'}
+                            {routes.length > 1 ? ` · маршрутов: ${routes.length}` : ''}
                         </Text>
-                        {preview.entries.map(renderEntry)}
+                        {routes.map((route, position) => {
+                            const routeIndex = route.routeIndex ?? position;
+                            const postedAt = formatPostedAt(route.messageCreatedAt);
+                            return (
+                                <View key={routeIndex} style={styles.routeBlock}>
+                                    <Text style={styles.routeTitle}>
+                                        {route.routeNumber ? `Маршрут ${route.routeNumber}` : `Маршрут ${position + 1}`}
+                                    </Text>
+                                    {!!postedAt && <Text style={styles.routeMeta}>Пост от {postedAt}</Text>}
+                                    {(route.entries || []).map((entry) => renderEntry(routeIndex, entry))}
+                                </View>
+                            );
+                        })}
                         {openRows.length > 0 && (
                             <Text style={styles.note}>
                                 Строки без остановки не запишутся. Остальные остановки скрываются, только когда выбрана каждая строка.
@@ -339,7 +419,9 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
                         <ActivityIndicator color="#fff" />
                     ) : (
                         <Text style={styles.applyButtonText}>
-                            {everyEntryAssigned ? 'Применить маршрут' : 'Применить распознанные'}
+                            {everyEntryAssigned
+                                ? (routes.length > 1 ? 'Применить маршруты' : 'Применить маршрут')
+                                : 'Применить распознанные'}
                         </Text>
                     )}
                 </TouchableOpacity>
@@ -349,13 +431,13 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
             </ScrollView>
         </ReusableModal>
             <Modal
-                visible={pickerIndex != null}
+                visible={pickerTarget != null}
                 animationType="slide"
-                onRequestClose={() => setPickerIndex(null)}
+                onRequestClose={() => setPickerTarget(null)}
             >
                 <View style={[styles.pickerScreen, { paddingTop: insets.top + 8 }]}>
                     <View style={styles.pickerHeader}>
-                        <TouchableOpacity onPress={() => setPickerIndex(null)} style={styles.pickerClose}>
+                        <TouchableOpacity onPress={() => setPickerTarget(null)} style={styles.pickerClose}>
                             <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
                         </TouchableOpacity>
                         <Text style={styles.pickerTitle} numberOfLines={1}>
@@ -373,14 +455,17 @@ export const ApplyRoutePostModal = ({ visible, onClose, onApplied, initialText =
                     />
                     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pickerList}>
                         {pickerStops.map((stop) => {
-                            const taken = selectedIds.has(stop.id) && selections[pickerIndex] !== stop.id;
-                            const active = selections[pickerIndex] === stop.id;
+                            const currentKey = pickerTarget
+                                ? selectionKey(pickerTarget.routeIndex, pickerTarget.index)
+                                : '';
+                            const taken = selectedIds.has(stop.id) && selections[currentKey] !== stop.id;
+                            const active = selections[currentKey] === stop.id;
                             return (
                                 <TouchableOpacity
                                     key={stop.id}
                                     style={[styles.pickerItem, active && styles.pickerItemActive]}
-                                    disabled={taken}
-                                    onPress={() => chooseStop(pickerIndex, stop.id)}
+                                    disabled={taken || !pickerTarget}
+                                    onPress={() => chooseStop(pickerTarget.routeIndex, pickerTarget.index, stop.id)}
                                 >
                                     <Text style={[styles.pickerItemText, taken && styles.pickerItemTaken]} numberOfLines={2}>
                                         {stop.address || 'Адрес не указан'}
@@ -409,6 +494,22 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     content: {
         paddingHorizontal: 16,
         paddingBottom: 28,
+    },
+    routeBlock: {
+        marginBottom: 8,
+    },
+    routeTitle: {
+        fontFamily: FontFamily.sFProText,
+        fontSize: FontSize.size_md,
+        fontWeight: '700',
+        color: colors.textPrimary,
+        marginBottom: 2,
+    },
+    routeMeta: {
+        fontFamily: FontFamily.sFProText,
+        fontSize: 12,
+        color: colors.textSecondary,
+        marginBottom: 8,
     },
     lead: {
         fontFamily: FontFamily.sFProText,

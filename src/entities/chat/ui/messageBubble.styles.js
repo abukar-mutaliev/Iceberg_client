@@ -191,11 +191,10 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         flex: 1,
         flexShrink: 1,
     },
+    // Зона нажатия — вся строка, как у входящих: удержание на свободном месте
+    // слева от своего пузырька тоже выделяет сообщение. Ширину пузырька ограничивает bubbleWrapper.
     ownBubblePressArea: {
-        flex: 0,
-        flexGrow: 0,
         alignItems: 'flex-end',
-        maxWidth: getBubbleMaxWidth(),
     },
 
     // Пузырь

@@ -229,7 +229,7 @@ export default {
                 NSPhotoLibraryAddUsageDescription: 'Приложению требуется доступ для сохранения фотографий в вашу галерею.',
                 NSMicrophoneUsageDescription: 'Нужен доступ к микрофону для записи голосовых сообщений в чате и отправки их собеседнику.',
                 NSContactsUsageDescription: 'Нужен доступ к контактам, чтобы выбирать и отправлять контакты в чате и приглашать друзей.',
-                LSApplicationQueriesSchemes: ['whatsapp'],
+                LSApplicationQueriesSchemes: ['whatsapp', 'instagram'],
             },
         },
     },
