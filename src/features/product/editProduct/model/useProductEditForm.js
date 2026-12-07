@@ -151,7 +151,7 @@ export const useProductEditForm = ({
             const deletedImages = prev.originalImages.filter(
                 originalImg => !newImages.includes(originalImg)
             );
-            setRemovedImages(oldRemoved => [...oldRemoved, ...deletedImages]);
+            setRemovedImages(deletedImages);
 
             return {
                 ...prev,

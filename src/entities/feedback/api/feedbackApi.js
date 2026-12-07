@@ -1,4 +1,5 @@
 import { createProtectedRequest, createPublicRequest } from '@shared/api/api';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 
 const formatFeedback = (feedback, userData) => {
     const normalizedReply = feedback?.reply ?? feedback?.supplierReply ?? '';
@@ -124,26 +125,26 @@ const getClientInfo = async (clientId) => {
 };
 
 // Функция для создания FormData из массива файлов
-const createFormDataWithPhotos = (photos) => {
+const createFormDataWithPhotos = async (photos) => {
     const formData = new FormData();
 
-    photos.forEach((photo, index) => {
-        // Поддержка как для объектов из expo-image-picker, так и для File объектов
+    for (let index = 0; index < photos.length; index += 1) {
+        const photo = photos[index];
         if (photo.uri) {
-            // Формат из expo-image-picker
-            const uriParts = photo.uri.split('.');
-            const fileType = uriParts[uriParts.length - 1];
-
-            formData.append('photos', {
+            const prepared = await ensureJpegUploadFile({
                 uri: photo.uri,
-                name: `photo_${index}.${fileType}`,
-                type: `image/${fileType}`
+                name: photo.fileName || photo.name || photo.uri.split('/').pop(),
+                type: photo.mimeType || photo.type,
             });
-        } else if (photo instanceof File) {
-            // Стандартный File объект (для веб)
+            formData.append('photos', {
+                uri: prepared.uri,
+                name: prepared.name || `photo_${index}.jpg`,
+                type: prepared.type || 'image/jpeg',
+            });
+        } else if (typeof File !== 'undefined' && photo instanceof File) {
             formData.append('photos', photo);
         }
-    });
+    }
 
     return formData;
 };
@@ -263,7 +264,7 @@ export const feedbackApi = {
     // Новые методы для работы с фотографиями
     uploadFeedbackPhotos: async (feedbackId, photos) => {
         try {
-            const formData = createFormDataWithPhotos(photos);
+            const formData = await createFormDataWithPhotos(photos);
 
             const response = await createProtectedRequest(
                 'post',

@@ -479,6 +479,9 @@ export const sendImages = createAsyncThunk(
         const preparedFiles = [];
         for (let i = 0; i < files.length; i += 1) {
           const f = files[i];
+          // iOS оставляет исходное имя из галереи (IMG_xxxx.HEIC), даже если
+          // пикер и манипулятор уже сохранили JPEG. Сервер смотрит на расширение.
+          const jpegName = `chat_${Date.now()}_${i}.jpg`;
           try {
             const uriToProcess = Platform.OS === 'android' && f.uri && !/^(file|content|https?):\/\//.test(f.uri)
                 ? `file://${f.uri}`
@@ -488,9 +491,16 @@ export const sendImages = createAsyncThunk(
                 [{ resize: { width: 1200 } }],
                 { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
             );
-            preparedFiles.push({ uri: result.uri, name: f.name || `chat_${Date.now()}_${i}.jpg`, type: 'image/jpeg' });
+            preparedFiles.push({ uri: result.uri, name: jpegName, type: 'image/jpeg' });
           } catch {
-            preparedFiles.push({ uri: f.uri, name: f.name || `chat_${Date.now()}_${i}.jpg`, type: f.type || 'image/jpeg' });
+            const mime = String(f.mimeType || f.type || '').toLowerCase();
+            const isPng = mime === 'image/png';
+            const isWebp = mime === 'image/webp';
+            preparedFiles.push({
+              uri: f.uri,
+              name: isPng ? `chat_${Date.now()}_${i}.png` : isWebp ? `chat_${Date.now()}_${i}.webp` : jpegName,
+              type: isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg',
+            });
           }
         }
 

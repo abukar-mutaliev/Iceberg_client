@@ -4,7 +4,7 @@ import {getBaseUrl} from "@shared/api/api";
 import {Platform} from 'react-native';
 import { authService} from "@shared/api/api";
 import { retryRequest, retryFileUpload, waitForConnection } from "@shared/api/retryHelper";
-import { appendLocalFile } from "@shared/api/formDataFile";
+import { appendLocalFile, ensureJpegUploadFile } from "@shared/api/formDataFile";
 import {createApiModule} from "@shared/services/ApiClient";
 
 const productsApi = createApiModule('/api/products');
@@ -83,10 +83,13 @@ const getMimeTypeFromName = (name) => {
 };
 
 const isSupportedImageType = (type, name) => {
+    const ext = getFileExtension(name);
+    if (ext === 'heic' || ext === 'heif' || type === 'image/heic' || type === 'image/heif') {
+        return false;
+    }
     if (type && ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(type)) {
         return true;
     }
-    const ext = getFileExtension(name);
     return ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
 };
 
@@ -251,14 +254,18 @@ const uploadSingleImage = async (productId, fileObj, accessToken, baseUrl) => {
             };
         }
 
-        let uri = normalizeFileUri(fileObj.uri);
+        const prepared = await ensureJpegUploadFile({
+            uri: normalizeFileUri(fileObj.uri),
+            name: fileObj.name || getFileNameFromUri(fileObj.uri, Date.now()),
+            type: fileObj.type,
+        });
 
         try {
             const formData = new FormData();
             appendLocalFile(formData, 'image', {
-                uri,
-                name: fileObj.name || `image-${Date.now()}.jpg`,
-                type: fileObj.type || 'image/jpeg'
+                uri: prepared.uri,
+                name: prepared.name || `image-${Date.now()}.jpg`,
+                type: prepared.type || 'image/jpeg'
             });
 
                     const response = await fetch(`${baseUrl}/api/products/${productId}/images`, {
@@ -392,12 +399,13 @@ async function preuploadProductImageOnce(fileObj) {
         const uri = normalizeFileUri(fileObj.uri);
         const fileName = fileObj.name || getFileNameFromUri(uri, Date.now());
         const fileType = fileObj.type || getMimeTypeFromName(fileName) || 'image/jpeg';
+        const prepared = await ensureJpegUploadFile({ uri, name: fileName, type: fileType });
 
         const formData = new FormData();
         appendLocalFile(formData, 'image', {
-            uri,
-            name: fileName,
-            type: fileType
+            uri: prepared.uri,
+            name: prepared.name,
+            type: prepared.type || 'image/jpeg'
         });
 
         const response = await fetch(`${baseUrl}/api/products/preupload-image`, {

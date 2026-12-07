@@ -2,6 +2,23 @@ import { useCallback } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
+// asset.type у пикера — это 'image' | 'video', не MIME.
+// asset.fileName на iOS часто остаётся .HEIC после конвертации в JPEG.
+const normalizePickedImage = (asset, index) => {
+  const mime = String(asset.mimeType || '').toLowerCase();
+  const isPng = mime === 'image/png';
+  const isWebp = mime === 'image/webp';
+  const ext = isPng ? 'png' : isWebp ? 'webp' : 'jpg';
+  const type = isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg';
+  return {
+    uri: asset.uri,
+    name: `photo_${Date.now()}_${index}.${ext}`,
+    type,
+    mimeType: type,
+    size: asset.fileSize,
+  };
+};
+
 /**
  * Хук для работы с медиа (изображения, камера, голосовые сообщения)
  * Обрабатывает выбор изображений из галереи, съемку фото
@@ -48,12 +65,7 @@ export const useComposerMedia = ({
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const selected = result.assets.map((asset) => ({
-          uri: asset.uri,
-          name: asset.fileName || `photo_${Date.now()}.jpg`,
-          type: asset.type || 'image/jpeg',
-          size: asset.fileSize,
-        }));
+        const selected = result.assets.map((asset, index) => normalizePickedImage(asset, index));
         setFiles((prev) => [...prev, ...selected]);
       }
     } catch (e) {
@@ -98,12 +110,7 @@ export const useComposerMedia = ({
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const selected = result.assets.map((asset) => ({
-          uri: asset.uri,
-          name: asset.fileName || `photo_${Date.now()}.jpg`,
-          type: asset.type || 'image/jpeg',
-          size: asset.fileSize,
-        }));
+        const selected = result.assets.map((asset, index) => normalizePickedImage(asset, index));
         setFiles((prev) => [...prev, ...selected]);
       }
     } catch (e) {

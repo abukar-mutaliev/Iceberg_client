@@ -1,5 +1,20 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { stopApi } from '../api/stopApi';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
+
+const appendStopPhoto = async (formData, photo) => {
+    if (!(photo instanceof Object) || !photo.uri) return;
+    const prepared = await ensureJpegUploadFile({
+        uri: photo.uri,
+        name: photo.name || photo.fileName,
+        type: photo.type || photo.mimeType,
+    });
+    formData.append('photo', {
+        uri: prepared.uri,
+        name: prepared.name || 'photo.jpg',
+        type: prepared.type || 'image/jpeg',
+    });
+};
 import { driverApi } from "@entities/driver/@x/stop";
 
 const initialState = {
@@ -170,9 +185,7 @@ export const createStop = createAsyncThunk(
             }
 
             // Если есть фото, добавляем его
-            if (actualStopData.photo instanceof Object && actualStopData.photo !== null) {
-                formData.append('photo', actualStopData.photo);
-            }
+            await appendStopPhoto(formData, actualStopData.photo);
 
             const response = await stopApi.createStop(formData, onRetryCallback);
             return response.data.status === 'success' ? response.data.data : response.data;
@@ -214,9 +227,7 @@ export const updateStop = createAsyncThunk(
                     }
                 }
 
-                if (stopData.photo instanceof Object && stopData.photo !== null) {
-                    formData.append('photo', stopData.photo);
-                }
+                await appendStopPhoto(formData, stopData.photo);
             }
 
             const response = await stopApi.updateStop(stopId, formData);

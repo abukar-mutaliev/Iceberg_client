@@ -374,6 +374,21 @@ export const buildProductPayload = (formData, {
     return productData;
 };
 
+const remoteImageUrls = (images) => (
+    Array.isArray(images)
+        ? images.filter((img) => typeof img === 'string' && /^https?:\/\//i.test(img.trim()))
+        : []
+);
+
+/** На карточке товара показываем адреса с сервера, а не локальный file:// из формы. */
+const savedProductImages = (apiUpdatedProduct, formData, product) => {
+    const apiImages = remoteImageUrls(apiUpdatedProduct?.images);
+    if (apiImages.length) return apiImages;
+    const formImages = remoteImageUrls(formData?.images);
+    if (formImages.length) return formImages;
+    return remoteImageUrls(product?.images);
+};
+
 /** Товар после сохранения: прежние данные, ответ сервера и значения формы. */
 export const mergeSavedProduct = ({
     product,
@@ -393,7 +408,7 @@ export const mergeSavedProduct = ({
         weight: productData.weight ? parseFloat(productData.weight) : (product?.weight || null),
         discount: productData.discount ? parseFloat(productData.discount) : (product?.discount || null),
         stockQuantity: parseInt(productData.stockQuantity, 10) || product?.stockQuantity || 0,
-        images: formData.images,
+        images: savedProductImages(apiUpdatedProduct, formData, product),
         isActive: publishRequested
             ? true
             : (canChangeStorefrontVisibility ? formData.isActive !== false : product?.isActive),

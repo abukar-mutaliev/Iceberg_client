@@ -6,6 +6,7 @@ import { Color, FontFamily } from '@shared/styles/GlobalStyles';
 import { logData } from '@shared/lib/logger';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { getImageUrl } from '@shared/api/api';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 
 export const PhotoUpload = ({ photo, setPhoto, error }) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -62,8 +63,18 @@ export const PhotoUpload = ({ photo, setPhoto, error }) => {
       
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const selectedAsset = result.assets[0];
-        setPhoto(selectedAsset);
-        logData('Выбрано изображение', { uri: selectedAsset.uri });
+        const prepared = await ensureJpegUploadFile({
+          uri: selectedAsset.uri,
+          name: selectedAsset.fileName || selectedAsset.uri?.split('/').pop(),
+          type: selectedAsset.mimeType,
+        });
+        setPhoto({
+          ...selectedAsset,
+          uri: prepared.uri,
+          mimeType: prepared.type || 'image/jpeg',
+          fileName: prepared.name || 'photo.jpg',
+        });
+        logData('Выбрано изображение', { uri: prepared.uri });
       }
     } catch (error) {
       logData('Ошибка при выборе изображения', error);

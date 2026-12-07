@@ -3,6 +3,15 @@ import { getBaseUrl } from './client';
 export const getImageUrl = (imagePath) => {
     if (!imagePath) return null;
 
+    if (
+        imagePath.startsWith('file://')
+        || imagePath.startsWith('content://')
+        || imagePath.startsWith('ph://')
+        || imagePath.startsWith('assets-library://')
+    ) {
+        return imagePath;
+    }
+
     if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
         const baseUrl = getBaseUrl();
         try {

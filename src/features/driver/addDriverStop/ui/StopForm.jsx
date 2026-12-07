@@ -29,6 +29,7 @@ import { FormSection, FormField, FormDivider } from '@shared/ui/FormField/FormFi
 import { FormProgressBar } from './FormProgressIndicator';
 import { FormHint, QuickAction, QuickActionsGroup, InfoBanner } from './FormQuickActions';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 import { StopFormFields } from '@features/driver/stopForm/StopFormFields';
 
 const WEEK_DAYS = [
@@ -585,6 +586,8 @@ export const StopForm = memo(({
                         name: `photo_${Date.now()}.jpg`
                     };
                 }
+
+                photoForUpload = await ensureJpegUploadFile(photoForUpload);
             }
 
             const startDateTime = getFullStartDateTime();

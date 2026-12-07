@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { Platform } from 'react-native';
 import SupportTicketApi from '../api/supportTicketApi';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 
 const initialState = {
     tickets: [],
@@ -86,18 +87,23 @@ export const createSupportTicket = createAsyncThunk(
             
             // Добавляем файлы
             if (ticketData.attachments && ticketData.attachments.length > 0) {
-                ticketData.attachments.forEach((file, index) => {
-                    // Правильная обработка URI для Android
-                    const uri = Platform.OS === 'android' 
+                for (let index = 0; index < ticketData.attachments.length; index += 1) {
+                    const file = ticketData.attachments[index];
+                    const uri = Platform.OS === 'android'
                         ? (file.uri?.startsWith('file://') ? file.uri : `file://${file.uri}`)
                         : file.uri;
-                    
-                    formData.append('attachments', {
-                        uri: uri,
-                        type: file.type || 'image/jpeg',
-                        name: file.name || `attachment_${index}.jpg`
+                    const prepared = await ensureJpegUploadFile({
+                        uri,
+                        type: file.type,
+                        name: file.name || `attachment_${index}.jpg`,
                     });
-                });
+
+                    formData.append('attachments', {
+                        uri: prepared.uri,
+                        type: prepared.type || file.type || 'image/jpeg',
+                        name: prepared.name || file.name || `attachment_${index}.jpg`
+                    });
+                }
             }
 
             const response = await SupportTicketApi.createTicket(formData);

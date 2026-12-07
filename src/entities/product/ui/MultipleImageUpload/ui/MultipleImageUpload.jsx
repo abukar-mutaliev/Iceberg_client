@@ -17,6 +17,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import { Entypo } from "@expo/vector-icons";
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 
 const { width } = Dimensions.get('window');
 
@@ -176,6 +177,12 @@ export const MultipleImageUpload = ({ photos, setPhotos, error, maxImages = 5 })
                 });
             }
 
+            const uploadable = await ensureJpegUploadFile({
+                uri: finalUri,
+                type: pendingImage.mimeType,
+            });
+            finalUri = uploadable.uri;
+
             setPhotos(photos ? [...photos, finalUri] : [finalUri]);
             closeEditor();
         } catch (error) {
@@ -185,11 +192,25 @@ export const MultipleImageUpload = ({ photos, setPhotos, error, maxImages = 5 })
         }
     };
 
-    const keepOriginal = () => {
-        if (pendingImage?.uri) {
-            setPhotos(photos ? [...photos, pendingImage.uri] : [pendingImage.uri]);
+    const keepOriginal = async () => {
+        if (!pendingImage?.uri) {
+            closeEditor();
+            return;
         }
-        closeEditor();
+
+        try {
+            setIsProcessing(true);
+            const uploadable = await ensureJpegUploadFile({
+                uri: pendingImage.uri,
+                type: pendingImage.mimeType,
+            });
+            setPhotos(photos ? [...photos, uploadable.uri] : [uploadable.uri]);
+            closeEditor();
+        } catch (error) {
+            console.error('Ошибка при подготовке изображения:', error);
+            showError("Ошибка", "Не удалось обработать изображение: " + (error.message || error));
+            closeEditor();
+        }
     };
 
     const getSizeLabel = () => {

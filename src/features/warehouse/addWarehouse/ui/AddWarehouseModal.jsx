@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { Color, FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import IconClose from '@shared/ui/Icon/Profile/CloseIcon';
@@ -603,11 +604,11 @@ export const AddWarehouseModal = ({ visible, onClose, onSubmit, warehouse, isSub
                     }
                 }
                 
-                const imageFile = {
+                const imageFile = await ensureJpegUploadFile({
                     uri: asset.uri,
                     name: asset.fileName || `warehouse_${Date.now()}.jpg`,
                     type: mimeType,
-                };
+                });
                 
                 console.log('📸 Selected image:', {
                     uri: imageFile.uri.substring(0, 50) + '...',

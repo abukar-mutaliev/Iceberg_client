@@ -1,5 +1,5 @@
 import { getBaseUrl, authService } from '@shared/api/api';
-import { appendLocalFile, describeLocalImage } from '@shared/api/formDataFile';
+import { appendLocalFile, describeLocalImage, ensureJpegUploadFile } from '@shared/api/formDataFile';
 import NetInfo from '@react-native-community/netinfo';
 
 const STORAGE_KEYS = {
@@ -107,6 +107,35 @@ const fetchWithRetry = async (url, options, maxRetries = 3) => {
     }
 
     throw lastError;
+};
+
+const preuploadProductImage = async (file, accessToken, baseUrl) => {
+    const formData = new FormData();
+    appendLocalFile(formData, 'image', file);
+
+    const response = await fetchWithRetry(`${baseUrl}/api/products/preupload-image`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Accept': 'application/json',
+        },
+        body: formData,
+        timeout: 60000,
+    }, 3);
+
+    const responseText = await response.text();
+    let result;
+    try {
+        result = JSON.parse(responseText);
+    } catch (error) {
+        throw new Error('Сервер не подтвердил загрузку изображения');
+    }
+
+    const imagePath = result?.data?.imagePath;
+    if (!imagePath) {
+        throw new Error(result?.message || 'Сервер не вернул адрес изображения');
+    }
+    return imagePath;
 };
 
 /**
@@ -253,9 +282,12 @@ export const updateProductWithImages = async (params) => {
         // Уже сохранённые фото (http(s) и относительные пути products/...) сервер оставляет сам.
         // В multipart кладём только новые файлы с устройства.
         const flatImages = Array.isArray(images) ? images.flat() : [];
-        const localImages = flatImages
-            .map((img, index) => describeLocalImage(img, index))
-            .filter(Boolean);
+        const localImages = [];
+        for (let index = 0; index < flatImages.length; index += 1) {
+            const described = describeLocalImage(flatImages[index], index);
+            if (!described) continue;
+            localImages.push(await ensureJpegUploadFile(described));
+        }
 
         console.log('Статистика изображений:', {
             всегоИзображений: flatImages.length,
@@ -270,14 +302,21 @@ export const updateProductWithImages = async (params) => {
             };
         }
 
-        localImages.forEach((file, index) => {
-            console.log(`Подготовка файла #${index}:`, {
-                name: file.name,
-                type: file.type,
-                uriStart: file.uri.substring(0, 30) + '...'
-            });
-            appendLocalFile(formDataToSend, 'images', file);
-        });
+        const remoteImages = flatImages.filter(
+            (img) => typeof img === 'string' && /^https?:\/\//i.test(img)
+        );
+        const imagesChanged = localImages.length > 0 || (removeImages && removeImages.length > 0);
+
+        // Новый файл уходит отдельным запросом. В общем PUT он терялся:
+        // поля товара сохранялись, а фото на карточке оставалось прежним.
+        if (imagesChanged) {
+            const baseUrlForImages = getBaseUrl();
+            const uploadedPaths = [];
+            for (const file of localImages) {
+                uploadedPaths.push(await preuploadProductImage(file, accessToken, baseUrlForImages));
+            }
+            formDataToSend.append('imageList', JSON.stringify([...remoteImages, ...uploadedPaths]));
+        }
 
         // Выводим содержимое FormData перед отправкой
         console.log('FormData перед отправкой:');
@@ -498,11 +537,12 @@ export const uploadProductWithImages = async (params) => {
                 continue;
             }
 
-            const localFile = describeLocalImage(img, i);
-            if (!localFile) {
+            const described = describeLocalImage(img, i);
+            if (!described) {
                 console.warn('Пропуск изображения, которое не является локальным файлом:', img);
                 continue;
             }
+            const localFile = await ensureJpegUploadFile(described);
 
             const imgFormData = new FormData();
             appendLocalFile(imgFormData, 'image', localFile);

@@ -1,4 +1,5 @@
 import { File } from 'expo-file-system';
+import * as ImageManipulator from 'expo-image-manipulator';
 
 const LOCAL_FILE_SCHEMES = ['file://', 'content://', 'ph://', 'assets-library://'];
 
@@ -47,6 +48,38 @@ export const describeLocalImage = (imageObj, index) => {
  * Expo SDK 58 fetch принимает в FormData строку, Blob или объект с bytes().
  * Объект { uri, name, type } даёт ошибку "Unsupported FormDataPart implementation".
  */
+export const isHeicImage = ({ uri, name, type } = {}) => {
+    const pathHint = `${name || ''} ${String(uri || '').split('/').pop() || ''}`.toLowerCase();
+    if (pathHint.includes('.heic') || pathHint.includes('.heif')) return true;
+    if (/\.(jpe?g|png|webp)(\?|$)/.test(pathHint)) return false;
+    const mime = String(type || '').toLowerCase();
+    return mime === 'image/heic' || mime === 'image/heif';
+};
+
+/**
+ * iOS отдаёт фото из галереи как HEIC. Сервер такой файл не принимает,
+ * поэтому перед multipart конвертируем его в JPEG.
+ */
+export const ensureJpegUploadFile = async (file) => {
+    if (!file?.uri || !isHeicImage(file)) return file;
+
+    const result = await ImageManipulator.manipulateAsync(
+        file.uri,
+        [],
+        { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG }
+    );
+    const baseName = String(file.name || 'image')
+        .replace(/\.(heic|heif)$/i, '')
+        .replace(/\.(jpe?g|png|webp)$/i, '');
+
+    return {
+        ...file,
+        uri: result.uri,
+        name: `${baseName || 'image'}.jpg`,
+        type: 'image/jpeg',
+    };
+};
+
 export const appendLocalFile = (formData, fieldName, { uri, name, type }) => {
     const file = new File(uri);
     formData.append(fieldName, {

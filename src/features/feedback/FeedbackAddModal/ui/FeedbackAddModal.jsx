@@ -19,6 +19,7 @@ import {
 import Slider from '@react-native-community/slider';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useDispatch, useSelector } from 'react-redux';
 import { PermissionInfoModal } from '@entities/chat/ui/Composer/components/PermissionInfoModal';
@@ -324,7 +325,11 @@ export const FeedbackAddModal = ({
                 finalUri = resized.uri;
             }
 
-            setPhotos(prevPhotos => [...prevPhotos, { uri: finalUri }]);
+            const uploadable = await ensureJpegUploadFile({
+                uri: finalUri,
+                type: pendingImage.mimeType,
+            });
+            setPhotos(prevPhotos => [...prevPhotos, { uri: uploadable.uri }]);
             closeEditor();
         } catch (error) {
             console.error('Ошибка при обработке изображения:', error);
@@ -335,9 +340,20 @@ export const FeedbackAddModal = ({
         }
     }, [pendingImage, selectedScale, closeEditor]);
 
-    const keepOriginal = useCallback(() => {
-        if (pendingImage?.uri) {
-            setPhotos(prevPhotos => [...prevPhotos, { uri: pendingImage.uri }]);
+    const keepOriginal = useCallback(async () => {
+        if (!pendingImage?.uri) {
+            closeEditor();
+            return;
+        }
+        try {
+            const uploadable = await ensureJpegUploadFile({
+                uri: pendingImage.uri,
+                type: pendingImage.mimeType,
+            });
+            setPhotos(prevPhotos => [...prevPhotos, { uri: uploadable.uri }]);
+        } catch (error) {
+            console.error('Ошибка при подготовке изображения:', error);
+            Alert.alert('Ошибка', 'Не удалось обработать изображение');
         }
         closeEditor();
     }, [pendingImage, closeEditor]);

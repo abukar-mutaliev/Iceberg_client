@@ -14,6 +14,20 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
+
+const toUploadAvatar = async (asset) => {
+  const prepared = await ensureJpegUploadFile({
+    uri: asset.uri,
+    name: asset.fileName || asset.uri?.split('/').pop(),
+    type: asset.mimeType,
+  });
+  return {
+    uri: prepared.uri,
+    type: prepared.type?.startsWith('image/') ? prepared.type : 'image/jpeg',
+    name: prepared.name || `group_avatar_${Date.now()}.jpg`,
+  };
+};
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useDispatch, useSelector } from 'react-redux';
 import { createRoom } from '@entities/chat/model/slice';
@@ -146,13 +160,7 @@ export const CreateGroupScreen = ({ navigation, route }) => {
         });
         
         if (!result.canceled && result.assets && result.assets[0]) {
-          const selectedAsset = result.assets[0];
-          const avatarData = {
-            uri: selectedAsset.uri,
-            type: selectedAsset.type || 'image/jpeg',
-            name: selectedAsset.fileName || `group_avatar_${Date.now()}.jpg`
-          };
-          setGroupAvatar(avatarData);
+          setGroupAvatar(await toUploadAvatar(result.assets[0]));
         }
         return;
       }
@@ -188,15 +196,7 @@ export const CreateGroupScreen = ({ navigation, route }) => {
       if (!result.canceled && result.assets && result.assets[0]) {
         const selectedAsset = result.assets[0];
         console.log('✅ Изображение выбрано:', selectedAsset.uri);
-        
-        const avatarData = {
-          uri: selectedAsset.uri,
-          type: selectedAsset.type || 'image/jpeg',
-          name: selectedAsset.fileName || `group_avatar_${Date.now()}.jpg`
-        };
-        
-        // Прямое обновление без задержек
-        setGroupAvatar(avatarData);
+        setGroupAvatar(await toUploadAvatar(selectedAsset));
         console.log('✅ Состояние обновлено');
       } else {
         console.log('ℹ️ Выбор изображения отменен');
@@ -220,13 +220,7 @@ export const CreateGroupScreen = ({ navigation, route }) => {
         });
         
         if (!result.canceled && result.assets && result.assets[0]) {
-          const selectedAsset = result.assets[0];
-          const avatarData = {
-            uri: selectedAsset.uri,
-            type: selectedAsset.type || 'image/jpeg',
-            name: selectedAsset.fileName || `group_avatar_${Date.now()}.jpg`
-          };
-          setGroupAvatar(avatarData);
+          setGroupAvatar(await toUploadAvatar(result.assets[0]));
         }
         return;
       }
@@ -271,15 +265,7 @@ export const CreateGroupScreen = ({ navigation, route }) => {
       if (!result.canceled && result.assets && result.assets[0]) {
         const selectedAsset = result.assets[0];
         console.log('✅ Фото сделано:', selectedAsset.uri);
-        
-        const avatarData = {
-          uri: selectedAsset.uri,
-          type: selectedAsset.type || 'image/jpeg',
-          name: selectedAsset.fileName || `group_avatar_${Date.now()}.jpg`
-        };
-        
-        // Прямое обновление без задержек
-        setGroupAvatar(avatarData);
+        setGroupAvatar(await toUploadAvatar(selectedAsset));
         console.log('✅ Состояние обновлено');
       } else {
         console.log('ℹ️ Съемка отменена');

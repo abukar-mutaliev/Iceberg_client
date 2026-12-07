@@ -35,7 +35,12 @@ const ProductsService = {
     },
 
     getProductById: (productId) =>
-        productsApi.get(`/${productId}`),
+        productsApi.get(`/${productId}`, {}, {
+            headers: {
+                'Cache-Control': 'no-cache',
+                'Pragma': 'no-cache',
+            },
+        }),
 
     getSupplierProducts: (supplierId) =>
         productsApi.get(`/supplier/${supplierId}`),

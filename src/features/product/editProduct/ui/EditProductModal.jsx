@@ -12,6 +12,7 @@ import { FontFamily } from '@shared/styles/GlobalStyles';
 import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { ReusableModal } from "@shared/ui/Modal/ui/ReusableModal";
 import { CustomAlert } from '@shared/ui/CustomAlert/CustomAlert';
+import { GlobalAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { selectUser } from '@entities/auth/model/selectors';
 import { useProductStock } from '@entities/warehouse';
@@ -162,18 +163,15 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
 
         if (result.status === 'success') {
             const notice = getSaveNotice(result.outcome);
+            finalizeSave(result.product);
             if (notice) {
-                showCustomAlert({
-                    ...notice,
-                    buttons: [{
-                        text: 'OK',
-                        style: 'primary',
-                        onPress: () => finalizeSave(result.product),
-                    }],
-                    showCloseButton: false,
-                });
-            } else {
-                finalizeSave(result.product);
+                setTimeout(() => {
+                    GlobalAlert.show({
+                        ...notice,
+                        buttons: [{ text: 'OK', style: 'primary' }],
+                        showCloseButton: false,
+                    });
+                }, 400);
             }
         } else if (result.status === 'error') {
             showCustomAlert({
@@ -183,14 +181,13 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
                 buttons: [{ text: 'OK', style: 'primary' }],
             });
         }
-    }, [submit, finalizeSave, showCustomAlert]);
+    }, [submit, finalizeSave]);
 
     const handleWarehousePriceUpdated = useCallback(async () => {
         refreshProductStock();
         await reloadWarehouseQuantities();
     }, [refreshProductStock, reloadWarehouseQuantities]);
 
-    // Не рендерим ничего, пока окно не видно или не готово
     if (!visible || !isModalReady) {
         return null;
     }

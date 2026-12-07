@@ -7,6 +7,7 @@ import { logData } from '@shared/lib/logger';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 
 export const PhotoSection = React.forwardRef(({ photo, setPhoto, error }, ref) => {
     const { colors, isDark } = useTheme();
@@ -58,15 +59,29 @@ export const PhotoSection = React.forwardRef(({ photo, setPhoto, error }, ref) =
                     estimatedNewSize: optimizedAsset.fileSize
                 });
 
-                setPhoto(optimizedAsset);
+                setPhoto(await toJpegPhoto(optimizedAsset));
             } catch (compressionError) {
                 logData('Ошибка при сжатии, используем оригинал', compressionError);
-                setPhoto(selectedAsset);
+                setPhoto(await toJpegPhoto(selectedAsset));
             }
             return;
         }
 
-        setPhoto(selectedAsset);
+        setPhoto(await toJpegPhoto(selectedAsset));
+    };
+
+    const toJpegPhoto = async (asset) => {
+        const prepared = await ensureJpegUploadFile({
+            uri: asset.uri,
+            name: asset.fileName || asset.uri?.split('/').pop(),
+            type: asset.mimeType,
+        });
+        return {
+            ...asset,
+            uri: prepared.uri,
+            mimeType: prepared.type || 'image/jpeg',
+            fileName: prepared.name,
+        };
     };
 
     const openSettings = async () => {

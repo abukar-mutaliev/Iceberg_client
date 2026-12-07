@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { Platform } from 'react-native';
 import WarehouseService from '../api/warehouseApi';
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 
 const initialState = {
     // Все склады
@@ -415,7 +416,12 @@ export const createWarehouse = createAsyncThunk(
                     platform: Platform.OS
                 });
                 
-                formData.append('image', imageFile);
+                const preparedImage = await ensureJpegUploadFile(imageFile);
+                formData.append('image', {
+                    uri: preparedImage.uri,
+                    type: preparedImage.type || imageFile.type,
+                    name: preparedImage.name || imageFile.name,
+                });
                 dataToSend = formData;
             }
             
@@ -525,7 +531,12 @@ export const updateWarehouse = createAsyncThunk(
                     platform: Platform.OS
                 });
                 
-                formData.append('image', imageFile);
+                const preparedImage = await ensureJpegUploadFile(imageFile);
+                formData.append('image', {
+                    uri: preparedImage.uri,
+                    type: preparedImage.type || imageFile.type,
+                    name: preparedImage.name || imageFile.name,
+                });
                 dataToSend = formData;
             }
             

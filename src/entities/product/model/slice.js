@@ -150,6 +150,14 @@ export const fetchProducts = createAsyncThunk(
             console.error('Ошибка запроса продуктов:', error);
             return rejectWithValue(error.message || 'Ошибка при загрузке продуктов');
         }
+    },
+    {
+        condition: ({ page = 1 } = {}, { getState }) => {
+            const products = getState().products;
+            if (page === 1 && products?.loading) return false;
+            if (page > 1 && products?.loadingMore) return false;
+            return true;
+        },
     }
 );
 
@@ -469,6 +477,12 @@ const productsSlice = createSlice({
             if (state.currentProduct && state.currentProduct.id === updatedProduct.id) {
                 state.currentProduct = { ...state.currentProduct, ...updatedProduct };
             }
+
+            const productId = updatedProduct.id;
+            state.byId[productId] = {
+                ...(state.byId?.[productId] || {}),
+                ...updatedProduct,
+            };
         },
         clearProductsError: (state) => {
             state.error = null;

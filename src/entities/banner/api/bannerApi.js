@@ -1,4 +1,5 @@
 import {createProtectedRequest} from "@shared/api/api";
+import { ensureJpegUploadFile } from '@shared/api/formDataFile';
 
 export const bannerApi = {
 
@@ -24,17 +25,22 @@ export const bannerApi = {
     createBanner: async (data) => {
         const formData = new FormData();
 
-        Object.keys(data).forEach(key => {
-            if (key === 'image' && data[key]) {
-                formData.append('image', {
+        for (const key of Object.keys(data)) {
+            if (key === 'image' && data[key]?.uri) {
+                const prepared = await ensureJpegUploadFile({
                     uri: data.image.uri,
-                    type: data.image.type || 'image/jpeg',
-                    name: data.image.fileName || 'banner.jpg'
+                    name: data.image.fileName || data.image.name || 'banner.jpg',
+                    type: data.image.type || data.image.mimeType,
+                });
+                formData.append('image', {
+                    uri: prepared.uri,
+                    type: prepared.type || 'image/jpeg',
+                    name: prepared.name || 'banner.jpg'
                 });
             } else if (data[key] !== undefined) {
                 formData.append(key, data[key]);
             }
-        });
+        }
 
         return createProtectedRequest('post', '/api/banners', formData, {
             headers: {
@@ -47,17 +53,22 @@ export const bannerApi = {
     updateBanner: async (id, data) => {
         const formData = new FormData();
 
-        Object.keys(data).forEach(key => {
-            if (key === 'image' && data[key]) {
-                formData.append('image', {
+        for (const key of Object.keys(data)) {
+            if (key === 'image' && data[key]?.uri) {
+                const prepared = await ensureJpegUploadFile({
                     uri: data.image.uri,
-                    type: data.image.type || 'image/jpeg',
-                    name: data.image.fileName || 'banner.jpg'
+                    name: data.image.fileName || data.image.name || 'banner.jpg',
+                    type: data.image.type || data.image.mimeType,
+                });
+                formData.append('image', {
+                    uri: prepared.uri,
+                    type: prepared.type || 'image/jpeg',
+                    name: prepared.name || 'banner.jpg'
                 });
             } else if (data[key] !== undefined) {
                 formData.append(key, data[key]);
             }
-        });
+        }
 
         return createProtectedRequest('put', `/api/banners/${id}`, formData, {
             headers: {
