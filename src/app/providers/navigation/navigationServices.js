@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { getBaseUrl } from '@shared/api/api';
 import { buildAssistantChatTabParams } from '@entities/chat/lib/assistantNavigation';
+import { rememberWidgetStopUrl } from '@shared/lib/widgetStopLink';
 
 let navigationHandlers = {};
 
@@ -23,6 +24,9 @@ export const useDeepLinking = () => {
                 url.startsWith(apiBaseUrl)) {
                 return;
             }
+
+            // Виджет не должен сбрасывать весь стек: reset на resume закрывает приложение.
+            if (rememberWidgetStopUrl(url)) return;
 
             if (processedUrls.current.has(url)) return;
 
@@ -151,17 +155,34 @@ export const createNavigationFunctions = (navigation) => {
 
             const performNavigation = () => {
                 try {
+                    // StopDetails открываем в стеке главного таба (Main → MainTab → StopDetails),
+                    // а не поверх табов — так на экране остаётся нижний таббар.
                     navigation.dispatch(
                         CommonActions.reset({
-                            index: 1,
+                            index: 0,
                             routes: [
-                                { name: 'Main' },
                                 {
-                                    name: 'StopDetails',
-                                    params: {
-                                        stopId,
-                                        fromNotification: true,
-                                        ...params
+                                    name: 'Main',
+                                    state: {
+                                        routes: [
+                                            {
+                                                name: 'MainTab',
+                                                state: {
+                                                    index: 1,
+                                                    routes: [
+                                                        { name: 'Main' },
+                                                        {
+                                                            name: 'StopDetails',
+                                                            params: {
+                                                                stopId,
+                                                                fromNotification: true,
+                                                                ...params
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        ]
                                     }
                                 }
                             ]

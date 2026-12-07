@@ -120,6 +120,11 @@ export const fetchCart = createAsyncThunk(
         } catch (error) {
             return rejectWithValue(error.message || 'Ошибка при загрузке корзины');
         }
+    },
+    {
+        // Не плодим параллельные fetchCart: второй вызов пока идёт первый — no-op.
+        // forceRefresh=true при уже идущем запросе тоже пропускаем (ответ всё равно свежий).
+        condition: (_forceRefresh, { getState }) => !getState().cart?.loading,
     }
 );
 

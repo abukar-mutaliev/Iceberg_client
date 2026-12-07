@@ -2,15 +2,22 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, View, Dimensions, Image } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useDispatch, useStore } from 'react-redux';
 import Text from '@shared/ui/Text/Text';
 import { SafeFonts } from '@shared/lib/fontUtils';
 import PushNotificationService from '@entities/notification/lib/push/PushNotificationService';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { hasHomeCache, startHomePreload } from '@features/homePreload';
 
 const HAS_SEEN_WELCOME_KEY = '@iceberg/hasSeenWelcome';
+// Столько длится приветственная анимация первого запуска. Для остальных это
+// только верхняя граница: дольше данные главной на сплэше не ждём.
+const SPLASH_MAX_DURATION = 3000;
 
 export const SplashScreen = () => {
     const navigation = useNavigation();
+    const dispatch = useDispatch();
+    const store = useStore();
     const { colors, isDark } = useTheme();
 
     const [logoScale] = useState(new Animated.Value(1));
@@ -21,12 +28,6 @@ export const SplashScreen = () => {
     const { height, width } = Dimensions.get('window');
 
     const hasSeenWelcomeRef = useRef(null);
-
-    useEffect(() => {
-        AsyncStorage.getItem(HAS_SEEN_WELCOME_KEY)
-            .then(value => { hasSeenWelcomeRef.current = value === 'true'; })
-            .catch(() => { hasSeenWelcomeRef.current = false; });
-    }, []);
 
     const RenderLogo = () => {
         try {
@@ -105,7 +106,10 @@ export const SplashScreen = () => {
 
         let checkInterval = null;
         let safetyTimeout = null;
+        let timer = null;
         let hasNavigated = false;
+        let hasLeft = false;
+        let isActive = true;
 
         const performNavigation = () => {
             if (hasNavigated) return;
@@ -114,7 +118,11 @@ export const SplashScreen = () => {
             navigation.replace(destination);
         };
 
-        const timer = setTimeout(() => {
+        const leaveSplash = () => {
+            if (hasLeft || !isActive) return;
+            hasLeft = true;
+            clearTimeout(timer);
+
             const hasPending = PushNotificationService.hasPendingNotificationNavigation;
             
             if (hasPending) {
@@ -134,14 +142,39 @@ export const SplashScreen = () => {
             } else {
                 performNavigation();
             }
-        }, 3000);
+        };
+
+        timer = setTimeout(leaveSplash, SPLASH_MAX_DURATION);
+
+        const welcomeSeen = AsyncStorage.getItem(HAS_SEEN_WELCOME_KEY)
+            .then(value => value === 'true')
+            .catch(() => false)
+            .then(seen => {
+                hasSeenWelcomeRef.current = seen;
+                return seen;
+            });
+
+        // Главная грузится, пока идёт сплэш; MainScreen заберёт этот же запрос.
+        const homeData = startHomePreload(dispatch, store.getState).catch(() => {});
+
+        welcomeSeen.then((seen) => {
+            // Первый запуск досматривает приветствие и уходит на Welcome по таймеру.
+            if (!seen) return;
+            // После persist можно уйти сразу — свежие данные догрузятся на главной.
+            if (hasHomeCache(store.getState)) {
+                leaveSplash();
+                return;
+            }
+            homeData.then(() => leaveSplash());
+        });
 
         return () => {
+            isActive = false;
             clearTimeout(timer);
             if (checkInterval) clearInterval(checkInterval);
             if (safetyTimeout) clearTimeout(safetyTimeout);
         };
-    }, [navigation, logoScale, logoPosition, textOpacity, textPosition, height]);
+    }, [navigation, dispatch, store, logoScale, logoPosition, textOpacity, textPosition, height]);
 
     const titleColor = isDark ? colors.textPrimary : '#3339B0';
     const titleShadowColor = isDark ? 'rgba(0, 0, 0, 0.6)' : '#3339B0';

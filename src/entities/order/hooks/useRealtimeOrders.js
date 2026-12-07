@@ -37,7 +37,7 @@ export const useRealtimeOrders = () => {
         console.error('❌ WebSocket ошибка в заказах:', error);
     }, []);
 
-    const { isConnected, sendMessage, forceReconnect } = useWebSocket(
+    const { isConnected, sendMessage, connect, forceReconnect } = useWebSocket(
         handleWebSocketMessage,
         handleWebSocketError
     );
@@ -60,6 +60,7 @@ export const useRealtimeOrders = () => {
         isConnected,
         subscribeToOrders,
         unsubscribeFromOrders,
+        connect,
         forceReconnect
     };
 };

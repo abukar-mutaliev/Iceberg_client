@@ -14,12 +14,17 @@ import {
     selectProductsLoading,
     selectProductsError
 } from '@entities/product/model/selectors';
-import { fetchBanners, selectActiveMainBanners, selectBannerStatus } from '@entities/banner';
+import { selectActiveMainBanners, selectBannerStatus } from '@entities/banner';
 import { fetchCategories } from '@entities/category/model/slice';
 import { selectCategoriesLoading, selectCategories } from '@entities/category/model/selectors';
 import { fetchCart, useCartAvailability } from '@entities/cart';
-import { fetchAllStops } from '@entities/stop';
 import productsApi from '@entities/product/api/productsApi';
+import {
+    HOME_PRODUCTS_PER_PAGE,
+    loadHomeData,
+    takeHomePreload,
+    usesPublicCatalog,
+} from '@features/homePreload';
 
 // UI Components
 import { useTheme } from '@shared/theme/ThemeProvider';
@@ -36,17 +41,9 @@ import { useAuth } from '@entities/auth/hooks/useAuth';
 import { subscribeAppActivity } from '@shared/lib/appActivity';
 
 // Constants
-const PRODUCTS_PER_PAGE = 10;
 const LOAD_MORE_THRESHOLD = 8;
 const CACHE_DURATION = 5 * 60 * 1000; // 5 минут
 const SHUFFLE_INTERVAL = 30 * 60 * 1000; // 30 минут между перемешиваниями
-
-/**
- * Полный список /api/products (не public) — для ADMIN/EMPLOYEE сервер отдаёт весь каталог.
- * SUPER_ADMIN не включён: на бэкенде эта роль часто не попадает в ту же ветку, из‑за чего
- * пропадают уже опубликованные товары. Для SUPER_ADMIN: публичный каталог + отдельная подгрузка PENDING.
- */
-const MAIN_FULL_CATALOG_ROLES = new Set(['ADMIN', 'EMPLOYEE']);
 
 function parseProductsListResponse(response) {
     if (response?.status === 'success' && Array.isArray(response.data)) {
@@ -93,7 +90,7 @@ export const MainScreen = ({ navigation, route }) => {
 
     // Гости и обычные роли — публичный каталог; админы/сотрудники — полный список (иначе PENDING пропадают после refresh)
     const usePublicCatalogForMain = useMemo(
-        () => !MAIN_FULL_CATALOG_ROLES.has(user?.role),
+        () => usesPublicCatalog(user?.role),
         [user?.role]
     );
 
@@ -336,29 +333,25 @@ export const MainScreen = ({ navigation, route }) => {
         try {
             // При первой загрузке или принудительном обновлении используем refresh: true
             const shouldRefresh = forceRefresh || isFirstLoad;
-            
-            await Promise.all([
-                dispatch(fetchProducts({ 
-                    page: 1, 
-                    limit: PRODUCTS_PER_PAGE, 
+
+            // Сплэш уже отправил эти же запросы — дожидаемся их, а не шлём повторно.
+            const preload = isFirstLoad && !forceRefresh
+                ? takeHomePreload(usePublicCatalogForMain)
+                : null;
+
+            if (preload) {
+                await preload.promise;
+            } else {
+                await loadHomeData(dispatch, {
+                    usePublicCatalog: usePublicCatalogForMain,
                     refresh: shouldRefresh,
-                    usePublicCatalog: usePublicCatalogForMain
-                })).unwrap(),
-                dispatch(fetchBanners({ 
-                    type: 'MAIN', 
-                    active: true, 
-                    refresh: shouldRefresh 
-                })).unwrap(),
-                dispatch(fetchCategories({ 
-                    refresh: shouldRefresh 
-                })).unwrap(),
-                dispatch(fetchAllStops(null)),
-            ]);
+                });
+            }
 
             await loadSupplierModerationProducts();
             await loadSuperAdminPendingProducts();
 
-            lastFetchTimeRef.current = Date.now();
+            lastFetchTimeRef.current = preload ? preload.startedAt : Date.now();
             isInitializedRef.current = true;
             
         } catch (err) {
@@ -417,7 +410,7 @@ export const MainScreen = ({ navigation, route }) => {
 
         dispatch(fetchProducts({ 
             page: currentPage + 1, 
-            limit: PRODUCTS_PER_PAGE,
+            limit: HOME_PRODUCTS_PER_PAGE,
             usePublicCatalog: usePublicCatalogForMain
         }));
     }, [dispatch, hasMore, isLoadingMore, currentPage, usePublicCatalogForMain]);
@@ -504,10 +497,9 @@ export const MainScreen = ({ navigation, route }) => {
                 return;
             }
 
-            // Обновление корзины для доступных ролей
+            // Обновление корзины для доступных ролей (без force — кэш 2 мин + дедуп loading)
             if (isCartAvailable && user) {
-                // Принудительно обновляем корзину при фокусе экрана для синхронизации
-                dispatch(fetchCart(true));
+                dispatch(fetchCart());
             }
 
             // Обновление уведомлений для клиентов

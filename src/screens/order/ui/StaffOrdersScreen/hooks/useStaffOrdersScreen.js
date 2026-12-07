@@ -91,7 +91,7 @@ export const useStaffOrdersScreen = () => {
     const [weightFlowTab, setWeightFlowTab] = useState(null);
     
     // WebSocket для реального времени
-    const { isConnected: isWebSocketConnected, subscribeToOrders, unsubscribeFromOrders, forceReconnect } = useRealtimeOrders();
+    const { isConnected: isWebSocketConnected, subscribeToOrders, unsubscribeFromOrders, connect: connectOrdersSocket } = useRealtimeOrders();
 
     // КРИТИЧНО: Правильный выбор источника данных (раздельные хранилища)
     const staffOrdersSource = useMemo(() => {
@@ -732,10 +732,11 @@ export const useStaffOrdersScreen = () => {
     // Фокус эффекты
     useFocusEffect(
         useCallback(() => {
+            // Не forceReconnect: он рвал уже идущий connect и давал петлю disconnect.
             if (!isWebSocketConnected) {
-                forceReconnect();
+                connectOrdersSocket().catch(() => {});
             }
-            
+
             if (!dataLoaded) {
                 if (showHistory) {
                     dispatch(fetchStaffOrders({ history: true, forceRefresh: true }));
@@ -743,7 +744,7 @@ export const useStaffOrdersScreen = () => {
                     loadInitialData(true);
                 }
             }
-        }, [loadInitialData, isWebSocketConnected, forceReconnect, dataLoaded, showHistory, dispatch])
+        }, [loadInitialData, isWebSocketConnected, connectOrdersSocket, dataLoaded, showHistory, dispatch])
     );
 
     return {

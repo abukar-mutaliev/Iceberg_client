@@ -187,3 +187,6 @@ web-build/
 
 # Local Netlify folder
 .netlify
+
+# Graphify knowledge graph (generated, rebuilt with `graphify update .`)
+graphify-out/

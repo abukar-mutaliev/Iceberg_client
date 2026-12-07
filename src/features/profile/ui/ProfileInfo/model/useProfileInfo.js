@@ -125,21 +125,8 @@ export const useProfileInfo = (isAuthenticated, tokens, currentUser, navigation)
             title: 'Заказы',
             icon: <Icon name="receipt-long" size={24} color="#666666" />,
             badgeCount: ordersBadgeCount,
-            onPress: () => {
-                // Для админов и сотрудников переходим к StaffOrders через AdminStack
-                if (isAdmin || isEmployee) {
-                    navigation.navigate('Admin', {
-                        screen: 'StaffOrders',
-                        params: { fromScreen: 'Profile' }
-                    });
-                } else {
-                    // Для водителей пока тоже StaffOrders (можно изменить позже)
-                    navigation.navigate('Admin', {
-                        screen: 'StaffOrders',
-                        params: { fromScreen: 'Profile' }
-                    });
-                }
-            },
+            // StaffOrders открывается в стеке таба профиля — таббар остаётся на месте
+            onPress: () => navigation.navigate('StaffOrders', { fromScreen: 'Profile' }),
         });
     }
 

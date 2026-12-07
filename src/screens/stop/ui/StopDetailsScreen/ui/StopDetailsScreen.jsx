@@ -92,14 +92,18 @@ export const StopDetailsScreen = ({ navigation }) => {
         navigation.goBack();
     }, [navigation]);
 
-    useEffect(() => {
-        if (Platform.OS !== 'android') return;
-        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-            handleGoBack();
-            return true;
-        });
-        return () => subscription.remove();
-    }, [handleGoBack]);
+    // Только пока экран в фокусе: в стеке таба он остаётся смонтированным при переходе
+    // на другой таб и не должен перехватывать там системную кнопку «назад».
+    useFocusEffect(
+        useCallback(() => {
+            if (Platform.OS !== 'android') return undefined;
+            const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+                handleGoBack();
+                return true;
+            });
+            return () => subscription.remove();
+        }, [handleGoBack])
+    );
 
     const refreshStops = useCallback(async () => {
         dispatch(clearStopCache());

@@ -161,6 +161,9 @@ export const fetchCategories = createAsyncThunk(
             console.error('Error fetching categories:', error);
             return rejectWithValue(handleError(error));
         }
+    },
+    {
+        condition: (_params, { getState }) => !getState().category?.isLoading,
     }
 );
 

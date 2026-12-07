@@ -1,5 +1,7 @@
 module.exports = function(api) {
-  api.cache(true);
+  const isProd = api.env('production');
+  api.cache.using(() => isProd);
+
   return {
     presets: ['babel-preset-expo'],
     plugins: [
@@ -20,6 +22,10 @@ module.exports = function(api) {
           },
         },
       ],
+      ...(isProd
+        ? [['transform-remove-console', { exclude: ['error', 'warn'] }]]
+        : []),
+      // worklets/plugin должен быть последним
       'react-native-worklets/plugin',
     ],
   };

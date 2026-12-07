@@ -95,19 +95,18 @@ const useKeyboardVisibility = () => {
     return isKeyboardVisible;
 };
 
-export const CustomTabBar = ({ state, descriptors, navigation }) => {
-    const store = useStore();
+// Таббар таб-навигатора: решает, когда таблетка видна, и переключает вкладки.
+// Сама таблетка (иконки, бейджи) — TabBarPill.
+export const CustomTabBar = ({ state, navigation }) => {
     useChatRoomsBootstrap();
     const insets = useSafeAreaInsets();
     const bottomOffset = getPillBottomOffset(insets.bottom);
-    const { isCartAvailable } = useCartAvailability();
-    const { currentUser } = useAuth();
     const { setTabBarAutoHidden, isTabBarVisible, resetTabBarLocks } = useTabBar();
-    const { colors, isDark } = useTheme();
     const isKeyboardVisible = useKeyboardVisibility();
-    const pill = isDark ? PILL_PALETTE.dark : PILL_PALETTE.light;
 
-    const styles = useMemo(() => createStyles(colors, pill), [colors, pill]);
+    // Защита от множественных нажатий
+    const isNavigating = useRef(false);
+    const lastPressTime = useRef(0);
 
     const getCurrentTab = useCallback(
         () => state.routes[state.index]?.name,
@@ -207,7 +206,78 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
             }),
         [hideProgress, bottomOffset]
     );
-    
+
+    const handleTabPress = (route, actualIndex) => {
+        const now = Date.now();
+        const isFocused = state.index === actualIndex;
+
+        // Защита от множественных нажатий
+        if (isNavigating.current || (now - lastPressTime.current < 300)) {
+            return;
+        }
+
+        if (isFocused) {
+
+            const nestedState = state.routes[actualIndex]?.state;
+            if (nestedState?.routes?.length > 1) {
+                isNavigating.current = true;
+                lastPressTime.current = now;
+                navigation.dispatch({
+                    ...StackActions.popToTop(),
+                    target: nestedState.key,
+                });
+                setTimeout(() => {
+                    isNavigating.current = false;
+                }, 300);
+            }
+            return;
+        }
+
+        const event = navigation.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+        });
+
+        if (!event.defaultPrevented) {
+            isNavigating.current = true;
+            lastPressTime.current = now;
+
+            navigation.navigate(route.name);
+
+            // Сбрасываем флаг через небольшую задержку
+            setTimeout(() => {
+                isNavigating.current = false;
+            }, 300);
+        }
+    };
+
+    // Не рендерим только когда TabBar скрыт и анимация ухода уже завершилась
+    if (!isTabBarVisible && !isRendered) {
+        return null;
+    }
+
+    return (
+        <TabBarPill
+            tabState={state}
+            onTabPress={handleTabPress}
+            pointerEvents={isTabBarVisible ? 'box-none' : 'none'}
+            style={{ bottom: bottomOffset, transform: [{ translateY: pillTranslateY }] }}
+        />
+    );
+};
+
+// Плавающая таблетка с вкладками и бейджами. Положение (bottom, transform) задаёт родитель через style.
+// onTabPress(route, actualIndex) — actualIndex считается по полному списку tabState.routes.
+const TabBarPill = ({ tabState, onTabPress, pointerEvents = 'box-none', style }) => {
+    const store = useStore();
+    const { isCartAvailable } = useCartAvailability();
+    const { currentUser } = useAuth();
+    const { colors, isDark } = useTheme();
+    const pill = isDark ? PILL_PALETTE.dark : PILL_PALETTE.light;
+
+    const styles = useMemo(() => createStyles(colors, pill), [colors, pill]);
+
     // Получаем ID поставщика, если пользователь является поставщиком
     const supplierId = currentUser?.supplier?.id;
     
@@ -273,10 +343,6 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
      
     }, [rooms, totalUnreadChats, store]);
 
-    // Защита от множественных нажатий
-    const isNavigating = useRef(false);
-    const lastPressTime = useRef(0);
-
     // Проверяем доступность вкладки заказов
     const isOrdersAvailable = useMemo(() => {
         return currentUser?.role === 'CLIENT';
@@ -316,7 +382,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
 
     // Фильтруем скрытые вкладки
     const visibleRoutes = useMemo(() => {
-        return state.routes.filter(route => {
+        return tabState.routes.filter(route => {
             if (route.name === 'Catalog') return false;
             if (route.name === 'Favourites') return false; // Скрываем вкладку "Избранное"
             if (route.name === 'Cart' && !isCartAvailable) return false;
@@ -324,52 +390,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
             if (route.name === 'ChatList' && (!currentUser || currentUser?.role === 'SUPPLIER')) return false;
             return true;
         });
-    }, [state.routes, isCartAvailable, isOrdersAvailable, currentUser]);
-
-    const handleTabPress = (route, visibleIndex, actualIndex) => {
-        const now = Date.now();
-        const isFocused = state.index === actualIndex;
-
-        // Защита от множественных нажатий
-        if (isNavigating.current || (now - lastPressTime.current < 300)) {
-            return;
-        }
-
-        if (isFocused) {
-
-            const nestedState = state.routes[actualIndex]?.state;
-            if (nestedState?.routes?.length > 1) {
-                isNavigating.current = true;
-                lastPressTime.current = now;
-                navigation.dispatch({
-                    ...StackActions.popToTop(),
-                    target: nestedState.key,
-                });
-                setTimeout(() => {
-                    isNavigating.current = false;
-                }, 300);
-            }
-            return;
-        }
-
-        const event = navigation.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-        });
-
-        if (!event.defaultPrevented) {
-            isNavigating.current = true;
-            lastPressTime.current = now;
-
-            navigation.navigate(route.name);
-
-            // Сбрасываем флаг через небольшую задержку
-            setTimeout(() => {
-                isNavigating.current = false;
-            }, 300);
-        }
-    };
+    }, [tabState.routes, isCartAvailable, isOrdersAvailable, currentUser]);
 
     const getIconComponent = (routeName) => {
         const color = pill.icon;
@@ -412,23 +433,15 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
         }
     };
 
-    // Не рендерим только когда TabBar скрыт и анимация ухода уже завершилась
-    if (!isTabBarVisible && !isRendered) {
-        return null;
-    }
-
     return (
         <Animated.View
-            pointerEvents={isTabBarVisible ? 'box-none' : 'none'}
-            style={[
-                styles.pill,
-                { bottom: bottomOffset, transform: [{ translateY: pillTranslateY }] },
-            ]}
+            pointerEvents={pointerEvents}
+            style={[styles.pill, style]}
         >
             <View style={styles.iconMenuHomeParent}>
-                {visibleRoutes.map((route, visibleIndex) => {
-                    const actualIndex = state.routes.findIndex(r => r.key === route.key);
-                    const isActive = state.index === actualIndex;
+                {visibleRoutes.map((route) => {
+                    const actualIndex = tabState.routes.findIndex(r => r.key === route.key);
+                    const isActive = tabState.index === actualIndex;
                     
                     // Бейдж на ProfileTab — активные заказы (админ / менеджер) или ожидание товара у поставщика
                     const showProfileBadge = route.name === 'ProfileTab' && shouldShowBadge;
@@ -453,7 +466,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
                             icon={getIconComponent(route.name)}
                             label={getTabLabel(route.name)}
                             isActive={isActive}
-                            onPress={() => handleTabPress(route, visibleIndex, actualIndex)}
+                            onPress={() => onTabPress(route, actualIndex)}
                             showBadge={showBadge}
                             badgeCount={displayBadgeCount}
                             rippleColor={pill.ripple}

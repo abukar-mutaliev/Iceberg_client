@@ -66,7 +66,8 @@ const OrderDetailsEmployeeScreenContent = () => {
     const insets = useSafeAreaInsets();
     const scrollContentStyle = [
         styles.scrollContent,
-        { paddingBottom: 32 + insets.bottom + 34 },
+        // 80 — место под плавающий нижний таббар, как на экране заказа клиента.
+        { paddingBottom: 80 + insets.bottom + 24 },
     ];
 
     // Хуки

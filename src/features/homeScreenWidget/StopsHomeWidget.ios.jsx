@@ -1,5 +1,5 @@
 import { createWidget } from 'expo-widgets';
-import { HStack, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Link, Text, VStack } from '@expo/ui/swift-ui';
 import {
     containerBackground,
     font,
@@ -43,7 +43,8 @@ const StopsHomeWidgetView = (props, environment) => {
         const markColor = liveNow ? live : muted;
 
         return (
-            <HStack key={stop.id} spacing={8} alignment="center">
+            <Link key={stop.id} destination={`iceberg://stop/${stop.id}`}>
+            <HStack spacing={8} alignment="center">
                 <Text modifiers={[
                     font({ size: family === 'systemSmall' ? 13 : 16, weight: 'bold' }),
                     foregroundStyle(liveNow ? live : accent),
@@ -77,6 +78,7 @@ const StopsHomeWidgetView = (props, environment) => {
                     </HStack>
                 </VStack>
             </HStack>
+            </Link>
         );
     };
 
@@ -93,7 +95,9 @@ const StopsHomeWidgetView = (props, environment) => {
                 }, 'widget'),
                 padding({ all: family === 'systemSmall' ? 12 : 14 }),
                 frame({ maxWidth: 1200, maxHeight: 1200, alignment: 'topLeading' }),
-                widgetURL('iceberg://stops'),
+                // Одна widgetURL на весь виджет перехватывает нажатие строки.
+                // Пустой виджет открывает список, строки — свои Link.
+                ...(shown.length === 0 ? [widgetURL('iceberg://stops')] : []),
             ]}
         >
             <Text modifiers={[

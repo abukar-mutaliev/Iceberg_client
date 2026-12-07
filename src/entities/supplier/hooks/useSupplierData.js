@@ -12,7 +12,8 @@ import {
 import { fetchSupplierFeedbacks } from '@entities/feedback/@x/supplier';
 import { 
     selectAllSupplierFeedbacks,
-    selectSupplierProductsBySupplierId 
+    selectSupplierProductsBySupplierId,
+    selectSupplierProductsLoaded,
 } from '@entities/supplier/model/selectors';
 
 const MAX_RETRIES = 3;
@@ -39,6 +40,10 @@ export const useSupplierData = (supplierId) => {
     const supplier = useSelector(state => selectSupplierById(state, normalizedSupplierId));
     const suppliersLoading = useSelector(selectSuppliersLoading);
     const suppliersError = useSelector(selectSuppliersError);
+
+    const productsLoaded = useSelector(state =>
+        selectSupplierProductsLoaded(state, normalizedSupplierId)
+    );
 
     const supplierProducts = useSelector(
         state => selectSupplierProductsBySupplierId(state, normalizedSupplierId),
@@ -192,12 +197,6 @@ export const useSupplierData = (supplierId) => {
         [feedbacksCount]
     );
 
-    // Показываем полноэкранный лоадер только если нет закешированных данных
-    const isInitialLoading = useMemo(() =>
-            (isLoading || suppliersLoading) && !hasCachedData,
-        [isLoading, suppliersLoading, hasCachedData]
-    );
-
     // Ошибка показывается только когда нет данных, нет загрузки,
     // все ретраи исчерпаны и загрузка уже была
     const hasError = useMemo(() =>
@@ -209,6 +208,14 @@ export const useSupplierData = (supplierId) => {
     const hasInvalidSupplierType = useMemo(() =>
             supplier && !hasValidSupplier,
         [supplier, hasValidSupplier]
+    );
+
+    // Полноэкранный лоадер, пока нет ответа по товарам.
+    // Карточка поставщика (prefill или список) появляется раньше товаров.
+    // Если спрятать лоадер в этот момент, на пару секунд вспыхивает «нет продуктов».
+    const isInitialLoading = useMemo(() =>
+            !productsLoaded && !hasError && !hasInvalidSupplierType,
+        [productsLoaded, hasError, hasInvalidSupplierType]
     );
 
     return {

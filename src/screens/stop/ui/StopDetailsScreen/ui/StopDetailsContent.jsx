@@ -1135,7 +1135,8 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         backgroundColor: colors.background,
     },
     scrollContent: {
-        paddingBottom: 20,
+        // 80 — место под плавающий нижний таббар (safe-area снизу уже учтён SafeAreaView экрана).
+        paddingBottom: 80 + 20,
     },
     errorText: {
         fontSize: FontSize.size_md,

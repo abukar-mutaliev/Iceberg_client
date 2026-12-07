@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Linking } from 'react-native';
 import { CommonActions, useNavigation } from '@react-navigation/native';
+import { rememberWidgetStopUrl } from '@shared/lib/widgetStopLink';
 
 // Компонент для обработки deep links при холодном старте приложения
 export const DeepLinkHandler = () => {
@@ -56,6 +57,10 @@ export const DeepLinkHandler = () => {
             processedLinks.current.add(url);
         }
 
+        if (rememberWidgetStopUrl(url)) {
+            return;
+        }
+
         if (processedLinks.current.size > 5) {
             const linksArray = Array.from(processedLinks.current);
             processedLinks.current.clear();
@@ -108,13 +113,24 @@ export const DeepLinkHandler = () => {
                 return;
             }
 
+            // StopDetails открываем в стеке главного таба — на экране остаётся нижний таббар.
+            // initial: false оставляет главный экран под деталями, чтобы «назад» вёл на него;
+            // pop: true возвращает к уже открытому Main, а не кладёт второй поверх стека.
             navigation.dispatch(
                 CommonActions.navigate({
-                    name: 'StopDetails',
+                    name: 'Main',
+                    pop: true,
                     params: {
-                        stopId: parseInt(stopId, 10),
-                        fromDeepLink: true,
-                        originalUrl: url,
+                        screen: 'MainTab',
+                        params: {
+                            screen: 'StopDetails',
+                            initial: false,
+                            params: {
+                                stopId: parseInt(stopId, 10),
+                                fromDeepLink: true,
+                                originalUrl: url,
+                            },
+                        },
                     },
                 })
             );

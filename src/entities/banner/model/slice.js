@@ -21,6 +21,9 @@ export const fetchBanners = createAsyncThunk(
         } catch (error) {
             return rejectWithValue(error.response?.data || { message: error.message });
         }
+    },
+    {
+        condition: (_params, { getState }) => getState().banner?.status !== 'loading',
     }
 );
 

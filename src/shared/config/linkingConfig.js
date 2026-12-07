@@ -1,5 +1,6 @@
 import { getBaseUrl } from '@shared/api/api';
-import { Platform } from 'react-native';
+import { Linking } from 'react-native';
+import { rememberWidgetStopUrl } from '@shared/lib/widgetStopLink';
 
 // Функция для получения префиксов на основе API настроек
 const getLinkingPrefixes = () => {
@@ -38,6 +39,22 @@ const getLinkingPrefixes = () => {
 
 export const linkingConfig = {
     prefixes: getLinkingPrefixes(),
+    // Ссылки виджета проводим сами, после сплэша и после возврата в active.
+    // Иначе NavigationContainer строит состояние, пока на экране только Splash,
+    // а повторный переход из фона сбрасывает живой стек.
+    async getInitialURL() {
+        const url = await Linking.getInitialURL();
+        if (url && rememberWidgetStopUrl(url)) return null;
+        return url;
+    },
+    subscribe(listener) {
+        const subscription = Linking.addEventListener('url', ({ url }) => {
+            if (rememberWidgetStopUrl(url)) return;
+            listener(url);
+        });
+
+        return () => subscription.remove();
+    },
     config: {
         screens: {
             // Экраны авторизации

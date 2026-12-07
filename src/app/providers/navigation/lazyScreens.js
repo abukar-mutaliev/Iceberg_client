@@ -211,3 +211,68 @@ export const ProductReturnDetailScreen = lazyScreen(() =>
 export const CreateReturnModal = lazyScreen(() =>
     import('@screens/product-return').then((mod) => ({ default: mod.CreateReturnModal }))
 );
+
+// Экраны, которые раньше тянулись статически в AppNavigator — убраны с critical path cold start.
+export const MapScreen = lazyScreen(() =>
+    import('@screens/map/MapScreen').then((mod) => ({ default: mod.MapScreen }))
+);
+
+export const CheckoutScreen = lazyScreen(() =>
+    import('@screens/cart/ui/CheckoutScreen/ui/CheckoutScreen').then((mod) => ({ default: mod.CheckoutScreen }))
+);
+
+export const GuestCheckoutScreen = lazyScreen(() =>
+    import('@screens/cart/ui/GuestCheckoutScreen/ui/GuestCheckoutScreen').then((mod) => ({ default: mod.GuestCheckoutScreen }))
+);
+
+export const MyOrdersScreen = lazyScreen(() =>
+    import('@screens/order/ui/MyOrdersScreen').then((mod) => ({ default: mod.MyOrdersScreen }))
+);
+
+export const ChatRoomScreen = lazyScreen(() =>
+    import('@/screens/chat/ui/ChatRoomScreen').then((mod) => ({ default: mod.ChatRoomScreen }))
+);
+
+export const AddStopScreen = lazyScreen(() =>
+    import('@screens/stop/ui/AddStopScreen').then((mod) => ({ default: mod.AddStopScreen }))
+);
+
+export const EditStopScreen = lazyScreen(() =>
+    import('@screens/stop/ui/EditStopScreen').then((mod) => ({ default: mod.EditStopScreen }))
+);
+
+export const StopsListScreen = lazyScreen(() =>
+    import('@screens/stop/ui/StopsListScreen').then((mod) => ({ default: mod.StopsListScreen }))
+);
+
+export const NotificationsScreen = lazyScreen(() =>
+    import('@screens/notifications').then((mod) => ({ default: mod.NotificationsScreen }))
+);
+
+export const FavouritesScreen = lazyScreen(() =>
+    import('@screens/favourites').then((mod) => ({ default: mod.FavouritesScreen }))
+);
+
+export const SearchResultsScreen = lazyScreen(() =>
+    import('@screens/search/ui/SearchResultsScreen').then((mod) => ({ default: mod.SearchResultsScreen }))
+);
+
+export const CategoriesScreen = lazyScreen(() =>
+    import('@/screens/categories/ui').then((mod) => ({ default: mod.CategoriesScreen }))
+);
+
+export const ProductsByCategoryScreen = lazyScreen(() =>
+    import('@/screens/categories/ui').then((mod) => ({ default: mod.ProductsByCategoryScreen }))
+);
+
+export const OnboardingScreen = lazyScreen(() =>
+    import('@/screens/auth/ui/OnboardingScreen').then((mod) => ({ default: mod.OnboardingScreen }))
+);
+
+export const PrivacyPolicyScreen = lazyScreen(() =>
+    import('@/screens/auth/ui/PrivacyPolicyScreen').then((mod) => ({ default: mod.PrivacyPolicyScreen }))
+);
+
+export const MobileIdAuthScreen = lazyScreen(() =>
+    import('@/screens/auth/ui/MobileIdAuthScreen').then((mod) => ({ default: mod.MobileIdAuthScreen }))
+);

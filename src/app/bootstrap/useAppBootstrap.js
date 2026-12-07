@@ -13,13 +13,12 @@ export const useAppBootstrap = (dispatch, externalInitializedRef) => {
             hasInitialized.current = true;
 
             try {
-                try {
-                    await testNetworkConnection();
-                } catch (networkError) {
+                // Сеть не блокирует auth: проверка идёт параллельно, ошибка некритична.
+                const networkCheck = testNetworkConnection().catch((networkError) => {
                     if (__DEV__) {
                         console.warn('App: network check failed (non-critical):', networkError?.message);
                     }
-                }
+                });
 
                 try {
                     await authService.initializeAuth();
@@ -29,6 +28,7 @@ export const useAppBootstrap = (dispatch, externalInitializedRef) => {
 
                 const tokens = await authService.getStoredTokens();
                 if (!tokens?.refreshToken) {
+                    await networkCheck;
                     return;
                 }
 
@@ -36,6 +36,7 @@ export const useAppBootstrap = (dispatch, externalInitializedRef) => {
                 if (!refreshTokenValid) {
                     dispatch({ type: 'auth/resetState' });
                     await authService.clearTokens();
+                    await networkCheck;
                     return;
                 }
 
@@ -84,6 +85,8 @@ export const useAppBootstrap = (dispatch, externalInitializedRef) => {
                         console.warn('App: Push init failed (non-critical):', pushError?.message);
                     }
                 }
+
+                await networkCheck;
             } catch (err) {
                 console.error('App: Initialization error:', err);
             }

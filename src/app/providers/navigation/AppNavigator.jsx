@@ -16,13 +16,11 @@ import { navigationRef } from '@shared/utils/NavigationRef';
 
 // Redux Actions
 
-// Components & Screens
+// Components & Screens — на critical path cold start только табы + сплэш/auth + частые экраны.
+// Остальное в lazyScreens, иначе React.lazy даёт пустой кадр при первом открытии.
 import { SplashScreen } from "@screens/splash";
 import { WelcomeScreen } from "@/screens/welcome";
 import { AuthScreen } from "@/screens/auth/ui/AuthScreen";
-import { MobileIdAuthScreen } from "@/screens/auth/ui/MobileIdAuthScreen";
-import { OnboardingScreen } from "@/screens/auth/ui/OnboardingScreen";
-import { PrivacyPolicyScreen } from "@/screens/auth/ui/PrivacyPolicyScreen";
 import { MainScreen } from "@screens/main/ui/MainScreen";
 import { ProfileScreen } from "@/screens/profile";
 import { SupportAvatar, isOfficialSupportRoom } from '@features/help';
@@ -31,24 +29,12 @@ import { SearchScreen } from "@screens/search";
 import { CartScreen } from "@screens/cart/ui/CartScreen";
 import { ChatListScreen } from "@/screens/chat/ui/ChatListScreen";
 import { ChatHeader, ChatListHeader } from '@entities/chat';
-// Hot-path screens: eager, иначе React.lazy даёт пустой кадр при каждом первом открытии
 import { ProductDetailScreen } from '@screens/product/ProductDetailScreen';
-import { StopsListScreen } from '@screens/stop/ui/StopsListScreen';
 import { StopDetailsScreen } from '@screens/stop/ui/StopDetailsScreen';
-import { AddStopScreen } from '@screens/stop/ui/AddStopScreen';
-import { EditStopScreen } from '@screens/stop/ui/EditStopScreen';
-import { ChatRoomScreen } from '@/screens/chat/ui/ChatRoomScreen';
-import { CheckoutScreen } from '@screens/cart/ui/CheckoutScreen/ui/CheckoutScreen';
-import { GuestCheckoutScreen } from '@screens/cart/ui/GuestCheckoutScreen/ui/GuestCheckoutScreen';
-import { MapScreen } from '@screens/map/MapScreen';
-import { ProductsByCategoryScreen, CategoriesScreen } from '@/screens/categories/ui';
-import { FavouritesScreen } from '@screens/favourites';
-import { SearchResultsScreen } from '@screens/search/ui/SearchResultsScreen';
-import { NotificationsScreen } from '@screens/notifications';
-import { MyOrdersScreen } from '@screens/order/ui/MyOrdersScreen';
 
 // Navigation Config
 import { linkingConfig } from '@shared/config/linkingConfig';
+import { flushWidgetStopLink } from '@shared/lib/widgetStopLink';
 import { DeepLinkHandler } from '@shared/ui/DeepLinkHandler';
 import { featureFlags } from "@shared/config/featureFlags";
 import { MainTabNavigator } from './MainTabNavigator';
@@ -119,6 +105,22 @@ import {
     ProductReturnsScreen,
     ProductReturnDetailScreen,
     CreateReturnModal,
+    MapScreen,
+    CheckoutScreen,
+    GuestCheckoutScreen,
+    MyOrdersScreen,
+    ChatRoomScreen,
+    AddStopScreen,
+    EditStopScreen,
+    StopsListScreen,
+    NotificationsScreen,
+    FavouritesScreen,
+    SearchResultsScreen,
+    CategoriesScreen,
+    ProductsByCategoryScreen,
+    OnboardingScreen,
+    PrivacyPolicyScreen,
+    MobileIdAuthScreen,
 } from './lazyScreens';
 import {
     useDeepLinking,
@@ -139,7 +141,6 @@ import {
     SearchStack,
     Stack,
 } from './stacks/stackNavigators';
-
 
 // ============================================================================
 // ЧАСТЬ 2: Stack Navigators (упрощенные)
@@ -343,6 +344,23 @@ const ProfileStackScreen = () => {
             component={AddStopScreen}
             options={createScreenOptions()}
         />
+        {/* Детали остановки и заказы персонала зарегистрированы в стеке таба (как ProductDetail),
+            чтобы экран открывался под таббаром и таббар оставался на месте. */}
+        <ProfileStack.Screen
+            name="StopDetails"
+            component={StopDetailsScreen}
+            options={createScreenOptions()}
+        />
+        <ProfileStack.Screen
+            name="StaffOrders"
+            component={StaffOrdersScreen}
+            options={createScreenOptions({ unmountOnBlur: false, freezeOnBlur: true })}
+        />
+        <ProfileStack.Screen
+            name="StaffOrderDetails"
+            component={OrderDetailsEmployeeScreen}
+            options={createScreenOptions({ unmountOnBlur: false, freezeOnBlur: true })}
+        />
     </ProfileStack.Navigator>
     );
 };
@@ -376,6 +394,11 @@ const CartStackScreen = () => (
         <CartStack.Screen
             name="StaffOrders"
             component={StaffOrdersScreen}
+            options={createScreenOptions({ unmountOnBlur: false, freezeOnBlur: true })}
+        />
+        <CartStack.Screen
+            name="StaffOrderDetails"
+            component={OrderDetailsEmployeeScreen}
             options={createScreenOptions({ unmountOnBlur: false, freezeOnBlur: true })}
         />
         <CartStack.Screen
@@ -715,6 +738,23 @@ const MainStackScreen = () => (
             component={StopsListScreen}
             options={createScreenOptions()}
         />
+        {/* Детали остановки и заказа зарегистрированы в стеке таба (как ProductDetail):
+            переходы из списка остановок и из уведомлений остаются под таббаром. */}
+        <MainStack.Screen
+            name="StopDetails"
+            component={StopDetailsScreen}
+            options={createScreenOptions()}
+        />
+        <MainStack.Screen
+            name="OrderDetails"
+            component={OrderDetailsClientScreen}
+            options={createScreenOptions({ unmountOnBlur: false, freezeOnBlur: true })}
+        />
+        <MainStack.Screen
+            name="StaffOrderDetails"
+            component={OrderDetailsEmployeeScreen}
+            options={createScreenOptions({ unmountOnBlur: false, freezeOnBlur: true })}
+        />
         <MainStack.Screen
             name="WarehouseList"
             component={WarehouseListScreen}
@@ -867,7 +907,11 @@ export const AppNavigator = () => {
             ref={navigationRef}
             theme={navigationTheme}
             linking={linkingConfig}
-            onReady={() => PushNotificationService.setNavigationReady()}
+            onReady={() => {
+                PushNotificationService.setNavigationReady();
+                flushWidgetStopLink();
+            }}
+            onStateChange={() => flushWidgetStopLink()}
         >
             <TabBarProvider>
             <ThemedStatusBar />
@@ -965,7 +1009,9 @@ export const AppNavigator = () => {
                         options={createScreenOptions()}
                     />
 
-                    {/* Доступно всем (включая гостей) */}
+                    {/* Доступно всем (включая гостей).
+                       StopDetails в AppStack нужен для переходов из ChatRoom и после авторизации гостя;
+                       из табов экран открывается в стеке своего таба (под таббаром). */}
                     <Stack.Screen
                         name="StopDetails"
                         component={StopDetailsScreen}
@@ -1184,6 +1230,8 @@ export const AppNavigator = () => {
                                             headerShown: false,
                                         })}
                                     />
+                                    {/* OrderDetails / StaffOrderDetails в AppStack нужны для переходов из ChatRoom;
+                                       из табов заказ открывается в стеке своего таба (под таббаром). */}
                                     <Stack.Screen
                                         name="OrderDetails"
                                         component={OrderDetailsClientScreen}

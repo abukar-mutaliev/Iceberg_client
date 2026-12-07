@@ -30,6 +30,8 @@ import { chatReducer } from '@entities/chat';
 import { productReturnReducer } from '@entities/product-return';
 import { stockAlertReducer } from '@entities/stockAlert';
 
+const PRODUCTS_PERSIST_LIMIT = 20;
+
 // Не сохраняем товары по категориям — большой объект ломает rehydrate и serializableCheck
 const stripCategoryProductsState = (state) => {
     if (!state) {
@@ -45,10 +47,60 @@ const stripCategoryProductsState = (state) => {
     };
 };
 
+// Только первая страница каталога: мгновенный cold start без тяжёлого AsyncStorage.
+const stripProductsState = (state) => {
+    if (!state) {
+        return state;
+    }
+
+    const items = Array.isArray(state.items)
+        ? state.items.slice(0, PRODUCTS_PERSIST_LIMIT)
+        : [];
+    const byId = {};
+    items.forEach((product) => {
+        if (product?.id != null) {
+            byId[product.id] = product;
+        }
+    });
+
+    return {
+        items,
+        byId,
+        currentProduct: null,
+        loading: false,
+        loadingMore: false,
+        error: null,
+        lastFetchTime: state.lastFetchTime ?? null,
+        fetchCompleted: items.length > 0,
+        hasMore: state.hasMore ?? true,
+        currentPage: 1,
+        totalPages: state.totalPages ?? 1,
+        totalItems: state.totalItems ?? items.length,
+        lastFetchScope: state.lastFetchScope || 'default',
+        searchResults: [],
+        searchLoading: false,
+        searchError: null,
+        searchQuery: '',
+        searchCurrentPage: 1,
+        searchTotalPages: 1,
+        searchTotalItems: 0,
+        searchHasMore: false,
+        deletedProductIds: Array.isArray(state.deletedProductIds)
+            ? state.deletedProductIds.slice(-100)
+            : [],
+    };
+};
+
 const categoryPersistTransform = createTransform(
     stripCategoryProductsState,
     stripCategoryProductsState,
     { whitelist: ['category'] }
+);
+
+const productsPersistTransform = createTransform(
+    stripProductsState,
+    stripProductsState,
+    { whitelist: ['products'] }
 );
 
 // Конфигурация для redux-persist
@@ -57,10 +109,10 @@ const categoryPersistTransform = createTransform(
 const persistConfig = {
     key: 'root',
     storage: AsyncStorage,
-    whitelist: ['auth', 'favorites', 'profile', 'category', 'banner'],
-    version: 4,
+    whitelist: ['auth', 'favorites', 'profile', 'category', 'banner', 'products'],
+    version: 5,
     throttle: 1000,
-    transforms: [categoryPersistTransform],
+    transforms: [categoryPersistTransform, productsPersistTransform],
 };
 
 

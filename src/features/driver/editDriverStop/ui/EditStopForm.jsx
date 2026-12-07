@@ -717,9 +717,14 @@ export const EditStopForm = ({
       if (stopId) {
         onClose();
         setTimeout(() => {
-          navigation.navigate('StopDetails', {
-            stopId: parseInt(stopId),
-          });
+          // Если StopDetails открыт в стеке таба, onClose() уже вернул на него;
+          // navigate отсюда открыл бы второй экран деталей поверх табов (без таббара).
+          const routes = navigation.getState?.()?.routes || [];
+          if (routes.some((r) => r.name === 'StopDetails')) {
+            navigation.navigate('StopDetails', {
+              stopId: parseInt(stopId),
+            });
+          }
         }, 100);
       } else {
         onClose();

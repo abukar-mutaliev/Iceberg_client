@@ -158,6 +158,21 @@ export const selectCurrentSupplier = createSelector(
     (details, currentId) => currentId ? details[currentId] : null
 );
 
+/**
+ * Отличает «товары ещё не запрашивали» от «запрос завершён, товаров нет».
+ * Пустой массив в UI нельзя считать ответом, пока ключа поставщика нет в сторе.
+ */
+export const selectSupplierProductsLoaded = (state, supplierId) => {
+    const id = Number(supplierId);
+    if (!supplierId || !Number.isFinite(id)) return false;
+
+    const supplierProducts = state.suppliers?.supplierProducts;
+    if (!supplierProducts || typeof supplierProducts !== 'object') return false;
+
+    return Object.prototype.hasOwnProperty.call(supplierProducts, id)
+        || Object.prototype.hasOwnProperty.call(supplierProducts, String(id));
+};
+
 // Селектор для получения продуктов поставщика по ID
 // Использует исходное состояние напрямую, а не результат selectSupplierProducts
 export const selectSupplierProductsBySupplierId = createSelector(

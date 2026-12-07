@@ -52,4 +52,23 @@ config.resolver.assetExts = [
   'webp',
 ];
 
+// Откладывает require тяжёлых модулей до первого обращения — быстрее cold start.
+const previousGetTransformOptions = config.transformer?.getTransformOptions;
+config.transformer = {
+  ...config.transformer,
+  getTransformOptions: async () => {
+    const previous = previousGetTransformOptions
+      ? await previousGetTransformOptions()
+      : {};
+    return {
+      ...previous,
+      transform: {
+        ...(previous.transform || {}),
+        experimentalImportSupport: previous.transform?.experimentalImportSupport ?? false,
+        inlineRequires: true,
+      },
+    };
+  },
+};
+
 module.exports = config;
