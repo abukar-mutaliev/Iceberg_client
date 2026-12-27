@@ -256,6 +256,8 @@ export const useComposerSend = ({
           mimeType: videoData.mimeType || videoData.type || 'video/mp4',
           size: videoData.size,
           duration: videoData.duration,
+          width: videoData.width || null,
+          height: videoData.height || null,
           caption: caption || null,
         }],
       }, targetRoomId);

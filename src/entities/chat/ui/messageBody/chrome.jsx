@@ -76,10 +76,10 @@ export const Avatar = ({uri, onPress}) => {
     );
 };
 
-export const StatusTicks = memo(({status, overlay = false}) => {
+export const StatusTicks = memo(({status, overlay = false, light = false}) => {
     const styles = useMessageStyles();
-    const overlayTick = overlay ? styles.tickOverlay : null;
-    const overlayRead = overlay ? styles.tickOverlayRead : null;
+    const overlayTick = overlay || light ? (light ? styles.tickLight : styles.tickOverlay) : null;
+    const overlayRead = overlay ? styles.tickOverlayRead : (light ? styles.tickLight : null);
 
     if (status === 'SENDING') {
         return (
@@ -180,7 +180,8 @@ export const BubbleContainer = ({
     participants = null,
     suppressFooter = false,
     contentWidth = null,
-    tailImage = null
+    tailImage = null,
+    compactMedia = false
 }) => {
     const styles = useMessageStyles();
     const mutedIconColor = useMutedIconColor();
@@ -277,6 +278,7 @@ export const BubbleContainer = ({
                         styles.bubble, 
                         isOwn ? styles.ownBubble : styles.otherBubble,
                         hasImage && styles.mediaBubble,
+                        compactMedia && styles.videoBubble,
                         isOwn ? styles.ownBubbleTailSide : styles.otherBubbleTailSide,
                         isHighlighted && styles.highlightedBubble,
                         isPressed && !isSelectionMode && (isOwn ? styles.pressedBubbleInnerOwn : styles.pressedBubbleInnerOther)
