@@ -18,6 +18,7 @@ import { ContactMessage } from './messageBody/ContactBody';
 import { StopMessage } from './messageBody/StopBody';
 import { SystemMessage } from './messageBody/SystemBody';
 import { VoiceBody } from './messageBody/VoiceBody';
+import { VideoBody } from './messageBody/VideoBody';
 
 export const MessageBubble = memo(({
                                        message,
@@ -243,6 +244,44 @@ export const MessageBubble = memo(({
                     />
                 )}
             </>
+        );
+    }
+
+    if (message.type === 'VIDEO' || message.type === 'VIDEO_NOTE') {
+        return (
+            <VideoBody
+                message={message}
+                isOwn={isOwn}
+                time={time}
+                status={status}
+                avatarUri={avatarUri}
+                showAvatar={showAvatar}
+                isSelectionMode={isSelectionMode}
+                isSelected={isSelected}
+                isHighlighted={isHighlighted}
+                isPressed={isPressed}
+                isContextMenuActive={isContextMenuActive}
+                hasContextMenu={hasContextMenu}
+                canDelete={canDelete}
+                onToggleSelection={onToggleSelection}
+                onLongPress={onLongPress}
+                onPress={onPress}
+                onAvatarPress={onAvatarPress}
+                onReplyPress={onReplyPress}
+                onReply={onReply}
+                currentUserId={currentUserId}
+                showSenderName={showSenderName}
+                senderName={senderName}
+                senderId={senderId}
+                senderNameColor={senderNameColor}
+                onSenderNamePress={onSenderNamePress}
+                isForwarded={isForwarded}
+                onAddReaction={onAddReaction}
+                onRetryMessage={onRetryMessage}
+                onCancelMessage={onCancelMessage}
+                isRetrying={isRetrying}
+                styles={styles}
+            />
         );
     }
 

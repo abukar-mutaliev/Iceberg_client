@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { prepareChatImages } from '@entities/chat/lib/prepareChatImage';
+import { CHAT_VIDEO_MAX_DURATION_SEC } from '@entities/chat/lib/chatVideoLimits';
 
 // asset.type у пикера — это 'image' | 'video', не MIME.
 // asset.fileName на iOS часто остаётся .HEIC после конвертации в JPEG.
@@ -166,13 +167,76 @@ export const useComposerMedia = ({
     }
   }, [setPendingAction, setShowAttachmentMenu, setShowPollModal]);
 
+  const pickVideo = useCallback(async () => {
+    if (disabled) return;
+
+    try {
+      if (Platform.OS !== 'android') {
+        const { status: currentStatus } = await ImagePicker.getMediaLibraryPermissionsAsync();
+        if (currentStatus !== 'granted') {
+          const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (permissionResult.status !== 'granted') {
+            if (onShowPermissionModal) {
+              onShowPermissionModal('photos');
+            }
+            return null;
+          }
+        }
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['videos'],
+        allowsMultipleSelection: false,
+        videoMaxDuration: CHAT_VIDEO_MAX_DURATION_SEC,
+        quality: 0.8,
+      });
+
+      if (result.canceled || !result.assets?.[0]) return null;
+      const asset = result.assets[0];
+      const durationSec = asset.duration ? Math.round(asset.duration / 1000) : 0;
+      return {
+        uri: asset.uri,
+        mimeType: asset.mimeType || 'video/mp4',
+        type: asset.mimeType || 'video/mp4',
+        size: asset.fileSize,
+        duration: durationSec,
+        width: asset.width,
+        height: asset.height,
+      };
+    } catch (e) {
+      console.error('❌ Ошибка при выборе видео:', e);
+      return null;
+    }
+  }, [disabled, onShowPermissionModal]);
+
+  const handleVideoPress = useCallback(() => {
+    if (Platform.OS === 'ios') {
+      setPendingAction('video');
+      setShowAttachmentMenu(false);
+    } else {
+      setShowAttachmentMenu(false);
+    }
+  }, [setPendingAction, setShowAttachmentMenu]);
+
+  const handleVideoNotePress = useCallback(() => {
+    if (Platform.OS === 'ios') {
+      setPendingAction('videoNote');
+      setShowAttachmentMenu(false);
+    } else {
+      setShowAttachmentMenu(false);
+    }
+  }, [setPendingAction, setShowAttachmentMenu]);
+
   return {
     pickImages,
     takePhoto,
+    pickVideo,
     handleAttachmentMenuClose,
     handleGalleryPress,
     handleCameraPress,
     handlePollPress,
+    handleVideoPress,
+    handleVideoNotePress,
   };
 };
 

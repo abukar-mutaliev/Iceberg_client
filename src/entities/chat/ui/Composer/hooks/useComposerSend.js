@@ -4,6 +4,7 @@ import {
   sendText, 
   sendImages, 
   sendVoice, 
+  sendVideo,
   sendPoll, 
   sendContact,
   addOptimisticMessage 
@@ -224,6 +225,56 @@ export const useComposerSend = ({
     processQueue();
   }, [dispatch, resolveRoomId, createOptimisticMessage, onCancelReply]);
   
+  const sendVideoToServer = useCallback(async ({ roomId: itemRoomId, videoData, type, messageType, temporaryId, replyToId, content }) => {
+    await dispatch(sendVideo({
+      roomId: itemRoomId,
+      video: videoData,
+      type: messageType || type || 'VIDEO',
+      temporaryId,
+      replyToId,
+      content,
+    })).unwrap();
+    playSendSound();
+  }, [dispatch]);
+
+  const sendVideoMessage = useCallback(async (videoData, type = 'VIDEO', caption = '') => {
+    let targetRoomId;
+    try {
+      targetRoomId = await resolveRoomId();
+    } catch (error) {
+      console.error('Ошибка создания черновой комнаты:', error);
+      return;
+    }
+    if (!targetRoomId || !videoData?.uri) return;
+
+    const { temporaryId, replyToIdToSend, replyToData, ...optimisticMessage } =
+      createOptimisticMessage(type, {
+        content: caption || '',
+        attachments: [{
+          type,
+          path: videoData.uri,
+          mimeType: videoData.mimeType || videoData.type || 'video/mp4',
+          size: videoData.size,
+          duration: videoData.duration,
+          caption: caption || null,
+        }],
+      }, targetRoomId);
+
+    onCancelReply?.();
+
+    dispatch(addOptimisticMessage({ roomId: targetRoomId, message: { ...optimisticMessage, temporaryId } }));
+    queueRef.current.push({
+      type: 'video',
+      roomId: targetRoomId,
+      videoData,
+      messageType: type,
+      temporaryId,
+      replyToId: replyToIdToSend,
+      content: caption || null,
+    });
+    processQueue();
+  }, [dispatch, resolveRoomId, createOptimisticMessage, onCancelReply]);
+
   // ============ SEND POLL ============
   
   const sendPollToServer = useCallback(async ({ roomId: itemRoomId, pollData, temporaryId, replyToId }) => {
@@ -364,6 +415,8 @@ export const useComposerSend = ({
             await sendTextToServer(nextItem);
           } else if (nextItem.type === 'voice') {
             await sendVoiceToServer(nextItem);
+          } else if (nextItem.type === 'video') {
+            await sendVideoToServer(nextItem);
           } else if (nextItem.type === 'poll') {
             await sendPollToServer(nextItem);
           } else if (nextItem.type === 'contact') {
@@ -385,6 +438,7 @@ export const useComposerSend = ({
     sendImagesToServer,
     sendTextToServer,
     sendVoiceToServer,
+    sendVideoToServer,
     sendPollToServer,
     sendContactToServer
   ]);
@@ -436,6 +490,7 @@ export const useComposerSend = ({
   return {
     handleSend,
     sendVoiceMessage,
+    sendVideoMessage,
     sendPollMessage,
     sendContactMessage,
     sendImageMessages,

@@ -31,6 +31,7 @@ const CONFIG = {
   CACHE_DIR: FileSystem.documentDirectory,  // Постоянное хранилище (не очищается системой)
   IMAGES_DIR: 'chat_images/',
   VOICE_DIR: 'chat_voice/',
+  VIDEO_DIR: 'chat_video/',
   
   // Ключи AsyncStorage
   STORAGE_KEYS: {
@@ -82,6 +83,7 @@ class ChatCacheService {
     const dirs = [
       `${CONFIG.CACHE_DIR}${CONFIG.IMAGES_DIR}`,
       `${CONFIG.CACHE_DIR}${CONFIG.VOICE_DIR}`,
+      `${CONFIG.CACHE_DIR}${CONFIG.VIDEO_DIR}`,
     ];
 
     for (const dir of dirs) {
@@ -433,12 +435,18 @@ class ChatCacheService {
     }, 0);
     
     const absHash = Math.abs(urlHash);
-    const dir = type === 'voice' ? CONFIG.VOICE_DIR : CONFIG.IMAGES_DIR;
+    const dir = type === 'voice'
+      ? CONFIG.VOICE_DIR
+      : type === 'video'
+        ? CONFIG.VIDEO_DIR
+        : CONFIG.IMAGES_DIR;
     
     // Определяем расширение
     let extension = 'jpg';
     if (type === 'voice') {
       extension = url.includes('.m4a') ? 'm4a' : 'aac';
+    } else if (type === 'video') {
+      extension = 'mp4';
     } else if (url.includes('.png')) {
       extension = 'png';
     } else if (url.includes('.gif')) {
@@ -776,6 +784,7 @@ class ChatCacheService {
     const dirs = [
       `${CONFIG.CACHE_DIR}${CONFIG.IMAGES_DIR}`,
       `${CONFIG.CACHE_DIR}${CONFIG.VOICE_DIR}`,
+      `${CONFIG.CACHE_DIR}${CONFIG.VIDEO_DIR}`,
     ];
 
     const maxAgeMs = CONFIG.MEDIA_CACHE_DAYS * 24 * 60 * 60 * 1000;
@@ -824,6 +833,7 @@ class ChatCacheService {
     const dirs = [
       `${CONFIG.CACHE_DIR}${CONFIG.IMAGES_DIR}`,
       `${CONFIG.CACHE_DIR}${CONFIG.VOICE_DIR}`,
+      `${CONFIG.CACHE_DIR}${CONFIG.VIDEO_DIR}`,
     ];
 
     for (const dir of dirs) {
@@ -874,6 +884,7 @@ class ChatCacheService {
       const dirs = [
         `${CONFIG.CACHE_DIR}${CONFIG.IMAGES_DIR}`,
         `${CONFIG.CACHE_DIR}${CONFIG.VOICE_DIR}`,
+        `${CONFIG.CACHE_DIR}${CONFIG.VIDEO_DIR}`,
       ];
 
       for (const dir of dirs) {
@@ -935,6 +946,10 @@ class ChatCacheService {
    */
   async cacheAudio(url) {
     return this.cacheMedia(url, 'voice');
+  }
+
+  async cacheVideo(url) {
+    return this.cacheMedia(url, 'video');
   }
 
   /**

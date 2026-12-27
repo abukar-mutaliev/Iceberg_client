@@ -1,4 +1,4 @@
-import { fetchMessages, fetchRooms } from '../model/slice';
+import { fetchMessages, fetchRooms, resumePendingVideoUploads } from '../model/slice';
 
 const DEDUPE_MS = 2000;
 let lastRunAt = 0;
@@ -11,6 +11,7 @@ export const scheduleChatResumeSync = (dispatch, getState) => {
     lastRunAt = now;
 
     dispatch(fetchRooms({ page: 1, limit: 100, forceRefresh: true }));
+    dispatch(resumePendingVideoUploads());
 
     const roomId = getState()?.chat?.activeRoomId;
     if (roomId) {

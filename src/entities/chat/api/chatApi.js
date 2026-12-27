@@ -1,4 +1,5 @@
 import { createApiModule } from '@shared/services/ApiClient';
+import { CHAT_VIDEO_SEND_TIMEOUT_MS } from '@entities/chat/lib/chatVideoLimits';
 
 const chatApiModule = createApiModule('/api/chat');
 
@@ -39,6 +40,29 @@ const ChatApi = {
     }
     return chatApiModule.post(`/rooms/${roomId}/messages`, payload, { headers: { 'Content-Type': 'application/json' } });
   },
+
+  sendVideoMessage: (roomId, payload) =>
+    chatApiModule.post(`/rooms/${roomId}/messages`, payload, {
+      headers: { 'Content-Type': 'application/json' },
+      timeout: CHAT_VIDEO_SEND_TIMEOUT_MS,
+    }),
+
+  createVideoUpload: (payload) =>
+    chatApiModule.post('/uploads', payload, { headers: { 'Content-Type': 'application/json' } }),
+
+  getVideoUpload: (uploadId) => chatApiModule.get(`/uploads/${uploadId}`),
+
+  appendVideoUploadChunk: (uploadId, chunk, offset) =>
+    chatApiModule.put(`/uploads/${uploadId}`, chunk, {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Upload-Offset': String(offset),
+      },
+      timeout: 120000,
+      transformRequest: [(data) => data],
+    }),
+
+  cancelVideoUpload: (uploadId) => chatApiModule.delete(`/uploads/${uploadId}`),
 
   // ИИ-помощник: вопрос обрабатывается на сервере (БД → FAQ → GigaChat → оператор).
   // productId (опционально) — вопрос о конкретном товаре (карточка репостится в чат).
