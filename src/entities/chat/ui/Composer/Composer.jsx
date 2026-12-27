@@ -6,6 +6,11 @@ import * as Contacts from 'expo-contacts';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { canSendChatVideo } from '@entities/chat/lib/canSendChatVideo';
+import {
+  CHAT_VIDEO_MAX_DURATION_SEC,
+  CHAT_VIDEO_MAX_BYTES,
+  CHAT_VIDEO_NOTE_MAX_BYTES,
+} from '@entities/chat/lib/chatVideoLimits';
 import { VideoNoteRecorder } from '../VideoNoteRecorder';
 
 // Hooks
@@ -361,11 +366,11 @@ export const Composer = memo(({
     if (!allowVideoSend) return;
     const video = await media.pickVideo();
     if (!video) return;
-    if (video.duration && video.duration > 60) {
-      Alert.alert('Видео', 'Можно отправить видео длительностью до 60 секунд');
+    if (video.duration && video.duration > CHAT_VIDEO_MAX_DURATION_SEC) {
+      Alert.alert('Видео', 'Можно отправить видео длительностью до 10 минут');
       return;
     }
-    if (video.size && video.size > 32 * 1024 * 1024) {
+    if (video.size && video.size > CHAT_VIDEO_MAX_BYTES) {
       Alert.alert('Видео', 'Видео слишком большое');
       return;
     }
@@ -376,7 +381,11 @@ export const Composer = memo(({
   const handleSendVideoNote = useCallback(async (videoData) => {
     setShowVideoNoteRecorder(false);
     if (!videoData?.uri) return;
-    if (videoData.size && videoData.size > 16 * 1024 * 1024) {
+    if (videoData.duration && videoData.duration > CHAT_VIDEO_MAX_DURATION_SEC) {
+      Alert.alert('Видеосообщение', 'Можно отправить видеокружок длительностью до 10 минут');
+      return;
+    }
+    if (videoData.size && videoData.size > CHAT_VIDEO_NOTE_MAX_BYTES) {
       Alert.alert('Видеосообщение', 'Видеосообщение слишком большое');
       return;
     }

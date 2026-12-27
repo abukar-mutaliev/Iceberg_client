@@ -1,4 +1,5 @@
 import { createApiModule } from '@shared/services/ApiClient';
+import { CHAT_VIDEO_SEND_TIMEOUT_MS } from '@entities/chat/lib/chatVideoLimits';
 
 const chatApiModule = createApiModule('/api/chat');
 
@@ -32,7 +33,10 @@ const ChatApi = {
   sendMessage: (roomId, form) => chatApiModule.post(`/rooms/${roomId}/messages`, form, { headers: { 'Content-Type': 'multipart/form-data' } }),
 
   sendVideoMessage: (roomId, payload) =>
-    chatApiModule.post(`/rooms/${roomId}/messages`, payload, { headers: { 'Content-Type': 'application/json' } }),
+    chatApiModule.post(`/rooms/${roomId}/messages`, payload, {
+      headers: { 'Content-Type': 'application/json' },
+      timeout: CHAT_VIDEO_SEND_TIMEOUT_MS,
+    }),
 
   createVideoUpload: (payload) =>
     chatApiModule.post('/uploads', payload, { headers: { 'Content-Type': 'application/json' } }),

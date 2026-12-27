@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
+import { CHAT_VIDEO_MAX_DURATION_SEC } from '@entities/chat/lib/chatVideoLimits';
 
 // asset.type у пикера — это 'image' | 'video', не MIME.
 // asset.fileName на iOS часто остаётся .HEIC после конвертации в JPEG.
@@ -183,7 +184,7 @@ export const useComposerMedia = ({
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['videos'],
         allowsMultipleSelection: false,
-        videoMaxDuration: 60,
+        videoMaxDuration: CHAT_VIDEO_MAX_DURATION_SEC,
         quality: 0.8,
       });
 

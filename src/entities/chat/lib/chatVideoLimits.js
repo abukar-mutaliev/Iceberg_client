@@ -1,0 +1,4 @@
+export const CHAT_VIDEO_MAX_DURATION_SEC = 600;
+export const CHAT_VIDEO_MAX_BYTES = 200 * 1024 * 1024;
+export const CHAT_VIDEO_NOTE_MAX_BYTES = 120 * 1024 * 1024;
+export const CHAT_VIDEO_SEND_TIMEOUT_MS = 15 * 60 * 1000;

@@ -2,8 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
+import { CHAT_VIDEO_MAX_DURATION_SEC } from '@entities/chat/lib/chatVideoLimits';
 
-const MAX_SECONDS = 60;
+const MAX_SECONDS = CHAT_VIDEO_MAX_DURATION_SEC;
+
+const formatTimer = (totalSeconds) => {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+};
 
 export const VideoNoteRecorder = ({ visible, onCancel, onSend }) => {
   const cameraRef = useRef(null);
@@ -103,7 +110,7 @@ export const VideoNoteRecorder = ({ visible, onCancel, onSend }) => {
             </TouchableOpacity>
           </View>
         )}
-        <Text style={styles.timer}>{recording ? `0:${String(seconds).padStart(2, '0')}` : 'Видеосообщение'}</Text>
+        <Text style={styles.timer}>{recording ? formatTimer(seconds) : 'Видеосообщение'}</Text>
         <TouchableOpacity
           style={[styles.recordBtn, recording && styles.recordBtnActive]}
           onPress={recording ? stopRecording : startRecording}
