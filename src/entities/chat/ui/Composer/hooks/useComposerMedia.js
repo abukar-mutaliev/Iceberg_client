@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { prepareChatImages } from '@entities/chat/lib/prepareChatImage';
 import { CHAT_VIDEO_MAX_DURATION_SEC } from '@entities/chat/lib/chatVideoLimits';
+import { isVideoAsset } from '../lib/resolveLibraryAsset';
 
 // asset.type у пикера — это 'image' | 'video', не MIME.
 // asset.fileName на iOS часто остаётся .HEIC после конвертации в JPEG.
@@ -38,7 +39,7 @@ export const useComposerMedia = ({
 }) => {
   // ============ PICK IMAGES ============
   
-  const pickImages = useCallback(async () => {
+  const pickImages = useCallback(async ({ allowVideo = false, onPickVideo } = {}) => {
     if (disabled) return;
     
     try {
@@ -46,11 +47,11 @@ export const useComposerMedia = ({
         // Android 13+: используем системный Photo Picker без READ_MEDIA_IMAGES/VIDEO.
         // Широкий доступ к галерее запрещен Google Play для редкого выбора фото.
       } else {
-        // iOS: сначала запрашиваем разрешение, и только после отказа показываем экран настроек
-        const { status: currentStatus } = await ImagePicker.getMediaLibraryPermissionsAsync();
-        if (currentStatus !== 'granted') {
+        // PHPicker на iOS открывается и без полного доступа к медиатеке.
+        const currentPermission = await ImagePicker.getMediaLibraryPermissionsAsync();
+        if (currentPermission.status !== 'granted' && currentPermission.accessPrivileges !== 'limited') {
           const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-          if (permissionResult.status !== 'granted') {
+          if (permissionResult.status !== 'granted' && permissionResult.accessPrivileges !== 'limited') {
             if (onShowPermissionModal) {
               onShowPermissionModal('photos');
             }
@@ -60,16 +61,34 @@ export const useComposerMedia = ({
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: 'images',
+        mediaTypes: allowVideo ? ['images', 'videos'] : 'images',
         allowsMultipleSelection: true,
         selectionLimit: maxImages,
         quality: 0.9,
+        videoMaxDuration: CHAT_VIDEO_MAX_DURATION_SEC,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const selected = result.assets.map((asset, index) => normalizePickedImage(asset, index));
-        const prepared = await prepareChatImages(selected);
-        setFiles((prev) => [...prev, ...prepared]);
+        const videoAsset = result.assets.find((asset) => isVideoAsset(asset));
+        if (videoAsset && typeof onPickVideo === 'function') {
+          const durationSec = videoAsset.duration ? Math.round(videoAsset.duration / 1000) : 0;
+          await onPickVideo({
+            uri: videoAsset.uri,
+            mimeType: videoAsset.mimeType || 'video/mp4',
+            type: videoAsset.mimeType || 'video/mp4',
+            size: videoAsset.fileSize,
+            duration: durationSec,
+            width: videoAsset.width,
+            height: videoAsset.height,
+          });
+        }
+
+        const imageAssets = result.assets.filter((asset) => !isVideoAsset(asset));
+        if (imageAssets.length > 0) {
+          const selected = imageAssets.map((asset, index) => normalizePickedImage(asset, index));
+          const prepared = await prepareChatImages(selected);
+          setFiles((prev) => [...prev, ...prepared]);
+        }
       }
     } catch (e) {
       console.error('❌ Ошибка при выборе изображений:', e);
@@ -172,10 +191,10 @@ export const useComposerMedia = ({
 
     try {
       if (Platform.OS !== 'android') {
-        const { status: currentStatus } = await ImagePicker.getMediaLibraryPermissionsAsync();
-        if (currentStatus !== 'granted') {
+        const currentPermission = await ImagePicker.getMediaLibraryPermissionsAsync();
+        if (currentPermission.status !== 'granted' && currentPermission.accessPrivileges !== 'limited') {
           const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-          if (permissionResult.status !== 'granted') {
+          if (permissionResult.status !== 'granted' && permissionResult.accessPrivileges !== 'limited') {
             if (onShowPermissionModal) {
               onShowPermissionModal('photos');
             }

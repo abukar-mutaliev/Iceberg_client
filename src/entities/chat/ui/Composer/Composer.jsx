@@ -1,8 +1,22 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
-import { View, TextInput, TouchableOpacity, Text, StyleSheet, Platform, Modal, Alert } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  View,
+  TextInput,
+  TouchableOpacity,
+  Pressable,
+  Text,
+  StyleSheet,
+  Platform,
+  Modal,
+  Alert,
+  Keyboard,
+  Animated,
+  useWindowDimensions,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
 import * as Contacts from 'expo-contacts';
+import * as DocumentPicker from 'expo-document-picker';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { canSendChatVideo } from '@entities/chat/lib/canSendChatVideo';
@@ -11,6 +25,8 @@ import {
   CHAT_VIDEO_MAX_BYTES,
   CHAT_VIDEO_NOTE_MAX_BYTES,
 } from '@entities/chat/lib/chatVideoLimits';
+import { prepareChatImages } from '@entities/chat/lib/prepareChatImage';
+import { isVideoAsset, resolveLibraryAssetUri } from './lib/resolveLibraryAsset';
 import { VideoNoteRecorder } from '../VideoNoteRecorder';
 
 // Hooks
@@ -19,6 +35,7 @@ import { useComposerTyping } from './hooks/useComposerTyping';
 import { useComposerSend } from './hooks/useComposerSend';
 import { useComposerKeyboard } from './hooks/useComposerKeyboard';
 import { useComposerMedia } from './hooks/useComposerMedia';
+import { useComposerGallery } from './hooks/useComposerGallery';
 
 // Components
 import { AttachmentPreview } from '../AttachmentPreview';
@@ -29,50 +46,33 @@ import { FullEmojiPicker } from '../FullEmojiPicker';
 import { ContactPicker } from '../ContactPicker/ContactPicker';
 import { PermissionInfoModal } from './components/PermissionInfoModal';
 import { RoutePostComposerModal } from './components/RoutePostComposerModal';
+import { AttachmentSheet } from './components/AttachmentSheet';
 import { AttachIcon } from '@shared/ui/Icon/AttachIcon';
 import { CameraIcon } from '@shared/ui/Icon/CameraIcon';
 import { audioManager } from '@entities/chat/lib/audioManager';
 
+const isImageMime = (mime = '', name = '') =>
+  String(mime).startsWith('image/') || /\.(jpe?g|png|webp|heic|gif)$/i.test(name);
+
+const isVideoMime = (mime = '', name = '') =>
+  String(mime).startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(name);
+
 // ============ MEMOIZED COMPONENTS ============
 
-const AttachmentMenuItem = memo(({ icon, backgroundColor, text, onPress, disabled, styles }) => (
-  <TouchableOpacity style={styles.attachmentMenuItem} onPress={onPress} disabled={disabled}>
-    <View style={[styles.attachmentMenuIcon, { backgroundColor }]}>
-      <Ionicons name={icon} size={24} color="#fff" />
-    </View>
-    <Text style={styles.attachmentMenuText}>{text}</Text>
-  </TouchableOpacity>
-));
-
-const ComposerModals = memo(({ 
-  isRecording, 
-  showAttachmentMenu, 
+const ComposerModals = memo(({
+  isRecording,
   showPollModal,
   showContactPicker,
-  pendingAction,
   onCancelRecording,
   onSendVoice,
-  onCloseAttachmentMenu,
-  onDismissAttachmentMenu,
-  onGalleryPress,
-  onCameraPress,
-  onPollPress,
-  onContactPress,
-  onRoutePress,
-  onVideoPress,
-  onVideoNotePress,
-  showVideoActions = false,
-  showRouteButton,
   onClosePollModal,
   onCloseContactPicker,
   onCreatePoll,
   onSelectContact,
   roomId,
-  disabled,
   styles,
 }) => (
   <>
-    {/* Voice Recording Modal */}
     <Modal
       visible={isRecording}
       transparent={true}
@@ -88,94 +88,12 @@ const ComposerModals = memo(({
       </View>
     </Modal>
 
-    {/* Attachment Menu Modal */}
-    <Modal
-      visible={showAttachmentMenu}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={onCloseAttachmentMenu}
-      onDismiss={onDismissAttachmentMenu}
-    >
-      <TouchableOpacity
-        style={styles.attachmentMenuOverlay}
-        activeOpacity={1}
-        onPress={onCloseAttachmentMenu}
-      >
-        <View style={styles.attachmentMenu}>
-          <AttachmentMenuItem
-            icon="images"
-            backgroundColor="#2196F3"
-            text="Галерея"
-            onPress={onGalleryPress}
-            disabled={disabled}
-            styles={styles}
-          />
-          <AttachmentMenuItem
-            icon="camera"
-            backgroundColor="#E91E63"
-            text="Камера"
-            onPress={onCameraPress}
-            disabled={disabled}
-            styles={styles}
-          />
-          {showVideoActions && (
-            <>
-              <AttachmentMenuItem
-                icon="videocam"
-                backgroundColor="#FF5722"
-                text="Видео"
-                onPress={onVideoPress}
-                disabled={disabled}
-                styles={styles}
-              />
-              <AttachmentMenuItem
-                icon="radio-button-on"
-                backgroundColor="#009688"
-                text="Кружок"
-                onPress={onVideoNotePress}
-                disabled={disabled}
-                styles={styles}
-              />
-            </>
-          )}
-          <AttachmentMenuItem
-            icon="bar-chart"
-            backgroundColor="#FFC107"
-            text="Опрос"
-            onPress={onPollPress}
-            disabled={disabled}
-            styles={styles}
-          />
-          <AttachmentMenuItem
-            icon="person"
-            backgroundColor="#9C27B0"
-            text="Контакт"
-            onPress={onContactPress}
-            disabled={disabled}
-            styles={styles}
-          />
-          {showRouteButton && (
-            <AttachmentMenuItem
-              icon="bus"
-              backgroundColor="#00A884"
-              text="Маршрут"
-              onPress={onRoutePress}
-              disabled={disabled}
-              styles={styles}
-            />
-          )}
-        </View>
-      </TouchableOpacity>
-    </Modal>
-
-    {/* Poll Creation Modal */}
     <PollCreationModal
       visible={showPollModal}
       onClose={onClosePollModal}
       onSubmit={onCreatePoll}
     />
 
-    {/* Contact Picker Modal */}
     <ContactPicker
       visible={showContactPicker}
       onClose={onCloseContactPicker}
@@ -204,6 +122,11 @@ export const Composer = memo(({
   const currentUser = useSelector((state) => state.auth?.user);
   const allowVideoSend = canSendChatVideo(currentUser);
   const [showVideoNoteRecorder, setShowVideoNoteRecorder] = useState(false);
+  const cameraLongPressRef = useRef(false);
+  const lastKeyboardHeightRef = useRef(0);
+  const sheetHeightAnim = useRef(new Animated.Value(0)).current;
+  const { height: windowHeight } = useWindowDimensions();
+  const [sheetExpanded, setSheetExpanded] = useState(false);
 
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
@@ -214,13 +137,12 @@ export const Composer = memo(({
   const [permissionType, setPermissionType] = useState('photos');
   const [showContactPicker, setShowContactPicker] = useState(false);
   const [showRouteComposer, setShowRouteComposer] = useState(false);
-  
+
   const {
     text,
     setText,
     files,
     captions,
-    onChangeCaption,
     onRemoveFile,
     isRecording,
     setIsRecording,
@@ -232,7 +154,6 @@ export const Composer = memo(({
     setShowEmojiPicker,
     isKeyboardVisible,
     setIsKeyboardVisible,
-    pendingAction,
     setPendingAction,
     isSendingRef,
     typingTimeoutRef,
@@ -243,18 +164,18 @@ export const Composer = memo(({
     showVoiceButton,
     clearForm,
   } = state;
-  
+
   // ============ TYPING ============
-  
+
   const typing = useComposerTyping({
     roomId,
     onTyping,
     typingTimeoutRef,
     disabled,
   });
-  
+
   // ============ SEND ============
-  
+
   const send = useComposerSend({
     roomId,
     ensureRoomId,
@@ -263,35 +184,66 @@ export const Composer = memo(({
     isSendingRef,
     stopTyping: typing.stopTyping,
   });
-  
+
   // ============ KEYBOARD ============
-  
+
   const keyboard = useComposerKeyboard({
     textInputRef,
     autoFocus,
     showEmojiPicker,
     setShowEmojiPicker,
+    showAttachmentMenu,
+    setShowAttachmentMenu,
     setIsKeyboardVisible,
     isSwitchingToKeyboardRef,
     isSwitchingToEmojiRef,
     disabled,
   });
-  
+
+  useEffect(() => {
+    if (keyboard.keyboardHeight > 0) {
+      lastKeyboardHeightRef.current = keyboard.keyboardHeight;
+    }
+  }, [keyboard.keyboardHeight]);
+
+  const collapsedPanelHeight = Math.max(
+    lastKeyboardHeightRef.current,
+    Math.round(windowHeight * 0.46),
+    360,
+  );
+  const expandedPanelHeight = Math.max(
+    collapsedPanelHeight + 96,
+    Math.round(windowHeight * 0.82),
+  );
+  const panelHeight = sheetExpanded ? expandedPanelHeight : collapsedPanelHeight;
+
+  useEffect(() => {
+    if (!showAttachmentMenu) {
+      setSheetExpanded(false);
+    }
+  }, [showAttachmentMenu]);
+
+  useEffect(() => {
+    Animated.timing(sheetHeightAnim, {
+      toValue: showAttachmentMenu ? panelHeight : 0,
+      duration: 220,
+      useNativeDriver: false,
+    }).start();
+  }, [panelHeight, sheetHeightAnim, showAttachmentMenu]);
+
   // ============ PERMISSION HANDLERS ============
-  
+
   const handleShowPermissionModal = useCallback((type) => {
-    console.log('🔔 handleShowPermissionModal вызван', { type });
     setPermissionType(type);
     setPermissionModalVisible(true);
-    console.log('🔔 Модальное окно должно быть видимым сейчас');
   }, []);
-  
+
   const handleClosePermissionModal = useCallback(() => {
     setPermissionModalVisible(false);
   }, []);
 
   // ============ MEDIA ============
-  
+
   const media = useComposerMedia({
     disabled,
     setFiles: state.setFiles,
@@ -301,24 +253,81 @@ export const Composer = memo(({
     onShowPermissionModal: handleShowPermissionModal,
     maxImages,
   });
-  
+
+  const gallery = useComposerGallery({
+    enabled: showAttachmentMenu,
+    allowVideo: allowVideoSend,
+  });
+
+  const selectedGalleryIds = useMemo(() => {
+    const ids = new Set();
+    files.forEach((file) => {
+      if (file.galleryId) ids.add(file.galleryId);
+    });
+    return ids;
+  }, [files]);
+
+  const runAfterPanelClose = useCallback((action) => {
+    setShowAttachmentMenu(false);
+    setTimeout(action, Platform.OS === 'ios' ? 80 : 40);
+  }, [setShowAttachmentMenu]);
+
+  const handleExpandSheet = useCallback(() => {
+    setSheetExpanded(true);
+  }, []);
+
+  const handleCollapseSheet = useCallback(() => {
+    setSheetExpanded(false);
+  }, []);
+
+  const handleCloseSheet = useCallback(() => {
+    setShowAttachmentMenu(false);
+  }, [setShowAttachmentMenu]);
+
   // ============ HANDLERS ============
-  
+
   const handleChangeText = useCallback((value) => {
     typing.handleTextChange(setText, text, value);
   }, [typing, setText, text]);
-  
+
   const handleSend = useCallback(() => {
+    setShowAttachmentMenu(false);
     send.handleSend(text, files, captions, clearForm);
-  }, [send, text, files, captions, clearForm]);
-  
+  }, [send, text, files, captions, clearForm, setShowAttachmentMenu]);
+
   const handleEmojiSelect = useCallback((emoji) => {
-    setText(prevText => prevText + emoji);
+    setText((prevText) => prevText + emoji);
   }, [setText]);
-  
+
+  const handleAttachPress = useCallback(() => {
+    if (disabled) return;
+
+    if (showAttachmentMenu) {
+      setShowAttachmentMenu(false);
+      isSwitchingToKeyboardRef.current = true;
+      textInputRef.current?.focus();
+      setTimeout(() => {
+        isSwitchingToKeyboardRef.current = false;
+      }, 300);
+      return;
+    }
+
+    setShowEmojiPicker(false);
+    textInputRef.current?.blur();
+    Keyboard.dismiss();
+    setShowAttachmentMenu(true);
+  }, [
+    disabled,
+    showAttachmentMenu,
+    setShowAttachmentMenu,
+    setShowEmojiPicker,
+    textInputRef,
+    isSwitchingToKeyboardRef,
+  ]);
+
   const handleStartRecording = useCallback(async () => {
     if (disabled) return;
-    
+
     try {
       const currentPermission = await getRecordingPermissionsAsync();
 
@@ -330,8 +339,6 @@ export const Composer = memo(({
         return;
       }
 
-      // Для Expo / Android getPermissionsAsync может вернуть устаревший статус.
-      // Повторно синхронизируем разрешение через requestPermissionsAsync перед показом модалки.
       const permission = await requestRecordingPermissionsAsync();
       if (permission.granted) {
         try {
@@ -341,31 +348,24 @@ export const Composer = memo(({
         return;
       }
 
-      console.log('🔔 Composer: Нет доступа к микрофону', {
-        currentStatus: currentPermission.status,
-        requestedStatus: permission.status,
-        canAskAgain: permission.canAskAgain,
-      });
       setPermissionType('microphone');
       setPermissionModalVisible(true);
     } catch (error) {
       console.error('Ошибка при проверке разрешения микрофона:', error);
     }
-  }, [disabled, setIsRecording, setPermissionType, setPermissionModalVisible]);
-  
+  }, [disabled, setIsRecording]);
+
   const handleCancelRecording = useCallback(() => {
     setIsRecording(false);
   }, [setIsRecording]);
-  
+
   const handleSendVoice = useCallback(async (voiceData) => {
     setIsRecording(false);
     await send.sendVoiceMessage(voiceData);
   }, [setIsRecording, send]);
 
-  const handlePickVideo = useCallback(async () => {
-    if (!allowVideoSend) return;
-    const video = await media.pickVideo();
-    if (!video) return;
+  const sendPickedVideo = useCallback(async (video) => {
+    if (!allowVideoSend || !video) return;
     if (video.duration && video.duration > CHAT_VIDEO_MAX_DURATION_SEC) {
       Alert.alert('Видео', 'Можно отправить видео длительностью до 10 минут');
       return;
@@ -376,7 +376,7 @@ export const Composer = memo(({
     }
     await send.sendVideoMessage(video, 'VIDEO', text.trim());
     state.clearForm?.();
-  }, [allowVideoSend, media, send, text, state]);
+  }, [allowVideoSend, send, text, state]);
 
   const handleSendVideoNote = useCallback(async (videoData) => {
     setShowVideoNoteRecorder(false);
@@ -391,55 +391,64 @@ export const Composer = memo(({
     }
     await send.sendVideoMessage(videoData, 'VIDEO_NOTE');
   }, [send]);
-  
+
+  const handleOpenVideoNote = useCallback(() => {
+    if (disabled || !allowVideoSend) return;
+    setShowAttachmentMenu(false);
+    setShowEmojiPicker(false);
+    Keyboard.dismiss();
+    setShowVideoNoteRecorder(true);
+  }, [allowVideoSend, disabled, setShowAttachmentMenu, setShowEmojiPicker]);
+
+  const handleCameraPress = useCallback(() => {
+    if (cameraLongPressRef.current) {
+      cameraLongPressRef.current = false;
+      return;
+    }
+    media.takePhoto();
+  }, [media]);
+
+  const handleCameraLongPress = useCallback(() => {
+    cameraLongPressRef.current = true;
+    handleOpenVideoNote();
+  }, [handleOpenVideoNote]);
+
   const handleCreatePoll = useCallback(async (pollData) => {
     setShowPollModal(false);
     await send.sendPollMessage(pollData);
   }, [setShowPollModal, send]);
-  
+
   const handlePollPress = useCallback(() => {
-    media.handlePollPress(setShowPollModal);
-  }, [media, setShowPollModal]);
+    runAfterPanelClose(() => setShowPollModal(true));
+  }, [runAfterPanelClose, setShowPollModal]);
 
   const handleContactPress = useCallback(async () => {
     setShowAttachmentMenu(false);
-    
+
     try {
-      // Проверяем разрешение ПЕРЕД открытием ContactPicker
       const { status: currentStatus } = await Contacts.getPermissionsAsync();
 
       if (currentStatus === 'granted') {
-        // Разрешение есть - открываем ContactPicker
         setShowContactPicker(true);
       } else if (currentStatus === 'undetermined') {
-        // Первый запрос - запрашиваем разрешение
         const permission = await Contacts.requestPermissionsAsync();
         if (permission.granted) {
-          // Разрешение получено - открываем ContactPicker
           setShowContactPicker(true);
         } else {
-          // Пользователь отказал - показываем модальное окно настроек
-          console.log('🔔 Composer: Пользователь отказал от разрешения контактов');
           setPermissionType('contacts');
           setPermissionModalVisible(true);
         }
       } else {
-        // Разрешение denied или restricted - показываем модальное окно настроек
-        console.log('🔔 Composer: Разрешение контактов отклонено, показываем настройки');
         setPermissionType('contacts');
         setPermissionModalVisible(true);
       }
     } catch (error) {
       console.error('Ошибка при проверке разрешения контактов:', error);
     }
-  }, [setShowAttachmentMenu, setShowContactPicker, setPermissionType, setPermissionModalVisible]);
+  }, [setShowAttachmentMenu]);
 
   const handleSelectContact = useCallback(async (contactUser) => {
-    // Закрываем пикер ПЕРЕД отправкой, чтобы избежать двойных нажатий
     setShowContactPicker(false);
-    
-    // Добавляем небольшую задержку для анимации закрытия модального окна
-    // но отправляем сразу, чтобы не задерживать отправку
     await send.sendContactMessage(contactUser);
   }, [send]);
 
@@ -448,14 +457,8 @@ export const Composer = memo(({
   }, []);
 
   const handleRoutePress = useCallback(() => {
-    if (Platform.OS === 'ios') {
-      setPendingAction('route');
-      setShowAttachmentMenu(false);
-    } else {
-      setShowAttachmentMenu(false);
-      setShowRouteComposer(true);
-    }
-  }, [setPendingAction, setShowAttachmentMenu]);
+    runAfterPanelClose(() => setShowRouteComposer(true));
+  }, [runAfterPanelClose]);
 
   const handleRouteSubmit = useCallback(async ({ routes, file, text: routeText }) => {
     const batch = Array.isArray(routes) && routes.length
@@ -469,34 +472,144 @@ export const Composer = memo(({
     const texts = batch.map((route) => route.text).filter(Boolean);
     setTimeout(() => onRouteSent?.(texts), 280);
   }, [onRouteSent, send]);
-  
-  const handleDismissAttachmentMenu = useCallback(() => {
-    if (pendingAction === 'gallery') {
-      setPendingAction(null);
-      media.pickImages();
-    } else if (pendingAction === 'camera') {
-      setPendingAction(null);
-      media.takePhoto();
-    } else if (pendingAction === 'poll') {
-      setPendingAction(null);
-      setShowPollModal(true);
-    } else if (pendingAction === 'route') {
-      setPendingAction(null);
-      setShowRouteComposer(true);
-    } else if (pendingAction === 'video') {
-      setPendingAction(null);
-      handlePickVideo();
-    } else if (pendingAction === 'videoNote') {
-      setPendingAction(null);
-      setShowVideoNoteRecorder(true);
+
+  const handleGalleryPress = useCallback(() => {
+    runAfterPanelClose(() => {
+      media.pickImages({
+        allowVideo: allowVideoSend,
+        onPickVideo: sendPickedVideo,
+      });
+    });
+  }, [allowVideoSend, media, runAfterPanelClose, sendPickedVideo]);
+
+  const handlePanelCameraPress = useCallback(() => {
+    runAfterPanelClose(() => media.takePhoto());
+  }, [media, runAfterPanelClose]);
+
+  const handleDocumentPress = useCallback(async () => {
+    setShowAttachmentMenu(false);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+
+      const asset = result.assets[0];
+      const mime = asset.mimeType || '';
+      const name = asset.name || '';
+
+      if (isImageMime(mime, name)) {
+        const prepared = await prepareChatImages([{
+          uri: asset.uri,
+          name: name || `document_${Date.now()}.jpg`,
+          type: mime || 'image/jpeg',
+          mimeType: mime || 'image/jpeg',
+          size: asset.size,
+        }]);
+        state.setFiles((prev) => [...prev, ...prepared]);
+        return;
+      }
+
+      if (isVideoMime(mime, name)) {
+        await sendPickedVideo({
+          uri: asset.uri,
+          mimeType: mime || 'video/mp4',
+          type: mime || 'video/mp4',
+          size: asset.size,
+        });
+        return;
+      }
+
+      Alert.alert('Документ', 'Сейчас можно отправить изображение или видео. Другие типы файлов пока не поддерживаются.');
+    } catch (error) {
+      console.error('Ошибка при выборе документа:', error);
     }
-  }, [pendingAction, setPendingAction, media, setShowPollModal, handlePickVideo]);
-  
+  }, [sendPickedVideo, setShowAttachmentMenu, state]);
+
+  const handleSelectGalleryAsset = useCallback(async (asset) => {
+    if (disabled || !asset?.uri) return;
+
+    if (isVideoAsset(asset)) {
+      if (!allowVideoSend) {
+        Alert.alert('Видео', 'Отправка видео недоступна');
+        return;
+      }
+      const localUri = await resolveLibraryAssetUri(asset);
+      if (!localUri) {
+        Alert.alert('Видео', 'Не удалось открыть выбранное видео');
+        return;
+      }
+      await sendPickedVideo({
+        uri: localUri,
+        mimeType: 'video/mp4',
+        type: 'video/mp4',
+        duration: Math.round(asset.duration || 0),
+        width: asset.width,
+        height: asset.height,
+      });
+      setShowAttachmentMenu(false);
+      return;
+    }
+
+    const alreadySelected = files.find((file) => file.galleryId === asset.id);
+    if (alreadySelected) {
+      state.setFiles((prev) => prev.filter((file) => file.galleryId !== asset.id));
+      return;
+    }
+
+    if (files.length >= maxImages) {
+      Alert.alert('Галерея', `Можно прикрепить не больше ${maxImages} фото`);
+      return;
+    }
+
+    try {
+      const localUri = await resolveLibraryAssetUri(asset);
+      const prepared = await prepareChatImages([{
+        uri: localUri || asset.uri,
+        name: asset.filename || `photo_${Date.now()}.jpg`,
+        type: 'image/jpeg',
+        mimeType: 'image/jpeg',
+      }]);
+      state.setFiles((prev) => [
+        ...prev,
+        ...prepared.map((file) => ({
+          ...file,
+          galleryId: asset.id,
+          galleryUri: asset.uri,
+        })),
+      ]);
+    } catch (error) {
+      console.error('Ошибка при выборе фото из галереи:', error);
+    }
+  }, [allowVideoSend, disabled, files, maxImages, sendPickedVideo, setShowAttachmentMenu, state]);
+
+  const attachmentActions = useMemo(() => {
+    const items = [
+      { key: 'gallery', icon: 'images', color: '#53BDEB', label: 'Галерея', onPress: handleGalleryPress },
+      { key: 'camera', icon: 'camera', color: '#F15C6D', label: 'Камера', onPress: handlePanelCameraPress },
+      { key: 'contact', icon: 'person', color: '#53BDEB', label: 'Контакт', onPress: handleContactPress },
+      { key: 'document', icon: 'document-text', color: '#7F66FF', label: 'Документ', onPress: handleDocumentPress },
+      { key: 'poll', icon: 'stats-chart', color: '#FFBC38', label: 'Опрос', onPress: handlePollPress },
+    ];
+    if (allowRoutePost) {
+      items.push({ key: 'route', icon: 'bus', color: '#00A884', label: 'Маршрут', onPress: handleRoutePress });
+    }
+    return items;
+  }, [
+    allowRoutePost,
+    handleContactPress,
+    handleDocumentPress,
+    handleGalleryPress,
+    handlePanelCameraPress,
+    handlePollPress,
+    handleRoutePress,
+  ]);
+
   // ============ COMPUTED VALUES ============
-  
-  // Стабилизируем placeholder чтобы избежать мерцания
+
   const inputPlaceholder = useMemo(() => {
-    return files.length > 0 ? "Подпись..." : "Сообщение";
+    return files.length > 0 ? 'Подпись...' : 'Сообщение';
   }, [files.length]);
 
   const inputStyle = useMemo(() => (
@@ -505,25 +618,25 @@ export const Composer = memo(({
       files.length > 0 && styles.inputWithAttachments,
       disabled && styles.inputDisabled,
     ]
-  ), [files.length, disabled]);
-  
+  ), [files.length, disabled, styles.input, styles.inputDisabled, styles.inputWithAttachments]);
+
+  const attachIconColor = disabled
+    ? (isDark ? colors.textTertiary : '#CCCCCC')
+    : (isDark ? colors.textSecondary : '#8696A0');
+
   // ============ RENDER ============
-  
+
   return (
     <View style={styles.container}>
-      {/* Attachment Preview */}
       {files.length > 0 && (
-        <AttachmentPreview 
-          files={files} 
-          onRemove={onRemoveFile} 
+        <AttachmentPreview
+          files={files}
+          onRemove={onRemoveFile}
         />
       )}
-      
-      {/* Input Row */}
+
       <View style={styles.row}>
-        {/* Input Container */}
         <View style={styles.inputContainer}>
-          {/* Reply Preview */}
           {replyTo && (
             <View style={styles.replyContainer}>
               <ReplyPreview
@@ -536,10 +649,8 @@ export const Composer = memo(({
               />
             </View>
           )}
-          
-          {/* Input Wrapper */}
+
           <View style={styles.inputWrapper}>
-            {/* Emoji/Keyboard Toggle Button */}
             {!disabled && (
               <TouchableOpacity
                 onPress={keyboard.toggleEmojiPicker}
@@ -547,18 +658,17 @@ export const Composer = memo(({
                 disabled={disabled}
               >
                 <Ionicons
-                  name={showEmojiPicker && !isKeyboardVisible ? "create-outline" : "happy-outline"}
+                  name={showEmojiPicker && !isKeyboardVisible ? 'keypad-outline' : 'happy-outline'}
                   size={24}
                   color={disabled
-                    ? (isDark ? colors.textTertiary : "#CCCCCC")
+                    ? (isDark ? colors.textTertiary : '#CCCCCC')
                     : (showEmojiPicker && !isKeyboardVisible
-                      ? (isDark ? colors.primary : "#00A884")
-                      : (isDark ? colors.textSecondary : "#8696A0"))}
+                      ? (isDark ? colors.primary : '#00A884')
+                      : (isDark ? colors.textSecondary : '#8696A0'))}
                 />
               </TouchableOpacity>
             )}
-            
-            {/* Text Input */}
+
             <TextInput
               ref={textInputRef}
               style={inputStyle}
@@ -569,93 +679,83 @@ export const Composer = memo(({
               onFocus={keyboard.handleInputFocus}
               multiline
               scrollEnabled={true}
-              placeholderTextColor={isDark ? colors.textTertiary : "#999999"}
+              placeholderTextColor={isDark ? colors.textTertiary : '#8696A0'}
               keyboardAppearance={isDark ? 'dark' : 'light'}
               editable={!disabled}
             />
-            
-            {/* Right Buttons */}
+
             {!disabled && (
               <View style={styles.rightButtons}>
-                <TouchableOpacity 
-                  onPress={() => setShowAttachmentMenu(true)} 
+                <TouchableOpacity
+                  onPress={handleAttachPress}
                   style={styles.attachBtn}
                   disabled={disabled}
                 >
-                  <AttachIcon size={20} color={disabled
-                    ? (isDark ? colors.textTertiary : "#CCCCCC")
-                    : (isDark ? colors.textSecondary : "#8696A0")} />
+                  {showAttachmentMenu ? (
+                    <Ionicons name="keypad-outline" size={22} color={isDark ? colors.primary : '#00A884'} />
+                  ) : (
+                    <AttachIcon size={22} color={attachIconColor} />
+                  )}
                 </TouchableOpacity>
-                <TouchableOpacity 
-                  onPress={media.takePhoto} 
+                <Pressable
+                  onPress={handleCameraPress}
+                  onLongPress={handleCameraLongPress}
+                  delayLongPress={320}
                   style={styles.cameraBtn}
                   disabled={disabled}
                 >
-                  <CameraIcon size={20} color={disabled
-                    ? (isDark ? colors.textTertiary : "#CCCCCC")
-                    : (isDark ? colors.textSecondary : "#8696A0")} />
-                </TouchableOpacity>
+                  <CameraIcon size={22} color={attachIconColor} />
+                </Pressable>
               </View>
             )}
           </View>
         </View>
-        
-        {/* Send/Voice Button */}
+
         {showVoiceButton ? (
           <TouchableOpacity onPress={handleStartRecording} style={styles.voiceBtn}>
             <Ionicons name="mic" size={24} color="#FFFFFF" />
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity 
-            onPress={handleSend} 
-            disabled={!canSend} 
+          <TouchableOpacity
+            onPress={handleSend}
+            disabled={!canSend}
             style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
           >
-            <Text style={styles.sendText}>➤</Text>
+            <Ionicons name="send" size={18} color="#FFFFFF" />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Modals */}
+      <AttachmentSheet
+        visible={showAttachmentMenu}
+        heightAnim={sheetHeightAnim}
+        expanded={sheetExpanded}
+        onExpand={handleExpandSheet}
+        onCollapse={handleCollapseSheet}
+        onClose={handleCloseSheet}
+        actions={attachmentActions}
+        assets={gallery.assets}
+        loading={gallery.loading}
+        loadingMore={gallery.loadingMore}
+        unavailable={gallery.unavailable}
+        selectedIds={selectedGalleryIds}
+        onSelectAsset={handleSelectGalleryAsset}
+        onLoadMore={gallery.loadMore}
+        onOpenSystemGallery={handleGalleryPress}
+        disabled={disabled}
+      />
+
       <ComposerModals
         isRecording={isRecording}
-        showAttachmentMenu={showAttachmentMenu}
         showPollModal={showPollModal}
         showContactPicker={showContactPicker}
-        pendingAction={pendingAction}
         onCancelRecording={handleCancelRecording}
         onSendVoice={handleSendVoice}
-        onCloseAttachmentMenu={() => setShowAttachmentMenu(false)}
-        onDismissAttachmentMenu={handleDismissAttachmentMenu}
-        onGalleryPress={media.handleGalleryPress}
-        onCameraPress={media.handleCameraPress}
-        onPollPress={handlePollPress}
-        onContactPress={handleContactPress}
-        onRoutePress={handleRoutePress}
-        onVideoPress={() => {
-          if (Platform.OS === 'ios') {
-            media.handleVideoPress();
-          } else {
-            setShowAttachmentMenu(false);
-            setTimeout(() => handlePickVideo(), 50);
-          }
-        }}
-        onVideoNotePress={() => {
-          if (Platform.OS === 'ios') {
-            media.handleVideoNotePress();
-          } else {
-            setShowAttachmentMenu(false);
-            setTimeout(() => setShowVideoNoteRecorder(true), 50);
-          }
-        }}
-        showVideoActions={allowVideoSend}
-        showRouteButton={allowRoutePost}
         onClosePollModal={() => setShowPollModal(false)}
         onCloseContactPicker={handleCloseContactPicker}
         onCreatePoll={handleCreatePoll}
         onSelectContact={handleSelectContact}
         roomId={roomId}
-        disabled={disabled}
         styles={styles}
       />
 
@@ -665,14 +765,12 @@ export const Composer = memo(({
         onSend={handleSendVideoNote}
       />
 
-      {/* Emoji Picker */}
       <FullEmojiPicker
         visible={showEmojiPicker}
         onClose={() => {}}
         onEmojiSelect={handleEmojiSelect}
       />
 
-      {/* Permission Info Modal */}
       <PermissionInfoModal
         visible={permissionModalVisible}
         onClose={handleClosePermissionModal}
@@ -694,7 +792,7 @@ const createStyles = (colors, isDark) => StyleSheet.create({
   container: {
     backgroundColor: 'transparent',
     borderTopWidth: 0,
-    paddingBottom: Platform.OS === 'ios' ? 20 : 6,
+    paddingBottom: Platform.OS === 'ios' ? 8 : 4,
   },
   replyContainer: {
     backgroundColor: isDark ? colors.surfaceElevated : '#F0F0F0',
@@ -710,12 +808,12 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingHorizontal: 8,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   inputContainer: {
     flex: 1,
-    backgroundColor: isDark ? colors.surfaceElevated : 'rgba(255, 255, 255, 0.9)',
-    borderRadius: 25,
+    backgroundColor: isDark ? '#1F2C34' : 'rgba(255, 255, 255, 0.96)',
+    borderRadius: 24,
     marginRight: 8,
     overflow: 'hidden',
     shadowColor: '#000',
@@ -723,31 +821,30 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     shadowOpacity: isDark ? 0.35 : 0.1,
     shadowRadius: 2,
     elevation: 2,
-    borderWidth: 1,
-    borderColor: isDark ? colors.divider : 'rgba(229, 229, 229, 0.8)',
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 4,
+    minHeight: 48,
   },
   emojiBtn: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 4,
+    marginLeft: 2,
   },
   input: {
     flex: 1,
     minHeight: 40,
     maxHeight: 120,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
     paddingVertical: Platform.OS === 'ios' ? 10 : 8,
     fontSize: 16,
     lineHeight: 20,
     color: isDark ? colors.textPrimary : '#000000',
-    textAlignVertical: 'top',
+    textAlignVertical: 'center',
   },
   inputWithAttachments: {
     maxHeight: 84,
@@ -759,27 +856,25 @@ const createStyles = (colors, isDark) => StyleSheet.create({
   rightButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: 8,
+    paddingRight: 6,
   },
   attachBtn: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 4,
   },
   cameraBtn: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 4,
   },
   sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: isDark ? colors.primary : 'rgba(37, 211, 102, 0.95)',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: isDark ? colors.primary : '#00A884',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -792,10 +887,10 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     backgroundColor: isDark ? colors.surfaceElevated : 'rgba(176, 190, 197, 0.8)',
   },
   voiceBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: isDark ? colors.primary : 'rgba(37, 211, 102, 0.95)',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: isDark ? colors.primary : '#00A884',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -804,49 +899,10 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     shadowRadius: 3,
     elevation: 3,
   },
-  sendText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
   recordingModalOverlay: {
     flex: 1,
     backgroundColor: isDark ? 'rgba(0, 0, 0, 0.7)' : 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
-  },
-  attachmentMenuOverlay: {
-    flex: 1,
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.7)' : 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  attachmentMenu: {
-    backgroundColor: isDark ? colors.surface : '#fff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-around',
-    borderTopWidth: isDark ? 1 : 0,
-    borderTopColor: isDark ? colors.divider : 'transparent',
-  },
-  attachmentMenuItem: {
-    alignItems: 'center',
-    width: 68,
-  },
-  attachmentMenuIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  attachmentMenuText: {
-    fontSize: 12,
-    color: isDark ? colors.textSecondary : '#333',
-    marginTop: 4,
   },
 });
 

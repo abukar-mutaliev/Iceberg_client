@@ -633,6 +633,10 @@ export const sendWarehouse = createAsyncThunk(
 
 const isVideoRetryableError = (error) => {
   if (!error) return false;
+  const message = String(error.response?.data?.message || error.message || '');
+  if (message.includes('прочитать видеофайл') || message.includes('не загружено полностью')) {
+    return true;
+  }
   const status = error.response?.status;
   if (status === 400 || status === 403 || status === 404 || status === 413) {
     return false;
@@ -694,7 +698,19 @@ export const sendVideo = createAsyncThunk(
         uri: persisted.uri,
         mimeType: job.mimeType,
         size: job.size,
+        onProgress: (progress) => {
+          if (!temporaryId) return;
+          dispatch(chatSliceActions().updateVideoUploadProgress({
+            temporaryId,
+            progress,
+          }));
+        },
       });
+
+      if (temporaryId && getState()?.chat?.pendingDeletedTemporaryIds?.[temporaryId]) {
+        await removeVideoOutboxJob(temporaryId);
+        return { suppressedBecauseDeleted: true, temporaryId };
+      }
 
       const res = await ChatApi.sendVideoMessage(roomId, {
         type,

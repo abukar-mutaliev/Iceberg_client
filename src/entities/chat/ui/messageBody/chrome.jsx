@@ -181,7 +181,8 @@ export const BubbleContainer = ({
     suppressFooter = false,
     contentWidth = null,
     tailImage = null,
-    compactMedia = false
+    compactMedia = false,
+    bareMedia = false
 }) => {
     const styles = useMessageStyles();
     const mutedIconColor = useMutedIconColor();
@@ -225,6 +226,44 @@ export const BubbleContainer = ({
             || (showSenderName && senderName && !isOwn)
         )
     );
+
+    const mediaHeader = hasMediaHeader ? (
+        <View style={styles.mediaHeader}>
+            {showSenderName && senderName && !isOwn && senderId && onSenderNamePress && (
+                <TouchableOpacity
+                    onPress={() => onSenderNamePress(senderId)}
+                    activeOpacity={0.7}
+                >
+                    <Text style={[styles.senderName, { color: senderNameColor }]} numberOfLines={1}>
+                        {senderName}
+                    </Text>
+                </TouchableOpacity>
+            )}
+            {showSenderName && senderName && !isOwn && (!senderId || !onSenderNamePress) && (
+                <Text style={[styles.senderName, { color: senderNameColor }]} numberOfLines={1}>
+                    {senderName}
+                </Text>
+            )}
+
+            {isForwarded && (
+                <View style={styles.forwardedLabel}>
+                    <Ionicons name="arrow-redo" size={14} color={mutedIconColor} />
+                    <Text style={styles.forwardedLabelText}>Переслано</Text>
+                </View>
+            )}
+
+            {replyTo && (
+                <ReplyPreview
+                    replyTo={replyTo}
+                    onPress={() => onReplyPress?.(replyTo)}
+                    isInMessage={true}
+                    currentUserId={currentUserId}
+                    participantsById={participantsById}
+                    participants={participants}
+                />
+            )}
+        </View>
+    ) : null;
 
     const handleAvatarPressInternal = useCallback(() => {
         if (onAvatarPress && !isSelectionMode) {
@@ -273,82 +312,78 @@ export const BubbleContainer = ({
                 disabled={false}
             >
             <View style={[styles.bubbleWrapper, isOwn && styles.ownBubbleWrapper]}>
-                    <View
-                    style={[
-                        styles.bubble, 
-                        isOwn ? styles.ownBubble : styles.otherBubble,
-                        hasImage && styles.mediaBubble,
-                        compactMedia && styles.videoBubble,
-                        isOwn ? styles.ownBubbleTailSide : styles.otherBubbleTailSide,
-                        isHighlighted && styles.highlightedBubble,
-                        isPressed && !isSelectionMode && (isOwn ? styles.pressedBubbleInnerOwn : styles.pressedBubbleInnerOther)
-                    ]}
-                >
-                    <View
-                        style={[
-                            hasImage ? styles.mediaMessageContent : styles.messageContent,
-                            hasImage && contentWidth ? { width: contentWidth } : null,
-                        ]}
-                    >
-                        <View style={hasMediaHeader ? styles.mediaHeader : null}>
-                            {showSenderName && senderName && !isOwn && senderId && onSenderNamePress && (
-                                <TouchableOpacity
-                                    onPress={() => onSenderNamePress(senderId)}
-                                    activeOpacity={0.7}
-                                >
-                                    <Text style={[styles.senderName, { color: senderNameColor }]} numberOfLines={1}>
-                                        {senderName}
-                                    </Text>
-                                </TouchableOpacity>
-                            )}
-                            {showSenderName && senderName && !isOwn && (!senderId || !onSenderNamePress) && (
-                                <Text style={[styles.senderName, { color: senderNameColor }]} numberOfLines={1}>
-                                    {senderName}
-                                </Text>
-                            )}
-                            
-                            {isForwarded && (
-                                <View style={styles.forwardedLabel}>
-                                    <Ionicons name="arrow-redo" size={14} color={mutedIconColor} />
-                                    <Text style={styles.forwardedLabelText}>Переслано</Text>
-                                </View>
-                            )}
-                            
-                            {replyTo && (
-                                    <ReplyPreview
-                                    replyTo={replyTo}
-                                    onPress={() => onReplyPress?.(replyTo)}
-                                    isInMessage={true}
-                                    currentUserId={currentUserId}
-                                    participantsById={participantsById}
-                                    participants={participants}
-                                />
-                            )}
-                        </View>
-                        
-                        {suppressFooter ? (
-                            children
-                        ) : (
+                {bareMedia ? (
+                    <>
+                        {hasMediaHeader ? (
                             <>
-                                <View style={styles.textContainer}>
-                                    {children}
+                                <View
+                                    style={[
+                                        styles.bubble,
+                                        isOwn ? styles.ownBubble : styles.otherBubble,
+                                        styles.noteHeaderBubble,
+                                        isOwn ? styles.ownBubbleTailSide : styles.otherBubbleTailSide,
+                                        isHighlighted && styles.highlightedBubble,
+                                        isPressed && !isSelectionMode && (isOwn ? styles.pressedBubbleInnerOwn : styles.pressedBubbleInnerOther)
+                                    ]}
+                                >
+                                    {mediaHeader}
                                 </View>
-                                {time && (
-                                    <MessageTimeFooter
-                                        time={time}
-                                        status={status}
-                                        isOwn={isOwn}
-                                    />
-                                )}
+                                <BubbleTail
+                                    isOwn={isOwn}
+                                    fill={tailFill}
+                                />
                             </>
-                        )}
-                    </View>
-                </View>
-                <BubbleTail
-                    isOwn={isOwn}
-                    fill={tailFill}
-                    image={hasImage && !hasMediaHeader ? tailImage : null}
-                />
+                        ) : null}
+                        <View style={styles.bareMediaBody}>
+                            {children}
+                        </View>
+                    </>
+                ) : (
+                    <>
+                        <View
+                            style={[
+                                styles.bubble,
+                                isOwn ? styles.ownBubble : styles.otherBubble,
+                                hasImage && styles.mediaBubble,
+                                compactMedia && styles.videoBubble,
+                                isOwn ? styles.ownBubbleTailSide : styles.otherBubbleTailSide,
+                                isHighlighted && styles.highlightedBubble,
+                                isPressed && !isSelectionMode && (isOwn ? styles.pressedBubbleInnerOwn : styles.pressedBubbleInnerOther)
+                            ]}
+                        >
+                            <View
+                                style={[
+                                    hasImage ? styles.mediaMessageContent : styles.messageContent,
+                                    hasImage && contentWidth ? { width: contentWidth } : null,
+                                ]}
+                            >
+                                {mediaHeader}
+
+                                {suppressFooter ? (
+                                    children
+                                ) : (
+                                    <>
+                                        <View style={styles.textContainer}>
+                                            {children}
+                                        </View>
+                                        {time && (
+                                            <MessageTimeFooter
+                                                time={time}
+                                                status={status}
+                                                isOwn={isOwn}
+                                            />
+                                        )}
+                                    </>
+                                )}
+                            </View>
+                        </View>
+                        <BubbleTail
+                            isOwn={isOwn}
+                            fill={tailFill}
+                            image={hasImage && !hasMediaHeader ? tailImage : null}
+                        />
+                    </>
+                )}
             </View>
             </TouchableOpacity>
         </View>

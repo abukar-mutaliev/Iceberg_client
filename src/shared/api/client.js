@@ -45,17 +45,19 @@ const shouldSilenceErrorLog = (error, url) => {
 };
 
 export const createProtectedRequest = async (method, url, data = null, config = {}) => {
-    const isFileUpload = config.headers &&
-        config.headers['Content-Type'] &&
-        config.headers['Content-Type'].includes('multipart/form-data');
+    const contentType = String(config.headers?.['Content-Type'] || '');
+    const isFileUpload = contentType.includes('multipart/form-data');
+    const isBinaryUpload = contentType.includes('application/octet-stream');
 
     const isBlobResponse = config.responseType === 'blob';
     let finalUrl = url;
 
     try {
-        if (isFileUpload) {
+        if (isFileUpload || isBinaryUpload) {
             config.transformRequest = [(data) => data];
             config.timeout = config.timeout || 300000;
+        }
+        if (isFileUpload) {
             const timestamp = Date.now();
             if (!finalUrl.includes('?')) {
                 finalUrl = `${finalUrl}?_t=${timestamp}`;

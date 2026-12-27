@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { File, FileMode } from 'expo-file-system';
 import ChatApi from '@entities/chat/api/chatApi';
 import { waitForConnection } from '@shared/api/retryHelper';
 
@@ -106,6 +107,14 @@ const withRetry = async (fn) => {
   throw lastError;
 };
 
+const toExactArrayBuffer = (bytes) => {
+  if (bytes instanceof ArrayBuffer) return bytes;
+  if (ArrayBuffer.isView(bytes)) {
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  }
+  return bytes;
+};
+
 const decodeBase64ToArrayBuffer = (base64) => {
   const binary = global.atob
     ? global.atob(base64)
@@ -117,13 +126,40 @@ const decodeBase64ToArrayBuffer = (base64) => {
   return bytes.buffer;
 };
 
+const readChunkWithHandle = async (uri, offset, length) => {
+  const file = new File(uri);
+  const handle = file.open(FileMode.ReadOnly);
+  try {
+    handle.offset = offset;
+    const bytes = await handle.readBytes(length);
+    if (!bytes?.byteLength) {
+      throw new Error('Пустой кусок видео');
+    }
+    return toExactArrayBuffer(bytes);
+  } finally {
+    handle.close();
+  }
+};
+
 const readChunk = async (uri, offset, length) => {
-  const base64 = await FileSystem.readAsStringAsync(uri, {
-    encoding: FileSystem.EncodingType.Base64,
-    position: offset,
-    length,
-  });
-  return decodeBase64ToArrayBuffer(base64);
+  try {
+    const chunk = await readChunkWithHandle(uri, offset, length);
+    if (chunk.byteLength !== length) {
+      throw new Error('Не удалось прочитать кусок видео');
+    }
+    return chunk;
+  } catch (_) {
+    const base64 = await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+      position: offset,
+      length,
+    });
+    const chunk = decodeBase64ToArrayBuffer(base64);
+    if (chunk.byteLength !== length) {
+      throw new Error('Не удалось прочитать кусок видео');
+    }
+    return chunk;
+  }
 };
 
 export const uploadChatVideo = async ({
@@ -136,7 +172,7 @@ export const uploadChatVideo = async ({
   onProgress,
 }) => {
   const fileInfo = await FileSystem.getInfoAsync(uri, { size: true });
-  const fileSize = size || fileInfo.size;
+  const fileSize = fileInfo.size || size;
   if (!fileSize) {
     throw new Error('Не удалось определить размер видео');
   }
@@ -156,6 +192,8 @@ export const uploadChatVideo = async ({
     onProgress?.(1);
     return { uploadId, size: fileSize };
   }
+
+  onProgress?.(Math.min(1, offset / fileSize));
 
   while (offset < fileSize) {
     const length = Math.min(CHUNK_SIZE, fileSize - offset);

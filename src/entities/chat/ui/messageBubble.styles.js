@@ -309,6 +309,15 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         paddingVertical: 3,
         paddingBottom: 3,
     },
+    noteHeaderBubble: {
+        paddingHorizontal: 7,
+        paddingVertical: 5,
+        marginBottom: 4,
+        maxWidth: 220,
+    },
+    bareMediaBody: {
+        alignItems: 'center',
+    },
     highlightedBubble: {
         backgroundColor: isDark ? '#3D3820' : '#FFF9C4', // Светло-желтый цвет для выделения
         shadowColor: '#FBC02D',

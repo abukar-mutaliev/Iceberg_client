@@ -162,6 +162,10 @@ export const useChatActions = ({
           temporaryId: message.temporaryId, 
           roomId 
         }));
+        if (message.type === 'VIDEO' || message.type === 'VIDEO_NOTE') {
+          const { removeVideoOutboxJob } = require('@entities/chat/lib/videoUploadClient');
+          removeVideoOutboxJob(message.temporaryId).catch(() => {});
+        }
       }
     );
   }, [dispatch, roomId, showConfirm]);

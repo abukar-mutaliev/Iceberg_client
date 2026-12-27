@@ -10,6 +10,8 @@ export const useComposerKeyboard = ({
   autoFocus,
   showEmojiPicker,
   setShowEmojiPicker,
+  showAttachmentMenu,
+  setShowAttachmentMenu,
   setIsKeyboardVisible,
   isSwitchingToKeyboardRef,
   isSwitchingToEmojiRef,
@@ -30,6 +32,7 @@ export const useComposerKeyboard = ({
         if (!isSwitchingToKeyboardRef.current) {
           setShowEmojiPicker(false);
         }
+        setShowAttachmentMenu?.(false);
       }
     );
 
@@ -50,7 +53,7 @@ export const useComposerKeyboard = ({
       keyboardWillShow.remove();
       keyboardWillHide.remove();
     };
-  }, [setIsKeyboardVisible, setShowEmojiPicker, isSwitchingToKeyboardRef, isSwitchingToEmojiRef]);
+  }, [setIsKeyboardVisible, setShowEmojiPicker, setShowAttachmentMenu, isSwitchingToKeyboardRef, isSwitchingToEmojiRef]);
   
   // ============ AUTO FOCUS ============
   
@@ -69,6 +72,7 @@ export const useComposerKeyboard = ({
     if (disabled) return;
     
     if (!showEmojiPicker) {
+      setShowAttachmentMenu?.(false);
       // Открываем эмодзи-пикер
       if (Keyboard.isVisible?.()) {
         // Если клавиатура открыта - переключаемся на эмодзи
@@ -91,19 +95,23 @@ export const useComposerKeyboard = ({
   }, [
     disabled, 
     showEmojiPicker, 
-    setShowEmojiPicker, 
+    setShowEmojiPicker,
+    setShowAttachmentMenu,
     textInputRef, 
     isSwitchingToKeyboardRef, 
     isSwitchingToEmojiRef
   ]);
   
   const handleInputFocus = useCallback(() => {
-    // При фокусе на поле ввода закрываем эмодзи-пикер
+    // При фокусе на поле ввода закрываем эмодзи-пикер и панель вложений
     // Но только если это не было намеренное переключение через кнопку клавиатуры
     if (showEmojiPicker && !isSwitchingToKeyboardRef.current) {
       setShowEmojiPicker(false);
     }
-  }, [showEmojiPicker, setShowEmojiPicker, isSwitchingToKeyboardRef]);
+    if (showAttachmentMenu) {
+      setShowAttachmentMenu?.(false);
+    }
+  }, [showEmojiPicker, showAttachmentMenu, setShowEmojiPicker, setShowAttachmentMenu, isSwitchingToKeyboardRef]);
   
   return {
     toggleEmojiPicker,

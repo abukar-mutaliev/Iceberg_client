@@ -60,6 +60,8 @@ const ChatApi = {
       },
       timeout: 120000,
       transformRequest: [(data) => data],
+      maxBodyLength: Infinity,
+      maxContentLength: Infinity,
     }),
 
   cancelVideoUpload: (uploadId) => chatApiModule.delete(`/uploads/${uploadId}`),

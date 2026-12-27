@@ -770,10 +770,30 @@ const chatSlice = createSlice({
         });
       });
     },
+    updateVideoUploadProgress(state, action) {
+      const { temporaryId, progress } = action.payload || {};
+      if (!temporaryId) return;
+
+      const nextProgress = Math.max(0, Math.min(1, Number(progress) || 0));
+      Object.keys(state.messages).forEach((roomId) => {
+        const bucket = state.messages[roomId];
+        if (!bucket) return;
+
+        Object.keys(bucket.byId).forEach((messageId) => {
+          const message = bucket.byId[messageId];
+          if (message?.temporaryId === temporaryId) {
+            message.uploadProgress = nextProgress;
+            message.status = 'SENDING';
+          }
+        });
+      });
+    },
     // Отмена отправки сообщения
     cancelFailedMessage(state, action) {
       const { temporaryId, roomId } = action.payload;
       if (!temporaryId || !roomId) return;
+
+      rememberDeletedMessage(state, { temporaryId, roomId, forAll: true });
       
       const bucket = state.messages[roomId];
       if (!bucket) return;
@@ -3393,6 +3413,7 @@ export const {
   markOptimisticMessageFailed,
   updateOptimisticMessage,
   updateMessageRetryCount,
+  updateVideoUploadProgress,
   cancelFailedMessage,
   handleRoomDeleted,
   hydrateRooms,
