@@ -229,6 +229,11 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     mediaBubble: {
         paddingBottom: 3,
     },
+    videoBubble: {
+        paddingHorizontal: 3,
+        paddingVertical: 3,
+        paddingBottom: 3,
+    },
     highlightedBubble: {
         backgroundColor: isDark ? '#3D3820' : '#FFF9C4', // Светло-желтый цвет для выделения
         shadowColor: '#FBC02D',
@@ -335,6 +340,9 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     },
     tickRead: {
         color: '#4FC3F7',
+    },
+    tickLight: {
+        color: '#FFFFFF',
     },
     tickSending: {
         color: '#B0B0B0', // Серый для отправки (как в WhatsApp)
