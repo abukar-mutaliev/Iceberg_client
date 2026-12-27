@@ -1,11 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, ActivityIndicator, Image } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, ActivityIndicator, Image, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { getImageUrl } from '@shared/api/api';
 import { MessageErrorActions } from '../MessageErrorActions';
 import { MessageReactions } from '../ReactionPicker/MessageReactions';
-import { BubbleContainer } from './chrome';
+import { BubbleContainer, StatusTicks } from './chrome';
 import { TextMessage } from './TextBody';
 import { chatCacheService } from '@entities/chat/lib/chatCacheService';
 
@@ -14,6 +14,27 @@ const formatDuration = (seconds) => {
   const mins = Math.floor(total / 60);
   const secs = String(total % 60).padStart(2, '0');
   return `${mins}:${secs}`;
+};
+
+const fitVideoBubble = (sourceWidth, sourceHeight) => {
+  const maxWidth = Math.min(280, Math.floor(Dimensions.get('window').width * 0.72));
+  const maxHeight = 380;
+  const minWidth = 168;
+  const width = Number(sourceWidth) > 0 ? Number(sourceWidth) : 16;
+  const height = Number(sourceHeight) > 0 ? Number(sourceHeight) : 9;
+  const ratio = width / height;
+
+  let bubbleWidth = maxWidth;
+  let bubbleHeight = Math.round(bubbleWidth / ratio);
+  if (bubbleHeight > maxHeight) {
+    bubbleHeight = maxHeight;
+    bubbleWidth = Math.round(bubbleHeight * ratio);
+  }
+  if (bubbleWidth < minWidth) {
+    bubbleWidth = minWidth;
+    bubbleHeight = Math.min(maxHeight, Math.round(bubbleWidth / ratio));
+  }
+  return { width: bubbleWidth, height: bubbleHeight };
 };
 
 const VideoPlayerModal = ({ uri, visible, onClose }) => {
@@ -74,12 +95,37 @@ export const VideoBody = ({
   const attachment = message?.attachments?.find((att) => att.type === 'VIDEO' || att.type === message.type);
   const [open, setOpen] = useState(false);
   const [playUri, setPlayUri] = useState(null);
+  const [measuredSize, setMeasuredSize] = useState(null);
   const isNote = message?.type === 'VIDEO_NOTE';
+  const isSending = message?.status === 'SENDING';
 
   const poster = useMemo(() => {
     const raw = attachment?.thumbnailPath || attachment?.path;
     return raw ? getImageUrl(raw) : null;
   }, [attachment]);
+
+  useEffect(() => {
+    if (isNote || (attachment?.width && attachment?.height) || !poster) return undefined;
+    let cancelled = false;
+    Image.getSize(
+      poster,
+      (width, height) => {
+        if (!cancelled) setMeasuredSize({ width, height });
+      },
+      () => {}
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [attachment?.width, attachment?.height, isNote, poster]);
+
+  const bubbleSize = useMemo(() => {
+    if (isNote) return { width: 200, height: 200 };
+    return fitVideoBubble(
+      attachment?.width || measuredSize?.width,
+      attachment?.height || measuredSize?.height
+    );
+  }, [attachment?.height, attachment?.width, isNote, measuredSize]);
 
   const openPlayer = async () => {
     if (!attachment?.path) return;
@@ -133,6 +179,8 @@ export const VideoBody = ({
         showAvatar={showAvatar}
         text=""
         hasImage
+        compactMedia
+        suppressFooter
         isSelectionMode={isSelectionMode}
         isSelected={isSelected}
         isHighlighted={isHighlighted}
@@ -158,25 +206,41 @@ export const VideoBody = ({
         <TouchableOpacity
           activeOpacity={0.9}
           onPress={openPlayer}
-          style={isNote ? styles.noteWrap : styles.videoWrap}
+          style={[
+            isNote ? styles.noteWrap : styles.videoWrap,
+            { width: bubbleSize.width, height: bubbleSize.height },
+          ]}
         >
           {poster ? (
             <Image
               source={{ uri: poster }}
-              style={isNote ? styles.notePoster : styles.videoPoster}
+              style={{ width: bubbleSize.width, height: bubbleSize.height }}
+              resizeMode="cover"
             />
           ) : (
-            <View style={[styles.posterFallback, isNote ? styles.notePoster : styles.videoPoster]} />
+            <View style={[styles.posterFallback, { width: bubbleSize.width, height: bubbleSize.height }]} />
           )}
-          <View style={styles.playBadge}>
-            <Ionicons name="play" size={22} color="#fff" />
-          </View>
+          {!isSending && (
+            <View style={styles.playBadge}>
+              <Ionicons name="play" size={22} color="#fff" />
+            </View>
+          )}
           <Text style={styles.duration}>{formatDuration(attachment.duration)}</Text>
-          {message.status === 'SENDING' && (
+          {isSending && (
             <View style={styles.sendingMask}>
               <ActivityIndicator color="#fff" />
             </View>
           )}
+          {time ? (
+            <View style={styles.metaOverlay} pointerEvents="none">
+              <Text style={styles.metaTime}>{time}</Text>
+              {isOwn && (isSending ? (
+                <Ionicons name="time-outline" size={13} color="#fff" />
+              ) : (
+                <StatusTicks status={status} light />
+              ))}
+            </View>
+          ) : null}
         </TouchableOpacity>
         {attachment.caption ? (
           <Text style={styles.caption}>{attachment.caption}</Text>
@@ -213,28 +277,15 @@ export const VideoBody = ({
 
 const styles = StyleSheet.create({
   videoWrap: {
-    width: 240,
-    height: 240,
-    borderRadius: 13,
+    borderRadius: 10,
     overflow: 'hidden',
     backgroundColor: '#111',
   },
   noteWrap: {
-    width: 200,
-    height: 200,
     borderRadius: 100,
     overflow: 'hidden',
     backgroundColor: '#111',
     alignSelf: 'center',
-  },
-  videoPoster: {
-    width: 240,
-    height: 240,
-  },
-  notePoster: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
   },
   posterFallback: {
     ...StyleSheet.absoluteFillObject,
@@ -253,7 +304,7 @@ const styles = StyleSheet.create({
   },
   duration: {
     position: 'absolute',
-    right: 8,
+    left: 8,
     bottom: 8,
     color: '#fff',
     fontSize: 12,
@@ -263,6 +314,23 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: 'hidden',
   },
+  metaOverlay: {
+    position: 'absolute',
+    right: 6,
+    bottom: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    gap: 3,
+  },
+  metaTime: {
+    color: '#fff',
+    fontSize: 11,
+    lineHeight: 13,
+  },
   sendingMask: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.28)',
@@ -271,7 +339,7 @@ const styles = StyleSheet.create({
   },
   caption: {
     color: '#111',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingTop: 6,
     paddingBottom: 2,
   },

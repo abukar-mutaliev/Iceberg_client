@@ -32,12 +32,13 @@ export const Avatar = ({uri, onPress}) => {
     );
 };
 
-export const StatusTicks = memo(({status}) => {
+export const StatusTicks = memo(({status, light = false}) => {
     const styles = useMessageStyles();
+    const tickStyle = light ? styles.tickLight : null;
     if (status === 'SENDING') {
         return (
             <View style={styles.ticksContainer}>
-                <Text style={[styles.tick, styles.tickSending]}>✓</Text>
+                <Text style={[styles.tick, styles.tickSending, tickStyle]}>✓</Text>
             </View>
         );
     }
@@ -62,8 +63,8 @@ export const StatusTicks = memo(({status}) => {
     if (status === 'DELIVERED') {
         return (
             <View style={styles.ticksContainer}>
-                <Text style={[styles.tick]}>✓</Text>
-                <Text style={[styles.tick, styles.secondTick]}>✓</Text>
+                <Text style={[styles.tick, tickStyle]}>✓</Text>
+                <Text style={[styles.tick, styles.secondTick, tickStyle]}>✓</Text>
             </View>
         );
     }
@@ -71,15 +72,15 @@ export const StatusTicks = memo(({status}) => {
     if (status === 'SENT') {
         return (
             <View style={styles.ticksContainer}>
-                <Text style={[styles.tick]}>✓</Text>
-                <Text style={[styles.tick, styles.secondTick]}>✓</Text>
+                <Text style={[styles.tick, tickStyle]}>✓</Text>
+                <Text style={[styles.tick, styles.secondTick, tickStyle]}>✓</Text>
             </View>
         );
     }
 
     return (
         <View style={styles.ticksContainer}>
-            <Text style={[styles.tick]}>✓</Text>
+            <Text style={[styles.tick, tickStyle]}>✓</Text>
         </View>
     );
 });
@@ -131,7 +132,8 @@ export const BubbleContainer = ({
     isForwarded = false,
     participantsById = null,
     participants = null,
-    suppressFooter = false
+    suppressFooter = false,
+    compactMedia = false
 }) => {
     const styles = useMessageStyles();
     const mutedIconColor = useMutedIconColor();
@@ -211,6 +213,7 @@ export const BubbleContainer = ({
                         styles.bubble, 
                         isOwn ? styles.ownBubble : styles.otherBubble,
                         hasImage && styles.mediaBubble,
+                        compactMedia && styles.videoBubble,
                         isHighlighted && styles.highlightedBubble,
                         isPressed && !isSelectionMode && (isOwn ? styles.pressedBubbleInnerOwn : styles.pressedBubbleInnerOther)
                     ]}
