@@ -4,6 +4,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import ChatApi from '@entities/chat/api/chatApi';
 import { waitForConnection } from '@shared/api/retryHelper';
 import { finishSendUnlessDeleted } from './sendSupport';
+import { CHAT_VIDEO_MAX_BYTES, CHAT_VIDEO_NOTE_MAX_BYTES } from '../../lib/chatVideoLimits';
 import { enrichStopChatMessageFromStore } from '../../lib/enrichStopChatMessageFromStore';
 
 const chatSliceActions = () => require('../slice');
@@ -712,6 +713,12 @@ export const sendVideo = createAsyncThunk(
         replyToId: replyToId || null,
         content: content || null,
       };
+      const maxBytes = type === 'VIDEO_NOTE' ? CHAT_VIDEO_NOTE_MAX_BYTES : CHAT_VIDEO_MAX_BYTES;
+      if (job.size && job.size > maxBytes) {
+        const sizeError = new Error('Видео слишком большое');
+        sizeError.response = { status: 413 };
+        throw sizeError;
+      }
       await saveVideoOutboxJob(job);
 
       if (temporaryId && retryCount > 0) {
