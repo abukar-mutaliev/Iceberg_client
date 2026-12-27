@@ -95,7 +95,6 @@ export const useChatModals = () => {
   
   const closeForwardModal = useCallback(() => {
     setForwardModalVisible(false);
-    setMessageToForward(null);
   }, []);
   
   return {

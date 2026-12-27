@@ -24,6 +24,7 @@ import {
     CHOICE_TYPE_LABELS
 } from '@entities/order';
 import { getImageUrl } from '@shared/api/api';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 const normalize = (size) => {
     const scale = 375 / 375;
@@ -299,7 +300,7 @@ export const OrderChoicesListScreen = () => {
     // Состояние загрузки
     if (loading && choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={colors.primary} />
@@ -312,20 +313,14 @@ export const OrderChoicesListScreen = () => {
     // Состояние ошибки
     if (error && choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
-                <View style={styles.errorContainer}>
-                    <Icon name="error-outline" size={80} color={colors.error} />
-                    <Text style={styles.errorTitle}>Ошибка загрузки</Text>
-                    <Text style={styles.errorText}>{error}</Text>
-                    <TouchableOpacity
-                        style={styles.retryButton}
-                        onPress={loadMyChoices}
-                    >
-                        <Icon name="refresh" size={20} color={colors.textInverse} />
-                        <Text style={styles.retryButtonText}>Попробовать снова</Text>
-                    </TouchableOpacity>
-                </View>
+                <ErrorState
+                    title="Не удалось загрузить предложения"
+                    error={error}
+                    onRetry={loadMyChoices}
+                    showStatusBar={false}
+                />
             </SafeAreaView>
         );
     }
@@ -333,7 +328,7 @@ export const OrderChoicesListScreen = () => {
     // Пустое состояние
     if (choices.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 
                 {/* Заголовок */}
@@ -369,7 +364,7 @@ export const OrderChoicesListScreen = () => {
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             
             {/* Современный заголовок */}

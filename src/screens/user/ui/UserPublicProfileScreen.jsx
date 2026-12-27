@@ -13,6 +13,7 @@ import CallIcon from '@shared/ui/Chat/CallIcon';
 import ChatIcon from '@shared/ui/Chat/ChatIcon';
 import { PROCESSING_ROLE_LABELS } from '@entities/admin/lib/constants';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const UserPublicProfileScreen = ({ route, navigation }) => {
     const { colors, isDark } = useTheme();
@@ -23,6 +24,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
     const roomId = route?.params?.roomId;
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [user, setUser] = useState(null);
     const [showAvatarModal, setShowAvatarModal] = useState(false);
     
@@ -72,7 +74,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
                     const is404 = e?.response?.status === 404 || e?.response?.data?.code === 404;
                     setError(is404
                         ? 'Профиль недоступен. Пользователь не найден или удалён.'
-                        : 'Не удалось загрузить пользователя');
+                        : e);
                 }
             } finally {
                 if (isMounted) setLoading(false);
@@ -80,7 +82,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
         };
         load();
         return () => { isMounted = false; };
-    }, [userId]);
+    }, [userId, reloadKey]);
 
     // Функция для закрытия модального окна с анимацией
     const closeAvatarModal = () => {
@@ -472,7 +474,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
 
     if (loading) {
         return (
-            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right']}>
                 <StatusBar
                     barStyle={isDark ? 'light-content' : 'dark-content'}
  />
@@ -484,7 +486,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
 
     if (error) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar
                     barStyle={isDark ? 'light-content' : 'dark-content'}
  />
@@ -497,12 +499,18 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
                         <Text style={styles.backIcon}>←</Text>
                     </TouchableOpacity>
                 </View>
-                <View style={styles.center}>
-                    <Text style={styles.error}>{error}</Text>
-                    <TouchableOpacity onPress={handleGoBack} style={styles.retryButton}>
-                        <Text style={styles.retryText}>Назад</Text>
-                    </TouchableOpacity>
-                </View>
+                <ErrorState
+                    title="Не удалось загрузить профиль"
+                    error={error}
+                    onRetry={() => {
+                        setError(null);
+                        setLoading(true);
+                        setReloadKey((value) => value + 1);
+                    }}
+                    onSecondary={handleGoBack}
+                    secondaryButtonText="Вернуться назад"
+                    showStatusBar={false}
+                />
             </SafeAreaView>
         );
     }
@@ -811,7 +819,7 @@ export const UserPublicProfileScreen = ({ route, navigation }) => {
                 animationType="fade"
                 onRequestClose={closeAvatarModal}
             >
-                <SafeAreaView style={styles.modalBackground}>
+                <SafeAreaView style={styles.modalBackground} edges={['top', 'left', 'right']}>
                     <View style={styles.modalContainer}>
                         <View style={styles.modalHeader}>
                             <TouchableOpacity

@@ -31,6 +31,7 @@ import ModernStockStatsCard from '@widgets/stockAlerts/StockStatsCard';
 import ModernCriticalStockList from '@widgets/stockAlerts/CriticalStockList';
 import ModernStockAlertActions from '@widgets/stockAlerts/StockAlertActions';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const StockAlertsScreen = () => {
     const dispatch = useDispatch();
@@ -42,6 +43,7 @@ export const StockAlertsScreen = () => {
     const [refreshing, setRefreshing] = useState(false);
     const [selectedFilter, setSelectedFilter] = useState(null); // null - показать все
     const [isInitialLoad, setIsInitialLoad] = useState(true);
+    const [loadError, setLoadError] = useState(null);
 
         // Данные из Redux
         const stats = useSelector(selectStockStats);
@@ -115,6 +117,7 @@ export const StockAlertsScreen = () => {
 
     const loadData = useCallback(async () => {
         try {
+            setLoadError(null);
             // Загружаем статистику по остаткам
             await dispatch(fetchStockStats()).unwrap();
 
@@ -122,7 +125,7 @@ export const StockAlertsScreen = () => {
             await dispatch(fetchCriticalStock({ limit: 20 })).unwrap();
         } catch (error) {
             console.error('Ошибка загрузки данных уведомлений:', error);
-            Alert.alert('Ошибка', 'Не удалось загрузить данные об остатках');
+            setLoadError(error);
         }
     }, [dispatch]);
 
@@ -167,7 +170,7 @@ export const StockAlertsScreen = () => {
     // Если нет доступа
     if (!hasAccess) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.centered}>
                     <Icon name="block" size={normalize(48)} color={colors.error} />
@@ -181,9 +184,17 @@ export const StockAlertsScreen = () => {
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             <HeaderWithBackButton title="Контроль остатков" />
+            {loadError && !stats && (!rawCriticalItems || rawCriticalItems.length === 0) ? (
+                <ErrorState
+                    title="Не удалось загрузить остатки"
+                    error={loadError}
+                    onRetry={loadData}
+                    showStatusBar={false}
+                />
+            ) : (
             <ScrollView
                 contentContainerStyle={styles.scrollContainer}
                 refreshControl={
@@ -289,6 +300,7 @@ export const StockAlertsScreen = () => {
                     ) : null
                 )}
             </ScrollView>
+            )}
         </SafeAreaView>
     );
 };

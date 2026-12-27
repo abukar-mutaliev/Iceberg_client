@@ -1,5 +1,5 @@
 export { ProductCard } from './ui/ProductCard';
-export { ProductTile } from './ui/ProductTile';
+export { ProductTile, PRODUCT_TILE_HEIGHT } from './ui/ProductTile';
 export { MultipleImageUpload } from './ui/MultipleImageUpload';
 export { ProductWarehouseInfo } from './ui/ProductWarehouseInfo';
 export { useProductManagement } from '@entities/product/hooks/useProductManagement';

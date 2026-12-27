@@ -28,7 +28,7 @@ import { useTheme } from '@shared/theme/ThemeProvider';
 import { ASSISTANT_CHAT_TITLE, AssistantAvatar, isAssistantRoom } from '@features/ai-assistant';
 import { selectRoomsList } from '@entities/chat/model/selectors';
 import { hideClientPhoneFields } from '@shared/lib/hideClientPhone';
-import { isOfficialSupportRoom, SupportAvatar } from '@features/help';
+import { isOfficialSupportRoom, getOfficialSupportRoomTitle, SupportAvatar } from '@features/help';
 
 const CHAT_PARTICIPANT_ROLES = new Set(['OWNER', 'ADMIN', 'MEMBER']);
 
@@ -947,7 +947,7 @@ export const GroupInfoScreen = ({ route, navigation }) => {
   const participantsCount = participants.length;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <FlatList
         style={styles.content}
         data={participants}
@@ -992,7 +992,7 @@ export const GroupInfoScreen = ({ route, navigation }) => {
                   </View>
                 )}
               </TouchableOpacity>
-              <Text style={styles.groupName}>{roomData?.title || (roomData?.type === 'BROADCAST' ? 'Канал' : 'Группа')}</Text>
+              <Text style={styles.groupName}>{getOfficialSupportRoomTitle(roomData, currentUser) || roomData?.title || (roomData?.type === 'BROADCAST' ? 'Канал' : 'Группа')}</Text>
               {roomData?.description && (
                 <View style={styles.descriptionContainer}>
                   <View style={styles.descriptionRow}>
@@ -1228,7 +1228,6 @@ const createStyles = (colors, isDark) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: isDark ? colors.surface : '#FFFFFF',
-    maxHeight: "98%"
   },
   navigationButtons: {
     position: 'absolute',
@@ -1271,7 +1270,7 @@ const createStyles = (colors, isDark) => StyleSheet.create({
   },
   groupHeader: {
     alignItems: 'center',
-    paddingTop: 0, 
+    paddingTop: 60,
     paddingBottom: 40,
     paddingHorizontal: 20,
     backgroundColor: isDark ? colors.surface : '#FFFFFF',

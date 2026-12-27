@@ -30,6 +30,7 @@ import {
     PROCESSING_ROLE_DESCRIPTIONS
 } from '@entities/admin/lib/constants';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 const STATUS_LABELS = {
     PENDING: 'На рассмотрении',
@@ -63,6 +64,7 @@ export const StaffApplicationsScreen = () => {
     const [statistics, setStatistics] = useState({});
     const [filteredApplications, setFilteredApplications] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('PENDING');
@@ -100,6 +102,7 @@ export const StaffApplicationsScreen = () => {
     const loadData = async () => {
         try {
             setIsLoading(true);
+            setLoadError(null);
             const [applicationsRes, statsRes, warehousesRes, districtsRes] = await Promise.all([
                 adminApi.getStaffApplications({ status: statusFilter }),
                 adminApi.getStaffApplicationsStatistics(),
@@ -129,7 +132,7 @@ export const StaffApplicationsScreen = () => {
             setDistricts(Array.isArray(districtsList) ? districtsList : []);
         } catch (error) {
             console.error('Ошибка загрузки заявок:', error);
-            showError('Ошибка', 'Не удалось загрузить список заявок');
+            setLoadError(error);
         } finally {
             setIsLoading(false);
         }
@@ -822,7 +825,7 @@ export const StaffApplicationsScreen = () => {
     );
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             <AdminHeader
                 title="Заявки на присоединение"
@@ -883,6 +886,13 @@ export const StaffApplicationsScreen = () => {
                     <ActivityIndicator size="large" color={colors.primary} />
                     <Text style={styles.loadingText}>Загрузка заявок...</Text>
                 </View>
+            ) : loadError && applications.length === 0 ? (
+                <ErrorState
+                    title="Не удалось загрузить заявки"
+                    error={loadError}
+                    onRetry={loadData}
+                    showStatusBar={false}
+                />
             ) : (
                 <FlatList
                     data={filteredApplications}

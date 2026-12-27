@@ -932,7 +932,7 @@ export const AddressPickerModal = ({
             animationType="slide"
             onRequestClose={handleClose}
         >
-            <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
                 <View style={styles.header}>
                     <Text style={styles.headerTitle}>Выбор адреса доставки</Text>
                     <TouchableOpacity onPress={handleClose} style={styles.closeButton}>

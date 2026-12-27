@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { normalize } from '@shared/lib/normalize';
+import { toUserFacingMessage } from '@shared/lib/errorMessages';
 import { Toast } from './Toast';
 
 let toastId = 0;
@@ -10,9 +11,14 @@ export const ToastContainer = () => {
 
     const showToast = useCallback((config) => {
         const id = ++toastId;
+        const type = config?.type || 'success';
+        const shouldHumanize = type === 'error' || type === 'warning';
         const toast = {
             id,
             ...config,
+            message: shouldHumanize
+                ? toUserFacingMessage(config?.message)
+                : config?.message,
             onHide: () => {
                 setToasts(prev => prev.filter(t => t.id !== id));
             },

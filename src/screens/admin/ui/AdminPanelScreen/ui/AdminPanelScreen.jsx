@@ -324,7 +324,7 @@ export const AdminPanelScreen = () => {
         : (isEmployee ? "Панель Сотрудника" : "Панель Управления");
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <AdminHeader
                 title={panelTitle}
                 icon={<IconAdmin width={24} height={24} color={iconBlue} />}

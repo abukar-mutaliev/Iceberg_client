@@ -21,6 +21,7 @@ import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
 import ArrowBackIcon from '@shared/ui/Icon/Common/ArrowBackIcon';
 import { useToast } from '@shared/ui/Toast';
 import { useGlobalAlert } from '@shared/ui/CustomAlert';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const NotificationSettings = () => {
     const navigation = useNavigation();
@@ -226,7 +227,14 @@ export const NotificationSettings = () => {
                 <Text style={styles.title}>Центр уведомлений</Text>
             </View>
 
-            {/* Содержимое */}
+            {error && !isInitialized ? (
+                <ErrorState
+                    title="Не удалось загрузить настройки"
+                    error={error}
+                    onRetry={() => dispatch(fetchNotificationSettings())}
+                    showStatusBar={false}
+                />
+            ) : (
             <ScrollView
                 style={styles.content}
                 contentContainerStyle={[styles.contentContainer, { paddingBottom: tabBarHeight + normalize(24) }]}
@@ -279,11 +287,16 @@ export const NotificationSettings = () => {
 
                 {/* Сообщение об ошибке */}
                 {error && (
-                    <View style={styles.errorContainer}>
-                        <Text style={styles.errorText}>{error}</Text>
-                    </View>
+                    <ErrorState
+                        fill={false}
+                        showStatusBar={false}
+                        title="Не удалось сохранить настройки"
+                        error={error}
+                        onRetry={() => dispatch(fetchNotificationSettings())}
+                    />
                 )}
             </ScrollView>
+            )}
         </View>
     );
 };

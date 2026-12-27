@@ -23,6 +23,7 @@ import {
 } from '@entities/notification';
 import {NavigationDebugger} from "@screens/notifications/ui/NavigationDebugHelper";
 import { useAuth } from '@entities/auth/hooks/useAuth';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const NotificationsScreen = ({ navigation }) => {
     const dispatch = useDispatch();
@@ -434,13 +435,11 @@ export const NotificationsScreen = ({ navigation }) => {
 
     if (error) {
         return (
-            <View style={styles.errorContainer}>
-                <Text style={styles.errorTitle}>😞 Ошибка загрузки</Text>
-                <Text style={styles.errorText}>{error}</Text>
-                <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
-                    <Text style={styles.retryButtonText}>Попробовать снова</Text>
-                </TouchableOpacity>
-            </View>
+            <ErrorState
+                title="Не удалось загрузить уведомления"
+                error={error}
+                onRetry={handleRefresh}
+            />
         );
     }
 

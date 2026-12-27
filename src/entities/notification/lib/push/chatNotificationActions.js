@@ -200,11 +200,11 @@ async function performChatNotificationAction(action) {
         if (action.roomType === 'ASSISTANT') {
             await ChatApi.askAssistant(action.userText, temporaryId);
         } else {
-            const form = new FormData();
-            form.append('type', 'TEXT');
-            form.append('content', action.userText);
-            form.append('temporaryId', temporaryId);
-            await ChatApi.sendMessage(action.roomId, form);
+            await ChatApi.sendMessage(action.roomId, {
+                type: 'TEXT',
+                content: action.userText,
+                temporaryId,
+            });
         }
     } else {
         await ChatApi.markAsRead(action.roomId);

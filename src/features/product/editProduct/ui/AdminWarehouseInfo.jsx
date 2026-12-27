@@ -78,6 +78,7 @@ export const AdminWarehouseInfo = ({
     availableStock,
     loading,
     error,
+    onRetry,
     productId,
     productBasePrice,
     canManagePrices,
@@ -120,6 +121,7 @@ export const AdminWarehouseInfo = ({
                 availableStock={availableStock}
                 loading={loading}
                 error={error}
+                onRetry={onRetry}
             />
 
             {/* Редакторы цен для каждого склада (только для админов) */}

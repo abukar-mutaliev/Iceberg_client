@@ -90,6 +90,7 @@ export const SearchHistory = ({ onItemPress, searchInputRef }) => {
 
 const createStyles = (colors) => StyleSheet.create({
     container: {
+        flex: 1,
         marginTop: normalize(15),
         paddingHorizontal: normalize(30),
     },

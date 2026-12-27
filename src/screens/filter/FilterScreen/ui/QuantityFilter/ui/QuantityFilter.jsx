@@ -105,7 +105,7 @@ export const QuantityFilter = ({ quantity = [], onChange }) => {
                         showOverlayGradient={false}
                     />
 
-                    <SafeAreaView style={styles.safeArea}>
+                    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
                         <View style={styles.modalHeader}>
                             <TouchableOpacity
                                 onPress={() => setModalVisible(false)}

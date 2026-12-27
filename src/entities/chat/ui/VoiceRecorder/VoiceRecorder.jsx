@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Platform } from 'react-native';
 import {
   useAudioRecorder,
-  RecordingPresets,
   IOSOutputFormat,
   AudioQuality,
   getRecordingPermissionsAsync,
@@ -15,37 +14,28 @@ import { useTheme } from '@shared/theme/ThemeProvider';
 import { audioManager } from '@entities/chat/lib/audioManager';
 import { setRecordingAudioModeAsync } from '@entities/chat/lib/expoAudio';
 
-const VOICE_RECORDING_OPTIONS = Platform.OS === 'ios'
-  ? {
-      extension: '.caf',
-      sampleRate: 44100,
-      numberOfChannels: 1,
-      bitRate: 128000,
-      isMeteringEnabled: true,
-      android: {
-        extension: '.m4a',
-        outputFormat: 'mpeg4',
-        audioEncoder: 'aac',
-      },
-      ios: {
-        extension: '.caf',
-        outputFormat: IOSOutputFormat.LINEARPCM,
-        audioQuality: AudioQuality.HIGH,
-        sampleRate: 44100,
-        linearPCMBitDepth: 16,
-        linearPCMIsBigEndian: false,
-        linearPCMIsFloat: false,
-      },
-      web: {
-        mimeType: 'audio/webm',
-        bitsPerSecond: 128000,
-      },
-    }
-  : {
-      ...RecordingPresets.HIGH_QUALITY,
-      numberOfChannels: 1,
-      isMeteringEnabled: true,
-    };
+const VOICE_RECORDING_OPTIONS = {
+  extension: '.m4a',
+  sampleRate: 44100,
+  numberOfChannels: 1,
+  bitRate: 96000,
+  isMeteringEnabled: true,
+  android: {
+    extension: '.m4a',
+    outputFormat: 'mpeg4',
+    audioEncoder: 'aac',
+  },
+  ios: {
+    extension: '.m4a',
+    outputFormat: IOSOutputFormat.MPEG4AAC,
+    audioQuality: AudioQuality.HIGH,
+    sampleRate: 44100,
+  },
+  web: {
+    mimeType: 'audio/webm',
+    bitsPerSecond: 96000,
+  },
+};
 
 const WAVEFORM_BARS_COUNT = 20;
 const MIN_BAR_HEIGHT = 8;
@@ -463,9 +453,12 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
             normalizedWaveform = Array.from({ length: targetWaveformLength }, () => 0.3 + Math.random() * 0.7);
           }
           
-          // ✅ Определяем MIME-тип на основе расширения файла
-          const fileExtension = uri.split('.').pop().toLowerCase();
-          const mimeType = fileExtension === 'm4a' ? 'audio/mp4' : 'audio/aac';
+          const fileExtension = String(uri.split('.').pop() || 'm4a').toLowerCase();
+          const mimeType = fileExtension === 'caf'
+            ? 'audio/x-caf'
+            : fileExtension === 'm4a'
+              ? 'audio/mp4'
+              : 'audio/aac';
           
           if (__DEV__) {
             console.log('🎤 VoiceRecorder: Запись остановлена', {
@@ -482,8 +475,9 @@ export const VoiceRecorder = ({ onSend, onCancel, roomId }) => {
             uri,
             duration: finalDuration,
             size: fileInfo.size,
-            type: mimeType, // ✅ Добавляем MIME-тип
-            waveform: normalizedWaveform // ✅ Добавляем waveform данные
+            type: mimeType,
+            name: `voice_${Date.now()}.${fileExtension === 'caf' ? 'caf' : 'm4a'}`,
+            waveform: normalizedWaveform
           };
         }
       }

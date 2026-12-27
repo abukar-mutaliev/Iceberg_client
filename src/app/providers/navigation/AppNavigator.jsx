@@ -92,6 +92,8 @@ import {
     OrderDetailsClientScreen,
     OrderDetailsEmployeeScreen,
     StaffOrdersScreen,
+    InvoiceListScreen,
+    InvoiceDetailScreen,
     StockAlertsScreen,
     OrderSuccessScreen,
     OrderChoicesListScreen,
@@ -126,8 +128,6 @@ import {
     useDeepLinking,
 } from '@app/providers/navigation/navigationServices';
 import {
-    createProductDetailScreenOptions,
-    createScreenOptions,
     useCreateProductDetailScreenOptions,
     useCreateScreenOptions,
     useThemedCardStyle,
@@ -314,6 +314,12 @@ const ProfileStackScreen = () => {
             component={FavouritesScreen}
             options={createScreenOptions()}
         />
+        {/* Каталог в стеке таба, чтобы экран открывался под таббаром и таббар оставался на месте. */}
+        <ProfileStack.Screen
+            name="CatalogModal"
+            component={CatalogScreen}
+            options={createScreenOptions()}
+        />
         <ProfileStack.Screen
             name="NotificationSettings"
             component={NotificationSettings}
@@ -357,6 +363,16 @@ const ProfileStackScreen = () => {
             options={createScreenOptions({ unmountOnBlur: false, freezeOnBlur: true })}
         />
         <ProfileStack.Screen
+            name="InvoiceIntake"
+            component={InvoiceListScreen}
+            options={createScreenOptions({ title: 'Приёмка по накладной' })}
+        />
+        <ProfileStack.Screen
+            name="InvoiceIntakeDetail"
+            component={InvoiceDetailScreen}
+            options={createScreenOptions({ title: 'Накладная' })}
+        />
+        <ProfileStack.Screen
             name="StaffOrderDetails"
             component={OrderDetailsEmployeeScreen}
             options={createScreenOptions({ unmountOnBlur: false, freezeOnBlur: true })}
@@ -366,11 +382,17 @@ const ProfileStackScreen = () => {
 };
 
 // Cart Stack Navigator
-const CartStackScreen = () => (
+const CartStackScreen = () => {
+    const createScreenOptions = useCreateScreenOptions();
+    const createProductDetailScreenOptions = useCreateProductDetailScreenOptions();
+    const themedCardStyle = useThemedCardStyle('default');
+
+    return (
     <CartStack.Navigator
         id="CartStack"
         screenOptions={{
             ...defaultScreenOptions,
+            cardStyle: themedCardStyle,
             cardOverlayEnabled: true,
             detachPreviousScreen: false,
             freezeOnBlur: false,
@@ -422,16 +444,21 @@ const CartStackScreen = () => (
             options={createProductDetailScreenOptions()}
         />
     </CartStack.Navigator>
-);
+    );
+};
 
 // Chat Stack Navigator
 const ChatStackScreen = () => {
     const { colors, isDark } = useTheme();
+    const createScreenOptions = useCreateScreenOptions();
+    const createProductDetailScreenOptions = useCreateProductDetailScreenOptions();
+    const themedCardStyle = useThemedCardStyle('default');
     return (
     <ChatStack.Navigator
         id="ChatStack"
         screenOptions={{
             ...defaultScreenOptions,
+            cardStyle: themedCardStyle,
             cardOverlayEnabled: true,
             detachPreviousScreen: false,
         }}
@@ -464,22 +491,22 @@ const ChatStackScreen = () => {
         <ChatStack.Screen
             name="CreateGroup"
             component={CreateGroupScreen}
-            options={createScreenOptions({ cardStyle: { backgroundColor: '#FFFFFF' } })}
+            options={createScreenOptions()}
         />
         <ChatStack.Screen
             name="GroupInfo"
             component={GroupInfoScreen}
-            options={createScreenOptions({ cardStyle: { backgroundColor: '#FFFFFF' } })}
+            options={createScreenOptions()}
         />
         <ChatStack.Screen
             name="AddGroupMembers"
             component={AddGroupMembersScreen}
-            options={createScreenOptions({ cardStyle: { backgroundColor: '#FFFFFF' } })}
+            options={createScreenOptions()}
         />
         <ChatStack.Screen
             name="EditGroup"
             component={EditGroupScreen}
-            options={createScreenOptions({ cardStyle: { backgroundColor: '#FFFFFF' } })}
+            options={createScreenOptions()}
         />
         <ChatStack.Screen
             name="UserPublicProfile"
@@ -514,11 +541,17 @@ const ChatStackScreen = () => {
 };
 
 // Admin Stack Navigator
-const AdminStackScreen = () => (
+const AdminStackScreen = () => {
+    const createScreenOptions = useCreateScreenOptions();
+    const createProductDetailScreenOptions = useCreateProductDetailScreenOptions();
+    const themedCardStyle = useThemedCardStyle('default');
+
+    return (
     <AdminStack.Navigator
         id="AdminStack"
         screenOptions={{
             ...defaultScreenOptions,
+            cardStyle: themedCardStyle,
             detachPreviousScreen: false,
             detachInactiveScreens: false,
             keyboardHandlingEnabled: false,
@@ -675,14 +708,21 @@ const AdminStackScreen = () => (
             options={createScreenOptions()}
         />
     </AdminStack.Navigator>
-);
+    );
+};
 
 // Main Stack Navigator
-const MainStackScreen = () => (
+const MainStackScreen = () => {
+    const createScreenOptions = useCreateScreenOptions();
+    const createProductDetailScreenOptions = useCreateProductDetailScreenOptions();
+    const themedCardStyle = useThemedCardStyle('default');
+
+    return (
     <MainStack.Navigator
         id="MainStack"
         screenOptions={{
             ...defaultScreenOptions,
+            cardStyle: themedCardStyle,
             cardOverlayEnabled: true,
             animationEnabled: true,
             gestureEnabled: true,
@@ -766,14 +806,21 @@ const MainStackScreen = () => (
             options={createScreenOptions()}
         />
     </MainStack.Navigator>
-);
+    );
+};
 
 // Search Stack Navigator
-const SearchStackScreen = () => (
+const SearchStackScreen = () => {
+    const createScreenOptions = useCreateScreenOptions();
+    const createProductDetailScreenOptions = useCreateProductDetailScreenOptions();
+    const themedCardStyle = useThemedCardStyle('default');
+
+    return (
     <SearchStack.Navigator
         id="SearchStack"
         screenOptions={{
             ...defaultScreenOptions,
+            cardStyle: themedCardStyle,
             presentation: 'card',
             animationEnabled: true,
             cardOverlayEnabled: true,
@@ -842,7 +889,8 @@ const SearchStackScreen = () => (
             options={createProductDetailScreenOptions()}
         />
     </SearchStack.Navigator>
-);
+    );
+};
 const MainTabNavigatorScreen = () => (
     <MainTabNavigator
         MainStackScreen={MainStackScreen}
@@ -885,7 +933,7 @@ export const AppNavigator = () => {
             colors: {
                 ...base.colors,
                 background: colors.background,
-                card: colors.surface || colors.background,
+                card: colors.background,
                 text: colors.textPrimary,
                 border: colors.divider || base.colors.border,
                 primary: colors.primary || base.colors.primary,
@@ -1003,6 +1051,8 @@ export const AppNavigator = () => {
                         component={MapScreen}
                         options={createScreenOptions()}
                     />
+                    {/* CatalogModal в AppStack — запасной вход вне табов.
+                       Из избранного экран открывается в ProfileStack (под таббаром). */}
                     <Stack.Screen
                         name="CatalogModal"
                         component={CatalogScreen}
@@ -1079,7 +1129,7 @@ export const AppNavigator = () => {
                                 component={EditStopScreen} 
                                 options={createScreenOptions({
                                     cardStyle: {
-                                        backgroundColor: 'white',
+                                        backgroundColor: colors.background,
                                         ...Platform.select({
                                             ios: {
                                                 shadowColor: '#000',
@@ -1125,7 +1175,7 @@ export const AppNavigator = () => {
                                 options={createScreenOptions({ 
                                     gestureEnabled: false,
                                     cardStyle: {
-                                        backgroundColor: '#f8f9fa',
+                                        backgroundColor: isDark ? colors.background : '#f8f9fa',
                                         ...Platform.select({
                                             ios: {
                                                 shadowColor: '#000',
@@ -1146,7 +1196,7 @@ export const AppNavigator = () => {
                                 options={createScreenOptions({ 
                                     gestureEnabled: false,
                                     cardStyle: {
-                                        backgroundColor: '#FFFFFF',
+                                        backgroundColor: colors.background,
                                         ...Platform.select({
                                             ios: {
                                                 shadowColor: '#000',
@@ -1166,7 +1216,7 @@ export const AppNavigator = () => {
                                 component={OrderChoicesListScreen} 
                                 options={createScreenOptions({
                                     cardStyle: {
-                                        backgroundColor: '#ffffff',
+                                        backgroundColor: colors.background,
                                         ...Platform.select({
                                             ios: {
                                                 shadowColor: '#000',
@@ -1419,7 +1469,7 @@ export const AppNavigator = () => {
                                             ...slideFromRight,
                                             headerShown: false,
                                             gestureEnabled: true,
-                                            cardStyle: { backgroundColor: '#FFFFFF' },
+                                            cardStyle: { backgroundColor: colors.background },
                                         }}
                                     />
                                     <Stack.Screen
@@ -1429,7 +1479,7 @@ export const AppNavigator = () => {
                                             ...slideFromRight,
                                             headerShown: false,
                                             gestureEnabled: true,
-                                            cardStyle: { backgroundColor: '#FFFFFF' },
+                                            cardStyle: { backgroundColor: colors.background },
                                         }}
                                     />
                                     <Stack.Screen
@@ -1439,7 +1489,7 @@ export const AppNavigator = () => {
                                             ...slideFromRight,
                                             headerShown: false,
                                             gestureEnabled: true,
-                                            cardStyle: { backgroundColor: '#FFFFFF' },
+                                            cardStyle: { backgroundColor: colors.background },
                                         }}
                                     />
                                     <Stack.Screen
@@ -1449,7 +1499,7 @@ export const AppNavigator = () => {
                                             ...slideFromRight,
                                             headerShown: false,
                                             gestureEnabled: true,
-                                            cardStyle: { backgroundColor: '#FFFFFF' },
+                                            cardStyle: { backgroundColor: colors.background },
                                         }}
                                     />
                                     <Stack.Screen
@@ -1459,7 +1509,7 @@ export const AppNavigator = () => {
                                             ...slideFromRight,
                                             headerShown: false,
                                             gestureEnabled: true,
-                                            cardStyle: { backgroundColor: '#FFFFFF' },
+                                            cardStyle: { backgroundColor: colors.background },
                                         }}
                                     />
                                     <Stack.Screen
@@ -1469,7 +1519,7 @@ export const AppNavigator = () => {
                                             ...slideFromRight,
                                             headerShown: false,
                                             gestureEnabled: true,
-                                            cardStyle: { backgroundColor: '#FFFFFF' },
+                                            cardStyle: { backgroundColor: colors.background },
                                         }}
                                     />
                                 </>

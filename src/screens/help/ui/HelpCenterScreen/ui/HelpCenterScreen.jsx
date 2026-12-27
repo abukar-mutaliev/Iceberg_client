@@ -59,7 +59,7 @@ export const HelpCenterScreen = () => {
                 style={styles.scrollView}
                 contentContainerStyle={[
                     styles.scrollContent,
-                    { paddingBottom: insets.bottom + normalize(24) },
+                    { paddingBottom: 80 + insets.bottom + normalize(24) },
                 ]}
                 showsVerticalScrollIndicator={false}
             >

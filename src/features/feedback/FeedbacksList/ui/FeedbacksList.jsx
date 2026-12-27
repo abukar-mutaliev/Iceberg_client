@@ -19,6 +19,7 @@ import {FeedbackCard} from '@entities/feedback/ui/FeedbackCard';
 import {FeedbackAddModal} from '../../FeedbackAddModal';
 import {useAuth} from "@entities/auth/hooks/useAuth";
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const FeedbacksList = React.memo(({
                                              productId,
@@ -137,7 +138,6 @@ export const FeedbacksList = React.memo(({
     };
     const normalizedCurrentClientId = normalizeId(currentClientId);
     const normalizedCurrentUserId = normalizeId(currentUser?.id);
-    const currentUserEmail = currentUser?.email?.toLowerCase?.() || null;
     const normalizedProductId = normalizeId(productId);
     const hasLeftFeedback = combinedFeedbacks.some((feedback) => {
         const feedbackClientId = normalizeId(
@@ -145,15 +145,17 @@ export const FeedbacksList = React.memo(({
             feedback?.client?.id ??
             feedback?.client?.user?.id
         );
-        const feedbackUserId = normalizeId(feedback?.client?.user?.id);
-        const feedbackEmail = feedback?.client?.user?.email?.toLowerCase?.() || null;
+        const feedbackUserId = normalizeId(
+            feedback?.userId ??
+            feedback?.client?.userId ??
+            feedback?.client?.user?.id
+        );
         const feedbackProductId = normalizeId(feedback?.productId);
 
         const matchesClientId =
             (normalizedCurrentClientId !== null && feedbackClientId === normalizedCurrentClientId) ||
             (normalizedCurrentUserId !== null && feedbackClientId === normalizedCurrentUserId) ||
-            (normalizedCurrentUserId !== null && feedbackUserId === normalizedCurrentUserId) ||
-            (currentUserEmail && feedbackEmail && feedbackEmail === currentUserEmail);
+            (normalizedCurrentUserId !== null && feedbackUserId === normalizedCurrentUserId);
         if (!matchesClientId) return false;
 
         if (!normalizedProductId) return true;
@@ -170,17 +172,13 @@ export const FeedbacksList = React.memo(({
 
     if (error) {
         return (
-            <View style={styles.centered}>
-                <Text style={[styles.errorText, {color: colors.error}]}>
-                    {error}
-                </Text>
-                <TouchableOpacity
-                    style={[styles.retryButton, {backgroundColor: colors.primary}]}
-                    onPress={handleRefresh}
-                >
-                    <Text style={styles.retryButtonText}>Повторить</Text>
-                </TouchableOpacity>
-            </View>
+            <ErrorState
+                fill={false}
+                showStatusBar={false}
+                title="Не удалось загрузить отзывы"
+                error={error}
+                onRetry={handleRefresh}
+            />
         );
     }
 

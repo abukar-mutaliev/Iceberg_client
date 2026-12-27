@@ -11,7 +11,7 @@ import {
     selectAvatarError
 } from '@entities/profile/model/selectors';
 import { useRoute } from '@react-navigation/native';
-import { ensureJpegUploadFile } from '@shared/api/formDataFile';
+import { forceJpegUploadFile } from '@shared/api/formDataFile';
 
 export const useProfileAvatar = (
     profile,
@@ -320,17 +320,16 @@ export const useProfileAvatar = (
                 return;
             }
 
-            const prepared = await ensureJpegUploadFile({
+            const prepared = await forceJpegUploadFile({
                 uri: asset.uri,
-                name: asset.fileName || asset.uri.split('/').pop(),
-                type: asset.mimeType,
+                name: `avatar_${Date.now()}.jpg`,
+                type: 'image/jpeg',
             });
             const formData = new FormData();
-
             formData.append('avatar', {
                 uri: Platform.OS === 'ios' ? prepared.uri.replace('file://', '') : prepared.uri,
-                type: prepared.type || 'image/jpeg',
-                name: prepared.name || `avatar_${Date.now()}.jpg`
+                type: 'image/jpeg',
+                name: prepared.name || `avatar_${Date.now()}.jpg`,
             });
 
             const response = await dispatch(updateAvatar(formData)).unwrap();

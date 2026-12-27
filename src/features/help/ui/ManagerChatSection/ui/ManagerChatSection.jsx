@@ -19,7 +19,7 @@ export const ManagerChatSection = () => {
             </Text>
             <CustomButton
                 title={loading ? 'Открытие...' : 'Написать в поддержку'}
-                onPress={openManagerChat}
+                onPress={() => openManagerChat()}
                 disabled={loading}
             />
             <View style={styles.reportWrap}>

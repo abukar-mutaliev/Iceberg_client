@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView, Platform } from 'react-native';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import {
     selectCategories,
     selectCategoriesLoading,
@@ -12,6 +12,8 @@ import { useTheme } from '@shared/theme/ThemeProvider';
 import { AndroidShadow } from "@shared/ui/Shadow";
 import { useNavigation } from '@react-navigation/native';
 import {normalize} from "@shared/lib/normalize";
+import { ErrorState } from '@shared/ui/states/ErrorState';
+import { fetchCategories } from '@entities/category';
 
 const CATEGORY_ICON_MAP = {
     'Стаканчик': 'стаканчик',
@@ -45,6 +47,7 @@ export const CategoriesBar = ({ hideLoader = true, showInitialScrollHint = false
     const isLoading = useSelector(selectCategoriesLoading);
     const error = useSelector(selectCategoriesError);
     const navigation = useNavigation();
+    const dispatch = useDispatch();
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
     const scrollViewRef = useRef(null);
@@ -140,9 +143,13 @@ export const CategoriesBar = ({ hideLoader = true, showInitialScrollHint = false
 
     if (error) {
         return (
-            <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>Ошибка загрузки категорий</Text>
-            </View>
+            <ErrorState
+                fill={false}
+                showStatusBar={false}
+                title="Не удалось загрузить категории"
+                error={error}
+                onRetry={() => dispatch(fetchCategories({ refresh: true }))}
+            />
         );
     }
 

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, PixelRatio } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
 
@@ -16,14 +17,35 @@ const normalizeFont = (size) => {
     return Math.round(PixelRatio.roundToNearestPixel(newSize));
 };
 
+const LABEL_LENGTHS = [8, 11, 9, 13, 10, 14, 8, 12, 15, 9, 11, 13, 10, 14, 12];
+
+const getMaxLabelChars = (index) => LABEL_LENGTHS[index % LABEL_LENGTHS.length];
+
+const truncateTagLabel = (text, index = 0) => {
+    if (!text) {
+        return '';
+    }
+
+    const maxChars = getMaxLabelChars(index);
+
+    if (text.length <= maxChars) {
+        return text;
+    }
+
+    return `${text.slice(0, maxChars - 1)}…`;
+};
+
 export const PopularTags = ({ tags, onTagPress }) => {
     const { colors, isDark } = useTheme();
+    const insets = useSafeAreaInsets();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
+    const tabBarClearance = 80 + insets.bottom + normalize(12);
 
-    const getTagWidth = (text) => {
+    const getTagWidth = (text, index) => {
+        const label = truncateTagLabel(text, index);
         const charWidth = normalize(8);
         const padding = normalize(32);
-        const calculatedWidth = text.length * charWidth + padding;
+        const calculatedWidth = label.length * charWidth + padding;
 
         const minWidth = normalize(66);
         const maxWidth = normalize(230);
@@ -37,8 +59,9 @@ export const PopularTags = ({ tags, onTagPress }) => {
 
     return (
         <ScrollView
+            style={styles.scroll}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[styles.scrollContent, { paddingBottom: tabBarClearance }]}
         >
             <View style={styles.titleContainer}>
                 <Text style={styles.title}>Популярные товары</Text>
@@ -46,7 +69,7 @@ export const PopularTags = ({ tags, onTagPress }) => {
             <View style={styles.container}>
                 <View style={styles.tagsWrapper}>
                     {tags.map((tag, index) => {
-                        const tagWidth = getTagWidth(tag);
+                        const tagWidth = getTagWidth(tag, index);
 
                         return (
                             <TouchableOpacity
@@ -56,7 +79,7 @@ export const PopularTags = ({ tags, onTagPress }) => {
                             >
                                 <View style={styles.tagBackground} />
                                 <Text style={styles.tagText} numberOfLines={1} ellipsizeMode="tail">
-                                    {tag}
+                                    {truncateTagLabel(tag, index)}
                                 </Text>
                             </TouchableOpacity>
                         );
@@ -68,8 +91,11 @@ export const PopularTags = ({ tags, onTagPress }) => {
 };
 
 const createStyles = (colors, isDark) => StyleSheet.create({
+    scroll: {
+        flex: 1,
+    },
     scrollContent: {
-        paddingBottom: normalize(40)
+        flexGrow: 1,
     },
     container: {
         marginTop: normalize(10)

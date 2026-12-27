@@ -12,6 +12,7 @@ import {
   deleteRoom,
   cancelFailedMessage,
   fetchMessages,
+  receiveSocketMessage,
 } from '@entities/chat/model/slice';
 import ChatApi from '@entities/chat/api/chatApi';
 import { useChatSocketActions } from '@entities/chat/hooks/useChatSocketActions';
@@ -314,9 +315,25 @@ export const useChatActions = ({
     if (messageIds.length === 0) return;
 
     try {
-      for (const messageId of messageIds) {
-        await ChatApi.forwardMessage(messageId, targetRoomIds);
-      }
+      const responses = await Promise.all(
+        messageIds.map((messageId) => ChatApi.forwardMessage(messageId, targetRoomIds))
+      );
+
+      responses.forEach((response) => {
+        const forwardedMessages = [
+          response?.data?.messages,
+          response?.messages,
+          response?.data?.data?.messages,
+        ].find(Array.isArray) || [];
+        forwardedMessages.forEach((message) => {
+          if (!message?.id || !message?.roomId) return;
+          dispatch(receiveSocketMessage({
+            roomId: message.roomId,
+            message,
+            currentUserId,
+          }));
+        });
+      });
       
       return true;
     } catch (error) {
@@ -324,7 +341,7 @@ export const useChatActions = ({
       showError('Ошибка пересылки', error.message || 'Не удалось переслать сообщение');
       return false;
     }
-  }, [showError]);
+  }, [currentUserId, dispatch, showError]);
   
   // ============ REACTIONS ============
   

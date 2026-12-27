@@ -1,5 +1,5 @@
-import React, { memo, useCallback, useMemo, useRef, useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions, Platform } from 'react-native';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { View, Text, StyleSheet, Pressable, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import PagerView from "react-native-pager-view";
@@ -38,15 +38,13 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
 
     const [activeImageIndex, setActiveImageIndex] = useState(0);
     const [loadingError, setLoadingError] = useState({});
-    const [isScrolling, setIsScrolling] = useState(false);
     const pagerRef = useRef(null);
     const compactPagerRef = useRef(null);
     const touchStartX = useRef(0);
     const touchStartY = useRef(0);
     const touchStartTime = useRef(0);
-    const hasMovedRef = useRef(false);
-    const isSwipingRef = useRef(false);
-    const scrollTimeoutRef = useRef(null);
+    const activeIndexRef = useRef(0);
+    const pageCountRef = useRef(0);
 
     if (!product || !productId) {
         return null;
@@ -180,6 +178,8 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
     }, [imageArray]);
     
     const showPager = allowImagePaging && imageArray.length > 1;
+    activeIndexRef.current = activeImageIndex;
+    pageCountRef.current = extendedImageArray.length;
 
     const realImageIndex = useMemo(() => {
         if (imageArray.length <= 1) return activeImageIndex;
@@ -224,91 +224,41 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
         }
     }, [imageArray.length, extendedImageArray.length]);
 
-    // Обработчик изменения состояния прокрутки
-    const handlePageScrollStateChanged = useCallback((event) => {
-        const state = event.nativeEvent.pageScrollState;
-        if (state === 'dragging') {
-            setIsScrolling(true);
-            isSwipingRef.current = true;
-            hasMovedRef.current = true;
-            if (scrollTimeoutRef.current) {
-                clearTimeout(scrollTimeoutRef.current);
-            }
-        } else if (state === 'idle') {
-            scrollTimeoutRef.current = setTimeout(() => {
-                setIsScrolling(false);
-                isSwipingRef.current = false;
-                hasMovedRef.current = false;
-            }, 150);
-        }
-    }, []);
-
-    // Обработчик изменения состояния прокрутки для compact версии
-    const handleCompactPageScrollStateChanged = useCallback((event) => {
-        const state = event.nativeEvent.pageScrollState;
-        if (state === 'dragging') {
-            setIsScrolling(true);
-            isSwipingRef.current = true;
-            hasMovedRef.current = true;
-            if (scrollTimeoutRef.current) {
-                clearTimeout(scrollTimeoutRef.current);
-            }
-        } else if (state === 'idle') {
-            scrollTimeoutRef.current = setTimeout(() => {
-                setIsScrolling(false);
-                isSwipingRef.current = false;
-                hasMovedRef.current = false;
-            }, 150);
-        }
-    }, []);
-
-    // Обработчик начала касания для различения тапа и свайпа
     const handleTouchStart = useCallback((event) => {
         const touch = event.nativeEvent.touches[0];
-        if (touch) {
-            touchStartX.current = touch.pageX;
-            touchStartY.current = touch.pageY;
-            touchStartTime.current = Date.now();
-            hasMovedRef.current = false;
-        }
+        if (!touch) return;
+        touchStartX.current = touch.pageX;
+        touchStartY.current = touch.pageY;
+        touchStartTime.current = Date.now();
     }, []);
 
-    // Обработчик движения для определения свайпа
-    const handleTouchMove = useCallback((event) => {
-        const touch = event.nativeEvent.touches[0];
-        if (touch) {
-            const deltaX = Math.abs(touch.pageX - touchStartX.current);
-            const deltaY = Math.abs(touch.pageY - touchStartY.current);
-            // Если движение больше 10px, считаем это свайпом
-            if (deltaX > 10 || deltaY > 10) {
-                hasMovedRef.current = true;
-            }
-        }
-    }, []);
-
-    // Обработчик окончания касания для обработки тапа
+    // Карусель не скроллится сама: на iOS её жест после остановки инерции списка
+    // забирает следующее нажатие, и товар не открывается.
     const handleTouchEnd = useCallback((event) => {
         const touchTime = Date.now() - touchStartTime.current;
-        const touch = event.nativeEvent.changedTouches[0];
-        
-        if (touch) {
-            const deltaX = Math.abs(touch.pageX - touchStartX.current);
-            const deltaY = Math.abs(touch.pageY - touchStartY.current);
-            
-            // Если движение было минимальным (< 10px) и время касания короткое (< 300ms), это тап
-            if (!hasMovedRef.current && deltaX < 10 && deltaY < 10 && touchTime < 300) {
-                // Небольшая задержка, чтобы убедиться, что PagerView не обработал это как свайп
-                setTimeout(() => {
-                    if (!isSwipingRef.current && !isScrolling) {
-                        handlePress();
-                    }
-                }, 100);
+        const touch = event.nativeEvent.changedTouches?.[0];
+        if (!touch) return;
+
+        const dx = touch.pageX - touchStartX.current;
+        const dy = touch.pageY - touchStartY.current;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+
+        if (showPager && absX > 24 && absX > absY && pageCountRef.current > 1) {
+            const direction = dx < 0 ? 1 : -1;
+            const current = activeIndexRef.current;
+            const next = Math.max(0, Math.min(pageCountRef.current - 1, current + direction));
+            if (next !== current) {
+                pagerRef.current?.setPage(next);
+                compactPagerRef.current?.setPage(next);
             }
+            return;
         }
-        
-        // Сбрасываем флаги
-        hasMovedRef.current = false;
-    }, [handlePress]);
+
+        if (absX < 12 && absY < 12 && touchTime < 400) {
+            handlePress();
+        }
+    }, [handlePress, showPager]);
 
     const handleImageError = useCallback((index) => {
         setLoadingError(prev => ({...prev, [index]: true}));
@@ -317,15 +267,6 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
     const renderPlaceholder = useCallback((style) => (
         <ImagePlaceholder style={style} iconSize={24} text="Нет фото" />
     ), []);
-
-    // Очистка timeout при размонтировании
-    useEffect(() => {
-        return () => {
-            if (scrollTimeoutRef.current) {
-                clearTimeout(scrollTimeoutRef.current);
-            }
-        };
-    }, []);
 
     // getImageSource is no longer needed — ReliableImage normalizes sources internally
     
@@ -407,7 +348,6 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                 <View 
                     style={[styles.compactImageContainer, { height: compactImageHeight }]}
                     onTouchStart={handleTouchStart}
-                    onTouchMove={handleTouchMove}
                     onTouchEnd={handleTouchEnd}
                 >
                     {showPager ? (
@@ -416,8 +356,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                             style={styles.compactPagerView}
                             initialPage={1}
                             onPageSelected={handleCompactPageSelected}
-                            onPageScrollStateChanged={handleCompactPageScrollStateChanged}
-                            scrollEnabled={true}
+                            scrollEnabled={false}
                             collapsable={false}
                             orientation="horizontal"
                             overScrollMode="never"
@@ -514,7 +453,6 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
             <View 
                 style={[styles.imageContainer, { width: adaptiveStyles.imageWidth }]}
                 onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
             >
                 {showPager ? (
@@ -523,8 +461,7 @@ const ProductCardComponent = ({ product, onPress, onGoToCart, width, compact = f
                         style={[styles.pagerView, { width: adaptiveStyles.imageWidth }]}
                         initialPage={1}
                         onPageSelected={handlePageSelected}
-                        onPageScrollStateChanged={handlePageScrollStateChanged}
-                        scrollEnabled={true}
+                        scrollEnabled={false}
                         collapsable={false}
                         orientation="horizontal"
                         overScrollMode="never"

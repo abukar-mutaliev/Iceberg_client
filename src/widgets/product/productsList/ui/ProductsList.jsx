@@ -1,5 +1,5 @@
-import React, { memo, useCallback, useMemo, useRef, useEffect, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Text, FlatList, TouchableOpacity } from 'react-native';
+import React, { memo, useCallback, useMemo, useRef, useEffect } from 'react';
+import { View, StyleSheet, ActivityIndicator, Text, FlatList, TouchableOpacity, Platform } from 'react-native';
 import { useSelector } from 'react-redux';
 import {
     selectProducts,
@@ -8,6 +8,7 @@ import {
     resetCurrentProduct
 } from '@entities/product';
 import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 
 import { ProductCardItem } from './ProductCardItem';
@@ -44,8 +45,6 @@ export const ProductsList = ({
     // Сохраняем позицию скролла
     const flatListRef = useRef(null);
     const endReachedCalledRef = useRef(false);
-    const pagingIdsRef = useRef(new Set());
-    const [pagingIds, setPagingIds] = useState(() => new Set());
 
     // ВСЕ ХУКИ ДОЛЖНЫ БЫТЬ ВЫЗВАНЫ ДО ЛЮБЫХ УСЛОВНЫХ ВОЗВРАТОВ!
     
@@ -81,26 +80,6 @@ export const ProductsList = ({
             }));
     }, [products?.length, products]); // Добавляем products.length для лучшего контроля зависимостей
 
-    const onViewableItemsChanged = useRef(({ viewableItems }) => {
-        const next = new Set();
-        viewableItems.forEach((entry) => {
-            const id = entry?.item?.id;
-            if (id != null) next.add(id);
-        });
-        const prev = pagingIdsRef.current;
-        if (prev.size === next.size) {
-            let same = true;
-            next.forEach((id) => {
-                if (!prev.has(id)) same = false;
-            });
-            if (same) return;
-        }
-        pagingIdsRef.current = next;
-        setPagingIds(next);
-    }).current;
-
-    const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
-
     const renderItem = useCallback(({ item }) => {
         if (!item) return null;
 
@@ -109,10 +88,10 @@ export const ProductsList = ({
                 product={item}
                 onProductPress={onProductPress}
                 fromScreen={fromScreen}
-                allowImagePaging={pagingIds.has(item.id)}
+                allowImagePaging
             />
         );
-    }, [onProductPress, fromScreen, pagingIds]);
+    }, [onProductPress, fromScreen]);
 
     const keyExtractor = useCallback((item, index) => {
         if (!item) return `product-empty-${index}`;
@@ -159,17 +138,13 @@ export const ProductsList = ({
     const renderEmptyComponent = useCallback(() => {
         if (error) {
             return (
-                <View style={styles.networkErrorContainer}>
-                    <Text style={styles.networkErrorTitle}>Товары не загружены</Text>
-                    <Text style={styles.networkErrorText}>
-                        Проверьте интернет-соединение и попробуйте снова
-                    </Text>
-                    {onRetry && (
-                        <TouchableOpacity style={styles.retryButton} onPress={onRetry}>
-                            <Text style={styles.retryButtonText}>Повторить попытку</Text>
-                        </TouchableOpacity>
-                    )}
-                </View>
+                <ErrorState
+                    fill={false}
+                    showStatusBar={false}
+                    title="Не удалось загрузить товары"
+                    error={error}
+                    onRetry={onRetry}
+                />
             );
         }
         return (
@@ -192,16 +167,15 @@ export const ProductsList = ({
                 keyExtractor={keyExtractor}
                 onEndReached={handleEndReached}
                 onEndReachedThreshold={threshold}
-                onViewableItemsChanged={onViewableItemsChanged}
-                viewabilityConfig={viewabilityConfig}
                 windowSize={3}
                 maxToRenderPerBatch={5}
                 updateCellsBatchingPeriod={100}
-                removeClippedSubviews={true}
+                removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={8}
                 showsVerticalScrollIndicator={false}
                 scrollEnabled={safeScrollEnabled}
                 nestedScrollEnabled={safeNestedScrollEnabled}
+                directionalLockEnabled
                 ListHeaderComponent={ListHeaderComponent}
                 ListFooterComponent={renderListFooter}
                 ListEmptyComponent={renderEmptyComponent}

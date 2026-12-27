@@ -18,6 +18,7 @@ import { ScreenSearchBar } from '@features/search/ui/ScreenSearchBar';
 import { Border, FontFamily } from '@shared/styles/GlobalStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 import { FilterIcon } from '@shared/ui/Icon/SearchIcons/FilterIcon';
 import { AppliedFilters } from '@features/filter/AppliedFilters';
 
@@ -27,7 +28,8 @@ import {
     selectProductsError,
     selectSearchLoading,
     selectSearchError,
-    ProductTile
+    ProductTile,
+    PRODUCT_TILE_HEIGHT,
 } from '@entities/product';
 
 import {
@@ -78,34 +80,6 @@ export const SearchResultsScreen = () => {
     const productsError = useSelector(selectProductsError);
     const searchError = useSelector(selectSearchError);
     const activeError = searchError || productsError;
-
-    const getReadableErrorMessage = useCallback((errorValue) => {
-        if (!errorValue) {
-            return '';
-        }
-
-        const rawMessage = typeof errorValue === 'string'
-            ? errorValue
-            : errorValue?.message || '';
-        const normalizedMessage = String(rawMessage).trim().toLowerCase();
-
-        if (
-            normalizedMessage.includes('network error') ||
-            normalizedMessage.includes('network request failed') ||
-            normalizedMessage.includes('failed to fetch')
-        ) {
-            return 'Нет подключения к интернету. Проверьте сеть и попробуйте снова.';
-        }
-
-        if (
-            normalizedMessage.includes('timeout') ||
-            normalizedMessage.includes('econnaborted')
-        ) {
-            return 'Превышено время ожидания ответа. Проверьте подключение и попробуйте снова.';
-        }
-
-        return rawMessage || 'Не удалось загрузить результаты поиска. Попробуйте снова.';
-    }, []);
 
     useEffect(() => {
         const trimmedQuery = inputText.trim();
@@ -288,14 +262,17 @@ export const SearchResultsScreen = () => {
                         <ActivityIndicator size="large" color={colors.primary} />
                     </View>
                 ) : activeError ? (
-                    <View style={styles.emptyResultsContainer}>
-                        <Text style={styles.emptyResultsText}>
-                            Не удалось загрузить товары
-                        </Text>
-                        <Text style={styles.emptyResultsHint}>
-                            {getReadableErrorMessage(activeError)}
-                        </Text>
-                    </View>
+                    <ErrorState
+                        title="Не удалось загрузить товары"
+                        error={activeError}
+                        onRetry={() => {
+                            const trimmedQuery = inputText.trim();
+                            if (trimmedQuery) {
+                                dispatch(searchProducts({ search: trimmedQuery, page: 1, limit: 50 }));
+                            }
+                        }}
+                        showStatusBar={false}
+                    />
                 ) : filteredProducts.length > 0 ? (
                     <FlatList
                         style={styles.list}
@@ -450,7 +427,7 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     },
     itemContainer: {
         width: (SCREEN_WIDTH - normalize(48)) / 2, // 48 = левый отступ + правый отступ + промежуток
-        height: normalize(269),
+        height: PRODUCT_TILE_HEIGHT,
         marginBottom: normalize(20),
         borderRadius: normalize(Border.br_xl),
         overflow: 'hidden',

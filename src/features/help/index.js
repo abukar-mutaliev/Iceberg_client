@@ -1,5 +1,5 @@
 export { SupportAvatar } from '@entities/chat/ui/SupportAvatar';
-export { isOfficialSupportRoom, SUPPORT_ROOM_TITLE } from '@entities/chat/lib/isOfficialSupportRoom';
+export { isOfficialSupportRoom, getOfficialSupportRoomTitle, SUPPORT_ROOM_TITLE } from '@entities/chat/lib/isOfficialSupportRoom';
 export { FAQSection } from './ui/FAQSection';
 export { ManagerChatSection } from './ui/ManagerChatSection';
 export { OrderHelpCard } from './ui/OrderHelpCard';

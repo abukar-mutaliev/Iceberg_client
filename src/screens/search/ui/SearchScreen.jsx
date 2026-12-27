@@ -8,7 +8,7 @@ import {
     BackHandler,
     TouchableWithoutFeedback, Dimensions, PixelRatio
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     fetchProducts,
@@ -25,6 +25,7 @@ import {
 import { Loader } from '@shared/ui/Loader';
 import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 import LogoSvg from '@assets/logo/Logo';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -53,6 +54,7 @@ import { productMatchesSearchQuery } from '@shared/lib/searchText';
 
 export const SearchScreen = ({ navigation }) => {
     const { colors } = useTheme();
+    const insets = useSafeAreaInsets();
     const styles = useMemo(() => createStyles(colors), [colors]);
     const [suggestedTags, setSuggestedTags] = useState([]);
     const [inputText, setInputText] = useState('');
@@ -64,6 +66,8 @@ export const SearchScreen = ({ navigation }) => {
     const preventFocusLoop = useRef(false);
     const keyboardShowTimeout = useRef(null);
     const [showingHistory, setShowingHistory] = useState(false);
+    const showPopularTags = !isFocused && !inputText.trim();
+    const listBottomPadding = 80 + insets.bottom + 16;
 
     const dispatch = useDispatch();
     const products = useSelector(selectProducts);
@@ -82,34 +86,6 @@ export const SearchScreen = ({ navigation }) => {
 
         return searchResults.filter((product) => productMatchesSearchQuery(product, query));
     }, [searchResults, inputText]);
-
-    const getReadableErrorMessage = useCallback((errorValue) => {
-        if (!errorValue) {
-            return '';
-        }
-
-        const rawMessage = typeof errorValue === 'string'
-            ? errorValue
-            : errorValue?.message || '';
-        const normalizedMessage = String(rawMessage).trim().toLowerCase();
-
-        if (
-            normalizedMessage.includes('network error') ||
-            normalizedMessage.includes('network request failed') ||
-            normalizedMessage.includes('failed to fetch')
-        ) {
-            return 'Нет подключения к интернету. Проверьте сеть и попробуйте снова.';
-        }
-
-        if (
-            normalizedMessage.includes('timeout') ||
-            normalizedMessage.includes('econnaborted')
-        ) {
-            return 'Превышено время ожидания ответа. Проверьте подключение и попробуйте снова.';
-        }
-
-        return rawMessage || 'Не удалось загрузить данные поиска. Попробуйте снова.';
-    }, []);
 
     // Отслеживание показа/скрытия клавиатуры
     useEffect(() => {
@@ -209,25 +185,33 @@ export const SearchScreen = ({ navigation }) => {
         }
     }, [safeProducts]);
 
-    // Обработка нажатия кнопки "назад" на Android
-    useEffect(() => {
-        if (Platform.OS === 'android') {
+    // Только пока экран поиска в фокусе: вкладка остаётся смонтированной,
+    // и глобальный перехват ломал системную кнопку «назад» на других экранах.
+    useFocusEffect(
+        useCallback(() => {
+            if (Platform.OS !== 'android') {
+                return undefined;
+            }
+
             const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
                 if (keyboardVisible) {
                     Keyboard.dismiss();
                     return true;
                 }
 
-                // Если клавиатура не видна, выполняем переход назад
-                navigation.goBack();
-                return true;
+                if (navigation.canGoBack()) {
+                    navigation.goBack();
+                    return true;
+                }
+
+                return false;
             });
 
             return () => {
                 backHandler.remove();
             };
-        }
-    }, [keyboardVisible, navigation]);
+        }, [keyboardVisible, navigation])
+    );
 
     // Серверный поиск по всему каталогу с debounce
     useEffect(() => {
@@ -345,7 +329,7 @@ export const SearchScreen = ({ navigation }) => {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <View style={styles.container}>
             <TouchableWithoutFeedback onPress={dismissKeyboard}>
                 <View style={styles.logoWrapper}>
                     <View style={styles.logoContainer}>
@@ -370,60 +354,71 @@ export const SearchScreen = ({ navigation }) => {
                 />
             </View>
 
-            <TouchableWithoutFeedback onPress={dismissKeyboard}>
-                <View style={styles.content}>
-                    {isLoading ? (
-                        <Loader />
-                    ) : error ? (
-                        <View style={styles.errorContainer}>
-                            <Text style={styles.errorText}>{getReadableErrorMessage(error)}</Text>
-                        </View>
-                    ) : (
-                        <>
-                            {/* Когда поле поиска в фокусе и пустое - показываем историю поиска */}
-                            {isFocused && !inputText.trim() && (
-                                <SearchHistory
-                                    onItemPress={handleSearchHistoryPress}
-                                    searchInputRef={searchInputRef}
-                                />
-                            )}
-
-                            {inputText.trim() !== '' && (
-                                <>
-                                    {searchError ? (
-                                        <View style={styles.errorContainer}>
-                                            <Text style={styles.errorText}>
-                                                {getReadableErrorMessage(searchError)}
-                                            </Text>
-                                        </View>
-                                    ) : (
-                                        <>
-                                            {isSearchLoading && filteredSuggestions.length === 0 && (
-                                                <Loader />
-                                            )}
-                                            {(filteredSuggestions.length > 0 || !isSearchLoading) && (
-                                                <ProductSuggestions
-                                                    products={filteredSuggestions}
-                                                    searchQuery={inputText}
-                                                    onProductPress={handleProductPress}
-                                                />
-                                            )}
-                                        </>
-                                    )}
-                                </>
-                            )}
-
-                            {!isFocused && !inputText.trim() && (
-                                <PopularTags
-                                    tags={suggestedTags}
-                                    onTagPress={handleTagPress}
-                                />
-                            )}
-                        </>
-                    )}
+            {showPopularTags && !isLoading && !error ? (
+                <View style={[styles.content, styles.contentPadded]}>
+                    <PopularTags
+                        tags={suggestedTags}
+                        onTagPress={handleTagPress}
+                    />
                 </View>
-            </TouchableWithoutFeedback>
-        </SafeAreaView>
+            ) : (
+                <TouchableWithoutFeedback onPress={dismissKeyboard}>
+                    <View style={[styles.content, styles.contentPadded, { paddingBottom: listBottomPadding }]}>
+                        {isLoading ? (
+                            <Loader />
+                        ) : error ? (
+                            <ErrorState
+                                title="Не удалось загрузить поиск"
+                                error={error}
+                                onRetry={() => dispatch(fetchProducts())}
+                                showStatusBar={false}
+                            />
+                        ) : (
+                            <>
+                                {/* Когда поле поиска в фокусе и пустое - показываем историю поиска */}
+                                {isFocused && !inputText.trim() && (
+                                    <SearchHistory
+                                        onItemPress={handleSearchHistoryPress}
+                                        searchInputRef={searchInputRef}
+                                    />
+                                )}
+
+                                {inputText.trim() !== '' && (
+                                    <>
+                                        {searchError ? (
+                                            <ErrorState
+                                                fill={false}
+                                                showStatusBar={false}
+                                                title="Не удалось выполнить поиск"
+                                                error={searchError}
+                                                onRetry={() => dispatch(searchProducts({
+                                                    search: inputText.trim(),
+                                                    page: 1,
+                                                    limit: 50
+                                                }))}
+                                            />
+                                        ) : (
+                                            <>
+                                                {isSearchLoading && filteredSuggestions.length === 0 && (
+                                                    <Loader />
+                                                )}
+                                                {(filteredSuggestions.length > 0 || !isSearchLoading) && (
+                                                    <ProductSuggestions
+                                                        products={filteredSuggestions}
+                                                        searchQuery={inputText}
+                                                        onProductPress={handleProductPress}
+                                                    />
+                                                )}
+                                            </>
+                                        )}
+                                    </>
+                                )}
+                            </>
+                        )}
+                    </View>
+                </TouchableWithoutFeedback>
+            )}
+        </View>
     );
 };
 
@@ -454,9 +449,10 @@ const createStyles = (colors) => StyleSheet.create({
     },
     content: {
         flex: 1,
-        paddingHorizontal: 16,
         paddingTop: normalize(32),
-        paddingBottom: 16,
+    },
+    contentPadded: {
+        paddingHorizontal: 16,
     },
     errorContainer: {
         flex: 1,

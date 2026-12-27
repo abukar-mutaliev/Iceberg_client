@@ -110,7 +110,7 @@ export const SupplierFilter = ({ suppliers = [], onChange, products = [] }) => {
                         showOverlayGradient={false}
                     />
 
-                    <SafeAreaView style={styles.safeArea}>
+                    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
                         <View style={styles.modalHeader}>
                             <TouchableOpacity
                                 onPress={() => setModalVisible(false)}

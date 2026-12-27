@@ -4,6 +4,7 @@
 
 import { fetchCart, fetchCartStats } from './slice';
 import { showCartToast } from '../lib/showCartToast';
+import { toUserFacingMessage } from '@shared/lib/errorMessages';
 
 const cartOperationTypes = [
     'cart/addToCart/fulfilled',
@@ -250,22 +251,25 @@ export const cartReloadMiddleware = (store) => (next) => (action) => {
     }
 
     if (action.type.startsWith('cart/') && action.type.endsWith('/rejected')) {
-        const errorMessage = action.payload || 'Произошла ошибка';
+        const rawErrorMessage = typeof action.payload === 'string'
+            ? action.payload
+            : (action.payload?.message || 'Произошла ошибка');
+        const errorMessage = toUserFacingMessage(rawErrorMessage, 'Произошла ошибка');
 
         // Не показываем уведомления об ошибках авторизации, так как у нас есть специальный UI для этого
-        const isAuthError = errorMessage.includes('не авторизован') || 
-                           errorMessage.includes('Не авторизован') || 
-                           errorMessage.includes('недоступна для данной роли') ||
-                           errorMessage.includes('Доступ запрещен') ||
-                           errorMessage.includes('Корзина недоступна') ||
-                           errorMessage.includes('unauthorized') ||
-                           errorMessage.includes('403') ||
-                           errorMessage.includes('401') ||
-                           errorMessage.includes('токена истек') ||
-                           errorMessage.includes('Срок действия токена') ||
-                           errorMessage.includes('Токен недействителен') ||
-                           errorMessage.includes('недействителен') ||
-                           errorMessage.includes('NO_AUTH');
+        const isAuthError = rawErrorMessage.includes('не авторизован') || 
+                           rawErrorMessage.includes('Не авторизован') || 
+                           rawErrorMessage.includes('недоступна для данной роли') ||
+                           rawErrorMessage.includes('Доступ запрещен') ||
+                           rawErrorMessage.includes('Корзина недоступна') ||
+                           rawErrorMessage.includes('unauthorized') ||
+                           rawErrorMessage.includes('403') ||
+                           rawErrorMessage.includes('401') ||
+                           rawErrorMessage.includes('токена истек') ||
+                           rawErrorMessage.includes('Срок действия токена') ||
+                           rawErrorMessage.includes('Токен недействителен') ||
+                           rawErrorMessage.includes('недействителен') ||
+                           rawErrorMessage.includes('NO_AUTH');
 
         // Не логируем ошибки авторизации для корзины (корзина скрыта в первой версии приложения)
         if (isAuthError) {
@@ -273,7 +277,7 @@ export const cartReloadMiddleware = (store) => (next) => (action) => {
         } else {
             showCartToast({
                 type: 'error',
-                message: `Ошибка: ${errorMessage}`,
+                message: errorMessage,
                 duration: 5000,
                 position: 'top',
             });

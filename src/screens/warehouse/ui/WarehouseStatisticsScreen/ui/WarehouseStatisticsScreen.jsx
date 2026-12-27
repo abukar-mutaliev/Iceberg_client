@@ -14,6 +14,7 @@ import { Color, FontFamily, FontSize, Border, Shadow } from '@shared/styles/Glob
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
 import { AdminHeader } from '@widgets/admin/AdminHeader';
 import { useAuth } from '@entities/auth/hooks/useAuth';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const WarehouseStatisticsScreen = () => {
     const navigation = useNavigation();
@@ -49,7 +50,7 @@ export const WarehouseStatisticsScreen = () => {
             setStatistics(response.data);
         } catch (err) {
             console.error('❌ Ошибка загрузки статистики:', err);
-            setError(err.response?.data?.message || 'Не удалось загрузить статистику');
+            setError(err);
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -85,7 +86,7 @@ export const WarehouseStatisticsScreen = () => {
             await loadStatistics(newPeriod);
         } catch (err) {
             console.error('❌ Ошибка загрузки статистики:', err);
-            setError(err.response?.data?.message || 'Не удалось загрузить статистику');
+            setError(err);
             setLoading(false);
         }
     }, [period, warehouseId, loadStatistics]);
@@ -156,7 +157,7 @@ export const WarehouseStatisticsScreen = () => {
 
     if (loading && !statistics) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <AdminHeader
                     title={warehouseName}
                     onBackPress={() => navigation.goBack()}
@@ -172,18 +173,18 @@ export const WarehouseStatisticsScreen = () => {
 
     if (error && !statistics) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <AdminHeader
                     title={warehouseName}
                     onBackPress={() => navigation.goBack()}
                     showBackButton={true}
                 />
-                <View style={styles.centered}>
-                    <Text style={styles.errorText}>Ошибка: {error}</Text>
-                    <TouchableOpacity style={styles.retryButton} onPress={loadStatistics}>
-                        <Text style={styles.retryButtonText}>Повторить</Text>
-                    </TouchableOpacity>
-                </View>
+                <ErrorState
+                    title="Не удалось загрузить статистику"
+                    error={error}
+                    onRetry={loadStatistics}
+                    showStatusBar={false}
+                />
             </SafeAreaView>
         );
     }
@@ -191,7 +192,7 @@ export const WarehouseStatisticsScreen = () => {
     const stats = statistics || {};
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <AdminHeader
                 title={`Статистика: ${warehouseName}`}
                 onBackPress={() => navigation.goBack()}

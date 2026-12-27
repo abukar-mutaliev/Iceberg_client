@@ -20,6 +20,7 @@ import { BackButton } from '@shared/ui/Button/BackButton';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const TABLET_BREAKPOINT = 768;
@@ -79,7 +80,7 @@ export const WarehouseListScreen = () => {
             setWarehouses(sortedWarehouses);
         } catch (err) {
             console.error('Ошибка загрузки складов:', err);
-            setError(err.response?.data?.message || 'Не удалось загрузить склады');
+            setError(err);
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -191,20 +192,12 @@ export const WarehouseListScreen = () => {
             <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <ThemedStatusBar />
                 {renderHeader()}
-                <View style={styles.centered}>
-                    <View style={styles.errorContainer}>
-                        <Text style={styles.errorEmoji}>⚠️</Text>
-                        <Text style={styles.errorTitle}>Ошибка загрузки</Text>
-                        <Text style={styles.errorText}>{error}</Text>
-                        <TouchableOpacity 
-                            style={styles.retryButton} 
-                            onPress={loadWarehouses}
-                            activeOpacity={0.8}
-                        >
-                            <Text style={styles.retryButtonText}>Повторить попытку</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
+                <ErrorState
+                    title="Не удалось загрузить склады"
+                    error={error}
+                    onRetry={loadWarehouses}
+                    showStatusBar={false}
+                />
             </SafeAreaView>
         );
     }

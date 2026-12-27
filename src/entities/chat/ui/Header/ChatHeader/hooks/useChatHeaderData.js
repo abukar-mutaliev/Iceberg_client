@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { formatLastSeen, isUserOnline } from '@shared/utils/dateUtils';
+import { getOfficialSupportRoomTitle } from '@entities/chat/lib/isOfficialSupportRoom';
 
 /**
  * Хук для получения данных заголовка чата
@@ -115,7 +116,9 @@ export const useChatHeaderData = (route) => {
       const participantsCount = getFilteredParticipantsCount(roomData, currentUser);
       
       return {
-        name: roomData.title || (roomData?.type === 'BROADCAST' ? 'Канал' : 'Группа'),
+        name: getOfficialSupportRoomTitle(roomData, currentUser)
+          || roomData.title
+          || (roomData?.type === 'BROADCAST' ? 'Канал' : 'Группа'),
         avatar: roomData.avatar,
         status: getGroupStatus(roomData, participantsCount),
         isGroup: true,

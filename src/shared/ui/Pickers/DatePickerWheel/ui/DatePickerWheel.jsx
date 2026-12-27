@@ -178,7 +178,7 @@ export const DatePickerWheel = ({ date, onDateChange, visible, onCancel, onPress
                         activeOpacity={1}
                         onPress={closeModal}
                     >
-                        <SafeAreaView style={styles.safeArea}>
+                        <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
                             <TouchableOpacity activeOpacity={1}>
                                 <Animated.View
                                     style={[

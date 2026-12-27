@@ -9,7 +9,7 @@ import {
     Platform,
     BackHandler,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runAfterInteractions } from '@shared/lib/runAfterInteractions';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
@@ -33,6 +33,7 @@ import { ImageViewerModal } from '@shared/ui/ImageViewerModal/ui/ImageViewerModa
 import { employeeApiMethods } from '@entities/user/api/userApi';
 import { profileApi } from '@entities/profile/api/profileApi';
 import { fetchAllDistricts } from '@entities/district/model/slice';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 import { loadUserProfile } from '@entities/auth/model/slice';
 import { navigateToAssistantChat } from '@entities/chat/lib/assistantNavigation';
 import { fetchOfficialSupportRoom } from '@features/help/hooks/useOpenManagerChat';
@@ -66,6 +67,7 @@ export const ProductDetailScreen = ({ route, navigation }) => {
     const fromScreen = params.fromScreen;
     const dispatch = useDispatch();
     const { colors, isDark } = useTheme();
+    const insets = useSafeAreaInsets();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
     const { isAuthenticated, currentUser } = useAuth();
     const { showError, showWarning, showSuccess } = useToast();
@@ -496,7 +498,10 @@ export const ProductDetailScreen = ({ route, navigation }) => {
     const openOfficialSupportAboutProduct = useCallback(async (productId) => {
         setIsLoadingManager(true);
         try {
-            const room = await fetchOfficialSupportRoom();
+            const room = await fetchOfficialSupportRoom({
+                fromScreen: 'ProductDetail',
+                productId,
+            });
             let productIdForChatRoute = productId;
 
             if (productId) {
@@ -1145,7 +1150,7 @@ export const ProductDetailScreen = ({ route, navigation }) => {
     if (!contentReady || (isLoading && !displayProduct)) {
         return (
             <View style={styles.fullScreenContainer}>
-                <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
+                <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
                     <StaticBackgroundGradient />
                     <View style={styles.errorContainer}>
                         <Loader type="youtube" color={colors.primary || Color.blue2} text={null} />
@@ -1158,19 +1163,14 @@ export const ProductDetailScreen = ({ route, navigation }) => {
     if (error && !displayProduct) {
         return (
             <View style={styles.fullScreenContainer}>
-                <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
+                <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
                     <StaticBackgroundGradient />
-                    <View style={styles.errorContainer}>
-                        <Text style={styles.errorText}>
-                            Произошла ошибка: {error}
-                        </Text>
-                        <TouchableOpacity 
-                            style={styles.retryButton} 
-                            onPress={() => refreshData(true)}
-                        >
-                            <Text style={styles.retryButtonText}>Попробовать снова</Text>
-                        </TouchableOpacity>
-                    </View>
+                    <ErrorState
+                        title="Не удалось загрузить товар"
+                        error={error}
+                        onRetry={() => refreshData(true)}
+                        showStatusBar={false}
+                    />
                 </SafeAreaView>
             </View>
         );
@@ -1184,7 +1184,7 @@ export const ProductDetailScreen = ({ route, navigation }) => {
     if (!displayProduct && productId) {
         return (
             <View style={styles.fullScreenContainer}>
-                <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
+                <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
                     <StaticBackgroundGradient />
                     <View style={styles.errorContainer}>
                         <Loader type="youtube" color={colors.primary || Color.blue2} text={null} />
@@ -1203,14 +1203,14 @@ export const ProductDetailScreen = ({ route, navigation }) => {
             onResponderRelease={onEdgeResponderRelease}
             onResponderTerminate={() => {}}
         >
-            <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
+            <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
                 <ScrollView
                     ref={scrollViewRef}
                     style={styles.contentScrollView}
                     showsVerticalScrollIndicator={false}
                     onScroll={handleScrollWithPagination}
                     scrollEventThrottle={80}
-                    contentContainerStyle={styles.scrollContent}
+                    contentContainerStyle={{ paddingBottom: 90 + insets.bottom }}
                     onContentSizeChange={handleContentSizeChange}
                     overScrollMode="never"
                     bounces={false}
@@ -1347,9 +1347,6 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     },
     contentScrollView: {
         flex: 1,
-    },
-    scrollContent: {
-        paddingBottom: 10,
     },
     contentContainer: {
         position: 'relative',

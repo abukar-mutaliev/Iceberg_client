@@ -10,7 +10,7 @@ import {
     ActivityIndicator,
 } from 'react-native';
 
-import { ProductTile } from '@entities/product/ui/ProductTile';
+import { ProductTile, PRODUCT_TILE_HEIGHT } from '@entities/product/ui/ProductTile';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const scale = SCREEN_WIDTH / 440;
@@ -24,7 +24,6 @@ const normalize = (size) => {
 const PAGE_SIZE = 4;
 
 const TILE_WIDTH = Math.floor((SCREEN_WIDTH - 15 - 15 - 12) / 2);
-const TILE_HEIGHT = normalize(269);
 
 /**
  * Плиточный блок похожих товаров.
@@ -189,7 +188,7 @@ const styles = StyleSheet.create({
     },
     tile: {
         width: TILE_WIDTH,
-        height: TILE_HEIGHT,
+        height: PRODUCT_TILE_HEIGHT,
         borderRadius: normalize(Border.br_xl),
         overflow: 'hidden',
     },

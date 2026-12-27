@@ -14,23 +14,41 @@ export const notificationApi = {
      */
     getAllNotifications: async (params = {}) => {
         try {
-            console.log('📡 Fetching notifications with params:', params);
+            const { refresh, ...queryParams } = params;
+            console.log('📡 Fetching notifications with params:', queryParams);
 
-            const response = await createProtectedRequest('get', '/api/notifications', params);
+            // Параметры только в query: GET с body на iOS даёт Network Error
+            const response = await createProtectedRequest(
+                'get',
+                '/api/notifications',
+                null,
+                { params: queryParams }
+            );
 
-            if (!response || !response.data) {
+            const notifications = Array.isArray(response?.data)
+                ? response.data
+                : Array.isArray(response?.data?.data)
+                    ? response.data.data
+                    : null;
+
+            if (!response || notifications === null) {
                 throw new Error('Получен некорректный ответ от сервера');
             }
 
-            // Логируем полученные данные для отладки
+            const pagination = response.pagination || response.data?.pagination || {};
+
             console.log('✅ Notifications response:', {
-                status: response.data.status,
-                dataLength: response.data.data?.length,
-                hasNavData: response.data.data?.some(n => n.stopId || n.orderId || n.productId),
-                pagination: response.data.pagination
+                status: response.status,
+                dataLength: notifications.length,
+                hasNavData: notifications.some(n => n.stopId || n.orderId || n.productId),
+                pagination
             });
 
-            return response;
+            return {
+                status: response.status,
+                data: notifications,
+                pagination,
+            };
         } catch (error) {
             console.error('❌ Error in getAllNotifications API call:', error);
             throw error;

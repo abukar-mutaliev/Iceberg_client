@@ -70,8 +70,14 @@ export const createProtectedRequest = async (method, url, data = null, config = 
             ...config
         };
 
-        if (data !== null && data !== undefined) {
+        const normalizedMethod = String(method || 'get').toLowerCase();
+        const canHaveBody = normalizedMethod !== 'get' && normalizedMethod !== 'head';
+
+        // iOS отклоняет GET/HEAD с телом (Axios Network Error)
+        if (canHaveBody && data !== null && data !== undefined) {
             requestConfig.data = data;
+        } else if (!canHaveBody) {
+            delete requestConfig.data;
         }
 
         const response = await api(requestConfig);
@@ -115,8 +121,13 @@ export const createPublicRequest = async (method, url, data = null, config = {})
             isPublicRequest: true
         };
 
-        if (data !== null && data !== undefined) {
+        const normalizedMethod = String(method || 'get').toLowerCase();
+        const canHaveBody = normalizedMethod !== 'get' && normalizedMethod !== 'head';
+
+        if (canHaveBody && data !== null && data !== undefined) {
             requestConfig.data = data;
+        } else if (!canHaveBody) {
+            delete requestConfig.data;
         }
 
         const response = await api(requestConfig);

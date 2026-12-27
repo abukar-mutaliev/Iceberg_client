@@ -152,3 +152,32 @@ export const getUserFriendlyError = (error, fallback = DEFAULT_ERROR_MESSAGE) =>
 
     return fallback;
 };
+
+/**
+ * Текст для тоста или алерта: технические формулировки вроде "Network Error"
+ * заменяются на понятное пользователю сообщение.
+ *
+ * @param {*} message
+ * @param {string} [fallback]
+ * @returns {string}
+ */
+export const toUserFacingMessage = (message, fallback = DEFAULT_ERROR_MESSAGE) => {
+    if (message == null || message === '') {
+        return fallback;
+    }
+
+    if (typeof message !== 'string') {
+        return getUserFriendlyError(message, fallback);
+    }
+
+    const trimmed = message.trim();
+    if (!trimmed) {
+        return fallback;
+    }
+
+    if (looksLikeNetworkError(trimmed) || isTechnicalMessage(trimmed)) {
+        return getUserFriendlyError(trimmed, fallback);
+    }
+
+    return trimmed;
+};

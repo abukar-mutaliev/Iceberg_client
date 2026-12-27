@@ -100,6 +100,7 @@ export const WarehouseDetailsScreen = ({ navigation }) => {
     if (!warehouseId) {
         return (
             <ErrorState
+                title="Склад не найден"
                 message="Не указан идентификатор склада"
                 onRetry={handleGoBack}
                 buttonText="Вернуться назад"
@@ -113,9 +114,11 @@ export const WarehouseDetailsScreen = ({ navigation }) => {
 
         return (
             <ErrorState
+                title="Не удалось загрузить склад"
                 message={errorMessage}
                 onRetry={handleRetry}
-                buttonText={retryCount < 3 ? "Повторить загрузку" : "Обновить данные"}
+                onSecondary={handleGoBack}
+                secondaryButtonText="Вернуться назад"
             />
         );
     }
@@ -124,16 +127,18 @@ export const WarehouseDetailsScreen = ({ navigation }) => {
     if (warehouseError) {
         return (
             <ErrorState
-                message={warehouseError}
-                onRetry={handleGoBack}
-                buttonText="Вернуться назад"
+                title="Не удалось загрузить склад"
+                error={warehouseError}
+                onRetry={handleRetry}
+                onSecondary={handleGoBack}
+                secondaryButtonText="Вернуться назад"
             />
         );
     }
 
     // Показываем контент склада
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <ThemedStatusBar />
             <WarehouseDetailsContent 
                 warehouse={warehouse} 

@@ -293,7 +293,7 @@ export const AssistantProfileScreen = ({ route, navigation }) => {
                 animationType="fade"
                 onRequestClose={closeAvatarModal}
             >
-                <SafeAreaView style={styles.modalBackground}>
+                <SafeAreaView style={styles.modalBackground} edges={['top', 'left', 'right']}>
                     <View style={styles.modalContainer}>
                         <View style={styles.modalHeader}>
                             <TouchableOpacity

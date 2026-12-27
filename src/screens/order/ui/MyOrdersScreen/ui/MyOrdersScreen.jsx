@@ -29,6 +29,7 @@ import { useCustomAlert } from '@shared/ui/CustomAlert';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND, OrderDetailsScreenThemeProvider } from '@entities/order/ui/OrderDetailsStyles';
 import { OrderDetailsBackButton } from '@entities/order/ui/OrderDetailsBackButton/ui/OrderDetailsBackButton';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 import { exitMyOrdersScreen } from '@entities/payment/lib/paymentNavigation';
 import { 
     useOrderAlternatives, 
@@ -536,7 +537,7 @@ const MyOrdersScreenContent = () => {
             }
         } catch (err) {
             console.error('Ошибка загрузки заказов:', err);
-            setError(err.message || 'Не удалось загрузить заказы');
+            setError(err);
         } finally {
             setLoading(false);
             if (isRefresh) {
@@ -1380,20 +1381,13 @@ const MyOrdersScreenContent = () => {
 
     // Рендер ошибки
     const renderError = () => (
-        <View style={styles.errorContainer}>
-            <View style={styles.errorIconContainer}>
-                <Icon name="error-outline" size={80} color={colors.error} />
-            </View>
-            <Text style={styles.errorTitle}>Что-то пошло не так</Text>
-            <Text style={styles.errorSubtitle}>{error}</Text>
-            <TouchableOpacity
-                style={styles.retryButton}
-                onPress={() => loadOrders()}
-            >
-                <Icon name="refresh" size={20} color={colors.textInverse} />
-                <Text style={styles.retryButtonText}>Попробовать снова</Text>
-            </TouchableOpacity>
-        </View>
+        <ErrorState
+            fill={false}
+            showStatusBar={false}
+            title="Не удалось загрузить заказы"
+            error={error}
+            onRetry={() => loadOrders()}
+        />
     );
 
     // Рендер заголовка списка

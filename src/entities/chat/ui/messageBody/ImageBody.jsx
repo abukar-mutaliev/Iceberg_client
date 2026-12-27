@@ -1,8 +1,39 @@
-import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, Image, TouchableOpacity } from 'react-native';
+import { getImageUrl } from '@shared/api/api';
 import { MessageReactions } from '../ReactionPicker/MessageReactions';
 import { CachedImage } from '../CachedImage/CachedImage';
-import { useMessageStyles, useMutedIconColor, IMAGE_GRID_WIDTH } from '../messageBubble.styles';
-import { Avatar, StatusTicks, MessageTimeFooter, BubbleContainer } from './chrome';
+import {
+    useMessageStyles,
+    IMAGE_GRID_WIDTH,
+    MEDIA_BUBBLE_RADIUS,
+    getCachedChatImageSize,
+    rememberChatImageSize,
+    getFittedChatImageSize,
+} from '../messageBubble.styles';
+import { StatusTicks, MessageTimeFooter, BubbleContainer } from './chrome';
+
+const resolveMeasureUri = (path) => {
+    if (!path) return null;
+    if (
+        path.startsWith('file://')
+        || path.startsWith('content://')
+        || path.startsWith('ph://')
+        || path.startsWith('assets-library://')
+    ) {
+        return path;
+    }
+    return getImageUrl(path) || path;
+};
+
+const readAttachmentSize = (attachment) => {
+    const width = Number(attachment?.width);
+    const height = Number(attachment?.height);
+    if (width > 0 && height > 0) {
+        return { width, height };
+    }
+    return getCachedChatImageSize(attachment?.path);
+};
 
 export const ImageMessage = ({
     attachments = [],
@@ -40,6 +71,61 @@ export const ImageMessage = ({
     const styles = useMessageStyles();
     const imageCount = attachments.length;
     const hasCaption = Boolean(caption?.trim());
+    const hasMediaHeader = Boolean(
+        replyTo
+        || isForwarded
+        || (showSenderName && senderName && !isOwn)
+    );
+    const singleAttachment = imageCount === 1 ? attachments[0] : null;
+    const [naturalSize, setNaturalSize] = useState(() => readAttachmentSize(singleAttachment));
+
+    useEffect(() => {
+        if (imageCount !== 1 || !singleAttachment?.path) {
+            setNaturalSize(null);
+            return undefined;
+        }
+
+        const knownSize = readAttachmentSize(singleAttachment);
+        if (knownSize) {
+            rememberChatImageSize(singleAttachment.path, knownSize.width, knownSize.height);
+            setNaturalSize(knownSize);
+            return undefined;
+        }
+
+        setNaturalSize(null);
+
+        const measureUri = resolveMeasureUri(singleAttachment.path);
+        if (!measureUri) return undefined;
+
+        let cancelled = false;
+        Image.getSize(
+            measureUri,
+            (width, height) => {
+                if (cancelled || !width || !height) return;
+                rememberChatImageSize(singleAttachment.path, width, height);
+                setNaturalSize({ width, height });
+            },
+            () => {},
+        );
+
+        return () => {
+            cancelled = true;
+        };
+    }, [imageCount, singleAttachment?.path, singleAttachment?.width, singleAttachment?.height]);
+
+    const fittedSize = getFittedChatImageSize(naturalSize?.width, naturalSize?.height);
+    const mediaWidth = imageCount === 1 ? fittedSize.width : IMAGE_GRID_WIDTH;
+
+    const handleSingleImageLoad = (event) => {
+        const source = event?.nativeEvent?.source;
+        const width = Number(source?.width);
+        const height = Number(source?.height);
+        if (!singleAttachment?.path || !width || !height) return;
+        rememberChatImageSize(singleAttachment.path, width, height);
+        setNaturalSize((prev) => (
+            prev?.width === width && prev?.height === height ? prev : { width, height }
+        ));
+    };
     
     // Определяем размеры сетки в зависимости от количества изображений (максимум 4)
     const getGridLayout = (count) => {
@@ -54,6 +140,11 @@ export const ImageMessage = ({
     const containerWidth = IMAGE_GRID_WIDTH;
     const gap = 2;
     const imageSize = Math.max(1, Math.floor((containerWidth - (gap * (cols - 1))) / cols));
+    const topRadius = hasMediaHeader ? 0 : MEDIA_BUBBLE_RADIUS;
+    const bottomRadius = hasCaption ? 0 : MEDIA_BUBBLE_RADIUS;
+    // Хвостик продолжает фото, поэтому угол со стороны хвостика без скругления.
+    const topLeftRadius = !hasMediaHeader && !isOwn ? 0 : topRadius;
+    const topRightRadius = !hasMediaHeader && isOwn ? 0 : topRadius;
     
     // Функция для определения позиции изображения в сетке
     const getImageStyle = (index) => {
@@ -71,8 +162,8 @@ export const ImageMessage = ({
                 height: imageSize,
                 marginRight: gap,
                 marginBottom: gap,
-                borderTopLeftRadius: 13,
-                borderTopRightRadius: 13,
+                borderTopLeftRadius: topLeftRadius,
+                borderTopRightRadius: topRightRadius,
                 borderBottomLeftRadius: 0,
                 borderBottomRightRadius: 0,
             };
@@ -83,8 +174,8 @@ export const ImageMessage = ({
             const borderRadius = {
                 borderTopLeftRadius: 0,
                 borderTopRightRadius: 0,
-                borderBottomLeftRadius: hasCaption ? 0 : (index === 1 ? 0 : 13),
-                borderBottomRightRadius: hasCaption ? 0 : (index === 2 ? 13 : 0),
+                borderBottomLeftRadius: index === 1 ? bottomRadius : 0,
+                borderBottomRightRadius: index === 2 ? bottomRadius : 0,
             };
             return {
                 width: imageSize,
@@ -101,16 +192,16 @@ export const ImageMessage = ({
         // Определяем скругления углов
         let borderRadius = {};
         if (isFirstRow && isFirstCol) {
-            borderRadius.borderTopLeftRadius = 13;
+            borderRadius.borderTopLeftRadius = topLeftRadius;
         }
         if (isFirstRow && isLastCol) {
-            borderRadius.borderTopRightRadius = 13;
+            borderRadius.borderTopRightRadius = topRightRadius;
         }
         if (isLastRow && isFirstCol) {
-            borderRadius.borderBottomLeftRadius = hasCaption ? 0 : 13;
+            borderRadius.borderBottomLeftRadius = bottomRadius;
         }
         if (isLastRow && isLastCol) {
-            borderRadius.borderBottomRightRadius = hasCaption ? 0 : 13;
+            borderRadius.borderBottomRightRadius = bottomRadius;
         }
         
         return {
@@ -125,26 +216,55 @@ export const ImageMessage = ({
     // Показываем счетчик для изображений больше 4
     const remainingCount = imageCount > 4 ? imageCount - 4 : 0;
 
+    const tailImage = (() => {
+        if (hasMediaHeader || imageCount === 0) return null;
+        if (imageCount === 1) {
+            return {
+                uri: resolveMeasureUri(attachments[0]?.path),
+                width: fittedSize.width,
+                height: fittedSize.height,
+            };
+        }
+        if (imageCount === 3) {
+            return {
+                uri: resolveMeasureUri(attachments[0]?.path),
+                width: imageSize * 2 + gap,
+                height: imageSize,
+            };
+        }
+        const cornerIndex = isOwn ? Math.min(1, imageCount - 1) : 0;
+        return {
+            uri: resolveMeasureUri(attachments[cornerIndex]?.path),
+            width: imageSize,
+            height: imageSize,
+        };
+    })();
+
     const renderImages = () => {
         if (imageCount === 1) {
             const attachment = attachments[0];
             const singleImageRadius = {
-                borderTopLeftRadius: 13,
-                borderTopRightRadius: 13,
-                borderBottomLeftRadius: hasCaption ? 0 : 13,
-                borderBottomRightRadius: hasCaption ? 0 : 13,
+                borderTopLeftRadius: topLeftRadius,
+                borderTopRightRadius: topRightRadius,
+                borderBottomLeftRadius: bottomRadius,
+                borderBottomRightRadius: bottomRadius,
             };
 
             return (
                 <TouchableOpacity
                     onPress={() => onImagePress?.(attachment.path)}
                     activeOpacity={0.8}
-                    style={[styles.singleImageWrapper, singleImageRadius]}
+                    style={[
+                        styles.singleImageWrapper,
+                        singleImageRadius,
+                        { width: fittedSize.width, height: fittedSize.height },
+                    ]}
                 >
                     <CachedImage
                         source={{uri: attachment.path}}
                         style={[styles.messageImage, styles.singleMessageImage, singleImageRadius]}
                         resizeMode="cover"
+                        onLoad={handleSingleImageLoad}
                     />
                 </TouchableOpacity>
             );
@@ -221,14 +341,27 @@ export const ImageMessage = ({
                 senderNameColor={senderNameColor}
                 onSenderNamePress={onSenderNamePress}
                 isForwarded={isForwarded}
+                contentWidth={mediaWidth}
+                tailImage={tailImage}
             >
-                <View style={styles.imageContainer}>
-                    <View style={styles.imageGridWrapper}>
+                <View
+                    style={[
+                        styles.imageContainer,
+                        {
+                            width: mediaWidth,
+                            borderTopLeftRadius: topLeftRadius,
+                            borderTopRightRadius: topRightRadius,
+                            borderBottomLeftRadius: hasCaption ? MEDIA_BUBBLE_RADIUS : bottomRadius,
+                            borderBottomRightRadius: hasCaption ? MEDIA_BUBBLE_RADIUS : bottomRadius,
+                        },
+                    ]}
+                >
+                    <View style={[styles.imageGridWrapper, { width: mediaWidth }]}>
                         {renderImages()}
                         {!hasCaption && time && (
                             <View style={styles.imageTimeOverlay} pointerEvents="none">
                                 <Text style={[styles.timestamp, styles.imageOverlayTimestamp]}>{time}</Text>
-                                {isOwn && <StatusTicks status={status}/>}
+                                {isOwn && <StatusTicks status={status} overlay/>}
                             </View>
                         )}
                     </View>
@@ -261,4 +394,3 @@ export const ImageMessage = ({
         </>
     );
 };
-

@@ -95,7 +95,7 @@ export const MapModalContainer = ({
           visible={visible}
           onRequestClose={handleCloseModal}
       >
-        <SafeAreaView style={styles.modalContainer}>
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'left', 'right']}>
           {/* Заголовок модального окна */}
           <View style={styles.modalHeader}>
             <TouchableOpacity 

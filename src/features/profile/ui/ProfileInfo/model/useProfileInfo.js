@@ -11,7 +11,7 @@ import {
 import IconAdmin from "@shared/ui/Icon/IconAdmin";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { FavouritesIcon } from '@shared/ui/Icon/TabBarIcons';
-import { getPermissionsByRole, hasPermission } from '@shared/config/permissions';
+import { getPermissionsByRole, hasPermission, PERMISSIONS } from '@shared/config/permissions';
 import { featureFlags } from '@shared/config/featureFlags';
 import { selectActiveOrdersCount, selectSupplierWaitingStockCount } from '@entities/order';
 
@@ -127,6 +127,15 @@ export const useProfileInfo = (isAuthenticated, tokens, currentUser, navigation)
             badgeCount: ordersBadgeCount,
             // StaffOrders открывается в стеке таба профиля — таббар остаётся на месте
             onPress: () => navigation.navigate('StaffOrders', { fromScreen: 'Profile' }),
+        });
+    }
+
+    if (hasPermission(userPermissions, PERMISSIONS.INVOICE_INTAKE)) {
+        menuItems.push({
+            id: 'invoiceIntake',
+            title: 'Приёмка по накладной',
+            icon: <Icon name="description" size={24} color="#666666" />,
+            onPress: () => navigation.navigate('InvoiceIntake'),
         });
     }
 

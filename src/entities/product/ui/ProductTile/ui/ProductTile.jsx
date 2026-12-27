@@ -36,6 +36,17 @@ const normalize = (size) => {
     return Math.round(PixelRatio.roundToNearestPixel(newSize));
 };
 
+const CARD_IMAGE_HEIGHT = 142;
+const CARD_BORDER_WIDTH = 1;
+// Две строки названия, цена и строка «₽ / N шт.» с отступами.
+// normalize() уменьшает высоту карточки на узком экране, а фото остаётся
+// фиксированным — без этого запаса строка коробки уходит за край и обрезается.
+const CARD_INFO_MIN_HEIGHT = 112;
+export const PRODUCT_TILE_HEIGHT = Math.max(
+    normalize(269),
+    CARD_IMAGE_HEIGHT + CARD_BORDER_WIDTH * 2 + CARD_INFO_MIN_HEIGHT,
+);
+
 
 class ProductTileErrorBoundary extends React.Component {
     constructor(props) {
@@ -526,7 +537,7 @@ const ProductTileComponent = React.memo(({ product, onPress, testID, hideAddToCa
                     </Text>
                 </View>
                 {showBoxPrice ? (
-                    <Text style={[styles.boxLine, themedStyles.category]} numberOfLines={1}>
+                    <Text style={[styles.boxLine, themedStyles.category]} numberOfLines={1} ellipsizeMode="tail">
                         {Math.round(boxPrice)} ₽ / {isFishCategory ? `${formatWeightKg(kgPerBox)} кг` : `${itemsPerBox} шт.`}
                     </Text>
                 ) : null}
@@ -595,7 +606,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         backgroundColor: Color.colorLightMode,
         width: normalize(192),
-        height: normalize(269),
+        height: PRODUCT_TILE_HEIGHT,
         marginBottom: normalize(20),
         borderRadius: normalize(Border.br_xl),
         overflow: 'hidden',
@@ -610,7 +621,7 @@ const styles = StyleSheet.create({
     },
     imageContainer: {
         width: '100%',
-        height: 142,
+        height: CARD_IMAGE_HEIGHT,
         position: 'relative',
         backgroundColor: '#f5f5f5',
         overflow: 'hidden',
@@ -626,12 +637,12 @@ const styles = StyleSheet.create({
     },
     productImage: {
         width: '100%',
-        height: 142,
+        height: CARD_IMAGE_HEIGHT,
         backgroundColor: '#f5f5f5',
     },
     placeholder: {
         width: '100%',
-        height: 142,
+        height: CARD_IMAGE_HEIGHT,
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -650,6 +661,7 @@ const styles = StyleSheet.create({
     },
     infoContainer: {
         flex: 1,
+        minHeight: CARD_INFO_MIN_HEIGHT,
         paddingLeft: 10,
         paddingRight: 50,
         backgroundColor: Color.blue2,
@@ -664,6 +676,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         lineHeight: 18,
         flexShrink: 0,
+        includeFontPadding: false,
     },
     priceContainer: {
         flexDirection: 'row',
@@ -679,6 +692,8 @@ const styles = StyleSheet.create({
         fontFamily: FontFamily.sFProText,
         fontSize: FontSize.size_lg,
         fontWeight: '700',
+        lineHeight: 22,
+        includeFontPadding: false,
     },
     kopecks: {
         color: Color.colorLightMode,
@@ -687,19 +702,24 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         marginLeft: 2,
         paddingTop: 2,
+        includeFontPadding: false,
     },
     unit: {
         color: 'rgba(255, 255, 255, 0.7)',
         fontFamily: FontFamily.sFProText,
         fontSize: FontSize.size_xs,
         marginLeft: 4,
+        includeFontPadding: false,
     },
     boxLine: {
         color: 'rgba(255, 255, 255, 0.85)',
         fontFamily: FontFamily.sFProText,
         fontSize: 10,
         fontWeight: '600',
+        lineHeight: 16,
         marginTop: 2,
+        flexShrink: 0,
+        includeFontPadding: false,
     },
     addButtonContainer: {
         position: 'absolute',
@@ -718,7 +738,7 @@ const styles = StyleSheet.create({
     },
     errorContainer: {
         width: normalize(192),
-        height: normalize(269),
+        height: PRODUCT_TILE_HEIGHT,
         marginBottom: normalize(20),
         borderRadius: normalize(Border.br_xl),
         backgroundColor: '#ffeeee',

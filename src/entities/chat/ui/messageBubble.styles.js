@@ -3,17 +3,72 @@ import { StyleSheet, Dimensions } from 'react-native';
 import { useTheme } from '@shared/theme/ThemeProvider';
 
 
-// Фиксированная ширина блока изображений: процентные ширины внутри
-// пузырька с автоподбором размера дают непредсказуемый layout (переполнение
-// экрана, съезжающий текст), поэтому считаем ширину от экрана один раз.
-export const IMAGE_GRID_WIDTH = Math.min(
-    280,
-    Math.floor(Dimensions.get('window').width * 0.72),
-);
-
 // Максимальная ширина текстового пузырька в px (не % — иначе Yoga ломает перенос).
 export const getBubbleMaxWidth = () => Math.floor(Dimensions.get('window').width * 0.75);
 export const getBubbleContentMaxWidth = () => getBubbleMaxWidth() - 14;
+
+// Фото без рамки занимает ту же ширину, что и текстовый пузырёк.
+export const IMAGE_GRID_WIDTH = getBubbleMaxWidth();
+export const MEDIA_BUBBLE_RADIUS = 16;
+
+const imageSizeCache = new Map();
+
+export const rememberChatImageSize = (uri, width, height) => {
+    if (!uri || !width || !height) return;
+    imageSizeCache.set(uri, { width, height });
+};
+
+export const getCachedChatImageSize = (uri) => (uri ? imageSizeCache.get(uri) || null : null);
+
+// Пузырёк подстраивается под пропорции фото и не выходит за лимиты экрана.
+export const getFittedChatImageSize = (srcWidth, srcHeight) => {
+    const screen = Dimensions.get('window');
+    const maxWidth = IMAGE_GRID_WIDTH;
+    const maxHeight = Math.min(
+        Math.floor(screen.height * 0.72),
+        Math.floor(maxWidth * 1.7),
+    );
+    const minWidth = 132;
+    const minHeight = 96;
+
+    if (!srcWidth || !srcHeight) {
+        return {
+            width: maxWidth,
+            height: Math.round(maxWidth * 0.75),
+        };
+    }
+
+    const ratio = srcWidth / srcHeight;
+    let width = maxWidth;
+    let height = width / ratio;
+
+    if (height > maxHeight) {
+        height = maxHeight;
+        width = height * ratio;
+    }
+
+    if (width > maxWidth) {
+        width = maxWidth;
+        height = width / ratio;
+    }
+
+    if (width < minWidth && height <= maxHeight) {
+        const scale = minWidth / width;
+        width = minWidth;
+        height = Math.min(maxHeight, height * scale);
+    }
+
+    if (height < minHeight && width <= maxWidth) {
+        const scale = minHeight / height;
+        height = minHeight;
+        width = Math.min(maxWidth, width * scale);
+    }
+
+    return {
+        width: Math.max(1, Math.round(width)),
+        height: Math.max(1, Math.round(height)),
+    };
+};
 
 const createStyles = (colors, isDark) => StyleSheet.create({
     messageContainer: {
@@ -201,6 +256,8 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     bubbleWrapper: {
         maxWidth: getBubbleMaxWidth(),
         alignItems: 'flex-start',
+        position: 'relative',
+        overflow: 'visible',
     },
     ownBubbleWrapper: {
         alignItems: 'flex-end',
@@ -210,6 +267,7 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         paddingHorizontal: 7,
         paddingVertical: 5,
         borderRadius: 7.5,
+        overflow: 'visible',
         position: 'relative',
         shadowColor: 'rgba(0, 0, 0, 0.13)',
         shadowOffset: {
@@ -226,8 +284,25 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     otherBubble: {
         backgroundColor: isDark ? colors.surfaceElevated : '#FFFFFF',
     },
+    ownBubbleTailSide: {
+        borderTopRightRadius: 0,
+    },
+    otherBubbleTailSide: {
+        borderTopLeftRadius: 0,
+    },
     mediaBubble: {
-        paddingBottom: 3,
+        paddingHorizontal: 0,
+        paddingVertical: 0,
+        paddingBottom: 0,
+        borderRadius: MEDIA_BUBBLE_RADIUS,
+    },
+    mediaMessageContent: {
+        alignSelf: 'stretch',
+    },
+    mediaHeader: {
+        paddingHorizontal: 8,
+        paddingTop: 6,
+        paddingBottom: 4,
     },
     highlightedBubble: {
         backgroundColor: isDark ? '#3D3820' : '#FFF9C4', // Светло-желтый цвет для выделения
@@ -336,6 +411,12 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     tickRead: {
         color: '#4FC3F7',
     },
+    tickOverlay: {
+        color: '#FFFFFF',
+    },
+    tickOverlayRead: {
+        color: '#B3E5FC',
+    },
     tickSending: {
         color: '#B0B0B0', // Серый для отправки (как в WhatsApp)
         fontSize: 10,
@@ -346,65 +427,28 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         fontSize: 12,
     },
 
+    tailContainer: {
+        position: 'absolute',
+        top: 0,
+        width: 8,
+        height: 12,
+        zIndex: 4,
+        elevation: 4,
+    },
     ownTailContainer: {
-        position: 'absolute',
-        top: 0,
-        right: -6,
-        width: 20,
-        height: 20,
-        overflow: 'hidden',
+        right: -7,
     },
-    ownTailTriangle: {
-        position: 'absolute',
-        bottom: 0,
-        right: 0,
-        width: 0,
-        height: 0,
-        borderLeftWidth: 10,
-        borderRightWidth: 10,
-        borderBottomWidth: 10,
-        borderTopWidth: 10,
-        borderLeftColor: 'transparent',
-        borderRightColor: 'transparent',
-        borderBottomColor: isDark ? '#005C4B' : '#DCF8C6',
-        borderTopColor: 'transparent',
-        transform: [{rotate: '180deg'}], // Поворот хвостика
-    },
-
     otherTailContainer: {
-        position: 'absolute',
-        top: 0,
-        left: -3,
-        width: 20,
-        height: 20,
-        overflow: 'hidden',
-    },
-    otherTailTriangle: {
-        position: 'absolute',
-        bottom: 0,
-        left: -1,
-        width: 0,
-        height: 0,
-        borderLeftWidth: 10,
-        borderRightWidth: 10,
-        borderBottomWidth: 10,
-        borderTopWidth: 10,
-        borderLeftColor: 'transparent',
-        borderRightColor: 'transparent',
-        borderBottomColor: isDark ? colors.surfaceElevated : '#FFFFFF',
-        borderTopColor: 'transparent',
-        transform: [{rotate: '180deg'}],
+        left: -7,
     },
 
     // Изображения
     imageContainer: {
         overflow: 'hidden',
-        borderRadius: 13,
-        width: IMAGE_GRID_WIDTH,
+        borderRadius: MEDIA_BUBBLE_RADIUS,
     },
     imageGridWrapper: {
         position: 'relative',
-        width: IMAGE_GRID_WIDTH,
     },
     imageGrid: {
         flexDirection: 'row',
@@ -417,12 +461,10 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         overflow: 'hidden',
     },
     singleImageWrapper: {
-        width: IMAGE_GRID_WIDTH,
-        aspectRatio: 1,
         overflow: 'hidden',
     },
     singleMessageImage: {
-        width: IMAGE_GRID_WIDTH,
+        width: '100%',
         height: '100%',
     },
     messageImage: {
@@ -444,7 +486,7 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         fontWeight: 'bold',
     },
     imageCaptionContainer: {
-        paddingHorizontal: 4,
+        paddingHorizontal: 8,
         paddingTop: 6,
         paddingBottom: 0,
         backgroundColor: 'transparent',
@@ -453,8 +495,8 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         marginTop: 0,
         minHeight: 0,
         paddingTop: 0,
-        paddingBottom: 2,
-        paddingHorizontal: 4,
+        paddingBottom: 4,
+        paddingHorizontal: 8,
     },
     imageTimeOverlay: {
         position: 'absolute',

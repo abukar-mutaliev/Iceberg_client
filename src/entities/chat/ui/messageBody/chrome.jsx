@@ -1,9 +1,53 @@
-import React, { memo, useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, { memo, useState, useCallback, useRef, useEffect, useMemo, useId } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
 import { TouchableOpacity as GestureTouchableOpacity } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Defs, Image as SvgImage, Mask, Path } from 'react-native-svg';
+import { useTheme } from '@shared/theme/ThemeProvider';
 import { ReplyPreview } from '../ReplyPreview';
 import { useMessageStyles, useMutedIconColor, IMAGE_GRID_WIDTH } from '../messageBubble.styles';
+
+const TAIL_WIDTH = 8;
+const TAIL_HEIGHT = 12;
+const OUTGOING_TAIL_PATH = 'M0 0H7.62C7.94 0 8 0.12 8 0.42C8 1.62 7.78 2.78 7.05 4.05C5.55 6.55 2.65 9.15 0 12V0Z';
+const INCOMING_TAIL_PATH = 'M8 0H0.38C0.06 0 0 0.12 0 0.42C0 1.62 0.22 2.78 0.95 4.05C2.45 6.55 5.35 9.15 8 12V0Z';
+
+const BubbleTail = memo(({ isOwn, fill, image }) => {
+    const styles = useMessageStyles();
+    const maskId = `bubbleTail${String(useId()).replace(/[^a-zA-Z0-9]/g, '')}`;
+    const path = isOwn ? OUTGOING_TAIL_PATH : INCOMING_TAIL_PATH;
+    const imageUri = image?.uri;
+    const imageWidth = Number(image?.width) || 0;
+    const imageHeight = Number(image?.height) || 0;
+    const showImageTail = Boolean(imageUri && imageWidth > 0 && imageHeight > 0);
+
+    return (
+        <View
+            pointerEvents="none"
+            style={[styles.tailContainer, isOwn ? styles.ownTailContainer : styles.otherTailContainer]}
+        >
+            <Svg width={TAIL_WIDTH} height={TAIL_HEIGHT} viewBox={`0 0 ${TAIL_WIDTH} ${TAIL_HEIGHT}`}>
+                <Defs>
+                    <Mask id={maskId}>
+                        <Path d={path} fill="#FFFFFF"/>
+                    </Mask>
+                </Defs>
+                <Path d={path} fill={fill}/>
+                {showImageTail && (
+                    <SvgImage
+                        href={{ uri: imageUri }}
+                        x={isOwn ? TAIL_WIDTH - imageWidth : 0}
+                        y={0}
+                        width={imageWidth}
+                        height={imageHeight}
+                        preserveAspectRatio="xMidYMid slice"
+                        mask={`url(#${maskId})`}
+                    />
+                )}
+            </Svg>
+        </View>
+    );
+});
 
 export const Avatar = ({uri, onPress}) => {
     const styles = useMessageStyles();
@@ -32,12 +76,15 @@ export const Avatar = ({uri, onPress}) => {
     );
 };
 
-export const StatusTicks = memo(({status}) => {
+export const StatusTicks = memo(({status, overlay = false}) => {
     const styles = useMessageStyles();
+    const overlayTick = overlay ? styles.tickOverlay : null;
+    const overlayRead = overlay ? styles.tickOverlayRead : null;
+
     if (status === 'SENDING') {
         return (
             <View style={styles.ticksContainer}>
-                <Text style={[styles.tick, styles.tickSending]}>✓</Text>
+                <Text style={[styles.tick, styles.tickSending, overlayTick]}>✓</Text>
             </View>
         );
     }
@@ -53,8 +100,8 @@ export const StatusTicks = memo(({status}) => {
     if (status === 'read' || status === 'READ') {
         return (
             <View style={styles.ticksContainer}>
-                <Text style={[styles.tick, styles.tickRead]}>✓</Text>
-                <Text style={[styles.tick, styles.tickRead, styles.secondTick]}>✓</Text>
+                <Text style={[styles.tick, styles.tickRead, overlayRead]}>✓</Text>
+                <Text style={[styles.tick, styles.tickRead, styles.secondTick, overlayRead]}>✓</Text>
             </View>
         );
     }
@@ -62,8 +109,8 @@ export const StatusTicks = memo(({status}) => {
     if (status === 'DELIVERED') {
         return (
             <View style={styles.ticksContainer}>
-                <Text style={[styles.tick]}>✓</Text>
-                <Text style={[styles.tick, styles.secondTick]}>✓</Text>
+                <Text style={[styles.tick, overlayTick]}>✓</Text>
+                <Text style={[styles.tick, styles.secondTick, overlayTick]}>✓</Text>
             </View>
         );
     }
@@ -71,15 +118,15 @@ export const StatusTicks = memo(({status}) => {
     if (status === 'SENT') {
         return (
             <View style={styles.ticksContainer}>
-                <Text style={[styles.tick]}>✓</Text>
-                <Text style={[styles.tick, styles.secondTick]}>✓</Text>
+                <Text style={[styles.tick, overlayTick]}>✓</Text>
+                <Text style={[styles.tick, styles.secondTick, overlayTick]}>✓</Text>
             </View>
         );
     }
 
     return (
         <View style={styles.ticksContainer}>
-            <Text style={[styles.tick]}>✓</Text>
+            <Text style={[styles.tick, overlayTick]}>✓</Text>
         </View>
     );
 });
@@ -131,11 +178,23 @@ export const BubbleContainer = ({
     isForwarded = false,
     participantsById = null,
     participants = null,
-    suppressFooter = false
+    suppressFooter = false,
+    contentWidth = null,
+    tailImage = null
 }) => {
     const styles = useMessageStyles();
     const mutedIconColor = useMutedIconColor();
+    const { colors, isDark } = useTheme();
     const containerRef = useRef(null);
+    const tailFill = (() => {
+        if (isHighlighted) return isDark ? '#3D3820' : '#FFF9C4';
+        if (isPressed && !isSelectionMode) {
+            if (isOwn) return isDark ? '#004A3C' : '#C8E6A0';
+            return isDark ? colors.border : '#E8E8E8';
+        }
+        if (isOwn) return isDark ? '#005C4B' : '#DCF8C6';
+        return isDark ? colors.surfaceElevated : '#FFFFFF';
+    })();
 
     const handleLongPress = useCallback(() => {
         if (onLongPress && containerRef.current) {
@@ -158,6 +217,13 @@ export const BubbleContainer = ({
     // Для голосовых сообщений отключаем перехват нажатий в BubbleContainer
     const isVoiceMessage = text === '' && !hasImage && !replyTo;
     const canPress = isSelectionMode || (hasContextMenu && !isVoiceMessage) || (onPress && !isSelectionMode);
+    const hasMediaHeader = Boolean(
+        hasImage && (
+            replyTo
+            || isForwarded
+            || (showSenderName && senderName && !isOwn)
+        )
+    );
 
     const handleAvatarPressInternal = useCallback(() => {
         if (onAvatarPress && !isSelectionMode) {
@@ -211,44 +277,52 @@ export const BubbleContainer = ({
                         styles.bubble, 
                         isOwn ? styles.ownBubble : styles.otherBubble,
                         hasImage && styles.mediaBubble,
+                        isOwn ? styles.ownBubbleTailSide : styles.otherBubbleTailSide,
                         isHighlighted && styles.highlightedBubble,
                         isPressed && !isSelectionMode && (isOwn ? styles.pressedBubbleInnerOwn : styles.pressedBubbleInnerOther)
                     ]}
                 >
-                    <View style={styles.messageContent}>
-                        {showSenderName && senderName && !isOwn && senderId && onSenderNamePress && (
-                            <TouchableOpacity
-                                onPress={() => onSenderNamePress(senderId)}
-                                activeOpacity={0.7}
-                            >
+                    <View
+                        style={[
+                            hasImage ? styles.mediaMessageContent : styles.messageContent,
+                            hasImage && contentWidth ? { width: contentWidth } : null,
+                        ]}
+                    >
+                        <View style={hasMediaHeader ? styles.mediaHeader : null}>
+                            {showSenderName && senderName && !isOwn && senderId && onSenderNamePress && (
+                                <TouchableOpacity
+                                    onPress={() => onSenderNamePress(senderId)}
+                                    activeOpacity={0.7}
+                                >
+                                    <Text style={[styles.senderName, { color: senderNameColor }]} numberOfLines={1}>
+                                        {senderName}
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
+                            {showSenderName && senderName && !isOwn && (!senderId || !onSenderNamePress) && (
                                 <Text style={[styles.senderName, { color: senderNameColor }]} numberOfLines={1}>
                                     {senderName}
                                 </Text>
-                            </TouchableOpacity>
-                        )}
-                        {showSenderName && senderName && !isOwn && (!senderId || !onSenderNamePress) && (
-                            <Text style={[styles.senderName, { color: senderNameColor }]} numberOfLines={1}>
-                                {senderName}
-                            </Text>
-                        )}
-                        
-                        {isForwarded && (
-                            <View style={styles.forwardedLabel}>
-                                <Ionicons name="arrow-redo" size={14} color={mutedIconColor} />
-                                <Text style={styles.forwardedLabelText}>Переслано</Text>
-                            </View>
-                        )}
-                        
-                        {replyTo && (
-                                <ReplyPreview
-                                replyTo={replyTo}
-                                onPress={() => onReplyPress?.(replyTo)}
-                                isInMessage={true}
-                                currentUserId={currentUserId}
-                                participantsById={participantsById}
-                                participants={participants}
-                            />
-                        )}
+                            )}
+                            
+                            {isForwarded && (
+                                <View style={styles.forwardedLabel}>
+                                    <Ionicons name="arrow-redo" size={14} color={mutedIconColor} />
+                                    <Text style={styles.forwardedLabelText}>Переслано</Text>
+                                </View>
+                            )}
+                            
+                            {replyTo && (
+                                    <ReplyPreview
+                                    replyTo={replyTo}
+                                    onPress={() => onReplyPress?.(replyTo)}
+                                    isInMessage={true}
+                                    currentUserId={currentUserId}
+                                    participantsById={participantsById}
+                                    participants={participants}
+                                />
+                            )}
+                        </View>
                         
                         {suppressFooter ? (
                             children
@@ -267,17 +341,12 @@ export const BubbleContainer = ({
                             </>
                         )}
                     </View>
-
-                    {isOwn ? (
-                        <View style={styles.ownTailContainer}>
-                            <View style={styles.ownTailTriangle}/>
-                        </View>
-                    ) : (
-                        <View style={styles.otherTailContainer}>
-                            <View style={styles.otherTailTriangle}/>
-                        </View>
-                    )}
                 </View>
+                <BubbleTail
+                    isOwn={isOwn}
+                    fill={tailFill}
+                    image={hasImage && !hasMediaHeader ? tailImage : null}
+                />
             </View>
             </TouchableOpacity>
         </View>

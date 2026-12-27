@@ -5,6 +5,7 @@ import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import CustomButton from '@shared/ui/Button/CustomButton';
 import {UserCard} from "@entities/user";
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const UserList = ({
                              items,
@@ -49,15 +50,12 @@ export const UserList = ({
 
     if (error) {
         return (
-            <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>Ошибка: {error}</Text>
-                <CustomButton
-                    title="Повторить"
-                    onPress={handleRefresh}
-                    color={colors.primary}
-                    style={{ marginTop: normalize(16) }}
-                />
-            </View>
+            <ErrorState
+                title="Не удалось загрузить пользователей"
+                error={error}
+                onRetry={handleRefresh}
+                showStatusBar={false}
+            />
         );
     }
 

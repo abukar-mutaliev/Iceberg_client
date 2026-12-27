@@ -17,7 +17,10 @@ const MainTabNavigatorContent = ({
     const { isTabBarVisible } = useTabBar();
     const insets = useSafeAreaInsets();
     const tabBarHeight = 80 + insets.bottom;
-    const renderTabBar = useCallback((props) => <CustomTabBar {...props} />, []);
+    const renderTabBar = useCallback(
+        (props) => <CustomTabBar {...props} />,
+        []
+    );
 
     const tabBarStyle = React.useMemo(() => {
         const baseStyle = {
@@ -55,7 +58,6 @@ const MainTabNavigatorContent = ({
                 freezeOnBlur: true,
                 animationEnabled: false,
             })}
-            sceneContainerStyle={isTabBarVisible ? { paddingBottom: tabBarHeight } : undefined}
             detachInactiveScreens={false}
             tabBar={renderTabBar}
             backBehavior="none"

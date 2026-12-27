@@ -16,7 +16,7 @@ import {
     Platform,
     RefreshControl
 } from "react-native";
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily } from '@shared/styles/GlobalStyles';
 import { useToast } from '@shared/ui/Toast';
 import { useTheme } from '@shared/theme/ThemeProvider';
@@ -69,6 +69,7 @@ export const CartScreen = ({ navigation }) => {
     const dispatch = useDispatch();
     const route = useRoute();
     const { colors } = useTheme();
+    const insets = useSafeAreaInsets();
     const styles = useMemo(() => createStyles(colors), [colors]);
     const { isCartAvailable, isAuthenticated, isGuest } = useCartAvailability();
     
@@ -127,6 +128,9 @@ export const CartScreen = ({ navigation }) => {
     const lastFetchTimeRef = useRef(0);
     const isInitializedRef = useRef(false);
     const isMountedRef = useRef(true);
+    const loadInFlightRef = useRef(null);
+    const reduxLoadingRef = useRef(loading);
+    reduxLoadingRef.current = loading;
 
     // ===== ФУНКЦИИ КЭШИРОВАНИЯ =====
     
@@ -156,7 +160,6 @@ export const CartScreen = ({ navigation }) => {
                 isEmpty: items.length === 0,
             };
             await AsyncStorage.setItem(CART_CACHE_KEY, JSON.stringify(cacheData));
-            console.log('🛒 CartScreen: Кэш корзины сохранен');
         } catch (error) {
             console.warn('🛒 CartScreen: Ошибка сохранения кэша:', error);
         }
@@ -189,9 +192,14 @@ export const CartScreen = ({ navigation }) => {
     
     // Загрузка корзины с кэшированием
     const loadCartData = useCallback(async (forceRefresh = false) => {
+        // Init, focus и повторный focus могут стартовать одновременно.
+        // Второй вызов ждёт тот же промис, а не шлёт ещё один fetchCart.
+        if (loadInFlightRef.current) {
+            return loadInFlightRef.current;
+        }
+
         // Если данные уже есть и кэш свежий, не загружаем
         if (!forceRefresh && items?.length > 0 && !shouldRefreshCache()) {
-            console.log('🛒 CartScreen: Используем существующие данные корзины');
             return;
         }
 
@@ -203,37 +211,42 @@ export const CartScreen = ({ navigation }) => {
             setIsInitialLoading(true);
         }
 
-        try {
-            console.log('🛒 CartScreen: Загрузка корзины с сервера...');
-            const result = await dispatch(fetchCart(forceRefresh)).unwrap();
-            
-            lastFetchTimeRef.current = Date.now();
-            isInitializedRef.current = true;
-            
-            // Сохраняем в кэш
-            await saveCartCache(result);
-            
-            console.log('🛒 CartScreen: Корзина успешно загружена');
-        } catch (error) {
-            console.error('🛒 CartScreen: Ошибка загрузки корзины:', error);
-            
-            // Пытаемся загрузить из кэша при ошибке
-            const cachedData = await loadCartCache();
-            if (cachedData) {
-                console.log('🛒 CartScreen: Используем кэшированные данные при ошибке');
-            }
-        } finally {
-            if (isMountedRef.current) {
-                setIsInitialLoading(false);
-                setIsRefreshing(false);
-            }
-        }
-    }, [dispatch, items?.length, shouldRefreshCache, isRefreshing, saveCartCache, loadCartCache]);
+        const loadPromise = (async () => {
+            try {
+                const result = await dispatch(fetchCart(forceRefresh)).unwrap();
+                
+                lastFetchTimeRef.current = Date.now();
+                isInitializedRef.current = true;
+                
+                // Сохраняем в кэш
+                await saveCartCache(result);
+                
+                return result;
+            } catch (error) {
+                // createAsyncThunk condition=false: другой fetchCart уже идёт (AppContainer / повторный focus).
+                if (error?.name === 'ConditionError') {
+                    const startedAt = Date.now();
+                    while (reduxLoadingRef.current && isMountedRef.current && Date.now() - startedAt < 15000) {
+                        await new Promise((resolve) => setTimeout(resolve, 40));
+                    }
+                    lastFetchTimeRef.current = Date.now();
+                    isInitializedRef.current = true;
+                    return;
+                }
 
-    // ===== ИНИЦИАЛИЗАЦИЯ =====
-    
-    // Логируем начальное состояние
-    console.log(`🛒 CartScreen: Initial render - items: ${items?.length || 0}, totalAmount: ${totalAmount}, loading: ${loading}`);
+                console.error('🛒 CartScreen: Ошибка загрузки корзины:', error);
+            } finally {
+                loadInFlightRef.current = null;
+                if (isMountedRef.current) {
+                    setIsInitialLoading(false);
+                    setIsRefreshing(false);
+                }
+            }
+        })();
+
+        loadInFlightRef.current = loadPromise;
+        return loadPromise;
+    }, [dispatch, items?.length, shouldRefreshCache, isRefreshing, saveCartCache]);
 
     // ===== ЭФФЕКТЫ =====
     
@@ -242,8 +255,6 @@ export const CartScreen = ({ navigation }) => {
         isMountedRef.current = true;
         
         const initialize = async () => {
-            console.log('🛒 CartScreen: Инициализация компонента');
-            
             if (isCartAvailable) {
                 const cachedData = await loadCartCache();
                 if (cachedData?.items?.length) {
@@ -274,12 +285,12 @@ export const CartScreen = ({ navigation }) => {
 
     // Ref для отслеживания обработанных timestamp, чтобы избежать повторных обновлений
     const lastProcessedTimestampRef = useRef(null);
+    const loadCartDataRef = useRef(loadCartData);
+    loadCartDataRef.current = loadCartData;
 
     // Загрузка корзины при фокусе на экране
     useFocusEffect(
         useCallback(() => {
-            console.log('🛒 CartScreen: Экран получил фокус');
-
             if (userRole === 'CLIENT') {
                 dispatch(fetchPendingPaymentCount());
             }
@@ -288,19 +299,7 @@ export const CartScreen = ({ navigation }) => {
             const timestamp = route.params?.timestamp;
             const shouldForceRefresh = route.params?.forceRefresh;
             
-            // ОТЛАДКА: логируем все условия
-            console.log('🔍 CartScreen: Проверка forceRefresh параметров', {
-                shouldForceRefresh,
-                isCartAvailable,
-                timestamp,
-                lastProcessedTimestamp: lastProcessedTimestampRef.current,
-                timestampsDifferent: timestamp !== lastProcessedTimestampRef.current,
-                allConditionsMet: shouldForceRefresh && isCartAvailable && timestamp && timestamp !== lastProcessedTimestampRef.current
-            });
-            
             if (shouldForceRefresh && isCartAvailable && timestamp && timestamp !== lastProcessedTimestampRef.current) {
-                console.log('🔄 CartScreen: Обнаружен forceRefresh в useFocusEffect, принудительно обновляем корзину', { timestamp });
-                
                 // Сохраняем timestamp, чтобы не обрабатывать его повторно
                 lastProcessedTimestampRef.current = timestamp;
                 
@@ -309,38 +308,23 @@ export const CartScreen = ({ navigation }) => {
                 
                 // clearCartCache — Redux action, не Promise
                 dispatch(clearCartCache());
-                loadCartData(true);
+                loadCartDataRef.current(true);
                 return;
             }
             
             if (isCartAvailable) {
-                console.log(`🛒 CartScreen: Текущее состояние корзины - items: ${items?.length || 0}, totalAmount: ${totalAmount || 0}`);
-                
-                // Проверяем, нужно ли обновить кэш
                 if (shouldRefreshCache()) {
-                    console.log('🛒 CartScreen: Кэш устарел, обновляем данные');
-                    loadCartData(true);
-                } else {
-                    console.log('🛒 CartScreen: Кэш свежий, используем существующие данные');
+                    loadCartDataRef.current(true);
                 }
-            } else {
-                console.log('🛒 CartScreen: Корзина недоступна для текущей роли');
             }
-        }, [isCartAvailable, items?.length, totalAmount, shouldRefreshCache, loadCartData, route.params?.forceRefresh, route.params?.timestamp, dispatch, navigation, clearCartCache, userRole])
+        }, [isCartAvailable, shouldRefreshCache, route.params?.forceRefresh, route.params?.timestamp, dispatch, navigation, userRole])
     );
-
-    // Логирование изменений состояния корзины (только критичные изменения)
-    useEffect(() => {
-        if (loading) return; // Не логируем промежуточные состояния загрузки
-        console.log(`🛒 CartScreen: Состояние корзины обновлено - items: ${items?.length || 0}, totalAmount: ${totalAmount || 0}`);
-    }, [items?.length, totalAmount, loading]);
 
     // Автоматический выбор всех товаров при загрузке и очистка при пустой корзине
     useEffect(() => {
         if (!items || items.length === 0) {
             // Очищаем выбранные товары если корзина пуста
             if (selectedItems.size > 0) {
-                console.log('🛒 CartScreen: Корзина пуста, очищаем selectedItems');
                 setSelectedItems(new Set());
                 setSelectAllMode(false);
             }
@@ -352,7 +336,6 @@ export const CartScreen = ({ navigation }) => {
             const allItemIds = new Set(items.map(item => item.id));
             setSelectedItems(allItemIds);
             setSelectAllMode(true);
-            console.log(`🛒 CartScreen: Auto-selected all items (${allItemIds.size} items)`);
         } else {
             // Удаляем из выбранных товары, которых больше нет в корзине
             const currentItemIds = new Set(items.map(item => item.id));
@@ -361,7 +344,6 @@ export const CartScreen = ({ navigation }) => {
             );
             
             if (updatedSelectedItems.size !== selectedItems.size) {
-                console.log(`🛒 CartScreen: Удалены несуществующие товары из выборки (${selectedItems.size} -> ${updatedSelectedItems.size})`);
                 setSelectedItems(updatedSelectedItems);
                 setSelectAllMode(updatedSelectedItems.size === items.length);
             }
@@ -453,7 +435,6 @@ export const CartScreen = ({ navigation }) => {
 
     // Принудительное обновление корзины
     const handleRefresh = useCallback(() => {
-        console.log('🛒 CartScreen: Принудительное обновление корзины');
         loadCartData(true);
     }, [loadCartData]);
 
@@ -641,9 +622,9 @@ export const CartScreen = ({ navigation }) => {
     // ===== УСЛОВНЫЙ РЕНДЕР =====
 
     // Состояние загрузки
-    if (isInitialLoading && (!items || items.length === 0)) {
+    if ((isInitialLoading || loading) && (!items || items.length === 0)) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar
                     barStyle={colors.statusBarStyle}
  />
@@ -658,7 +639,7 @@ export const CartScreen = ({ navigation }) => {
     // Пустая корзина
     if (isEmpty) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar
                     barStyle={colors.statusBarStyle}
  />
@@ -670,7 +651,7 @@ export const CartScreen = ({ navigation }) => {
     // ===== ОСНОВНОЙ РЕНДЕР =====
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar
                 barStyle={colors.statusBarStyle}
  />
@@ -763,14 +744,14 @@ export const CartScreen = ({ navigation }) => {
                 />
 
                 {/* Блок "К оплате" */}
-                <View style={styles.cartSummaryContainer}>
+                <View style={[styles.cartSummaryContainer, { paddingBottom: 80 + insets.bottom }]}>
                     <CartSummary
                         stats={selectedStats}
                         selectedCount={selectedItems.size}
                         totalCount={items.length}
                         onCheckout={handleCheckout}
                         disabled={hasProblematicItems || selectedItems.size === 0}
-                        loading={isInitialLoading || isRefreshing || validating}
+                        loading={isInitialLoading || loading || isRefreshing || validating}
                         clientType={clientType}
                         showSavings={isWholesale}
                     />
@@ -945,6 +926,5 @@ const createStyles = (colors) => StyleSheet.create({
         backgroundColor: colors.surface,
         borderTopWidth: 1,
         borderTopColor: colors.border,
-        paddingBottom: normalize(40), 
     },
 });

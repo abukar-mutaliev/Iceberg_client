@@ -1,1 +1,1 @@
-export { ProductTile  } from './ui/ProductTile'
+export { ProductTile, PRODUCT_TILE_HEIGHT } from './ui/ProductTile'

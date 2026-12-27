@@ -12,6 +12,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { FontFamily } from '@shared/styles/GlobalStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 // Импортируем напрямую из API, чтобы избежать циклической зависимости
 import { OrderApi } from '../../../api/orderApi';
 
@@ -51,7 +52,7 @@ export const SplitOrderInfo = ({
             }
         } catch (err) {
             console.error('Ошибка загрузки информации о разделенных заказах:', err);
-            setError(err.message || 'Ошибка загрузки');
+            setError(err);
         } finally {
             setLoading(false);
         }
@@ -140,13 +141,13 @@ export const SplitOrderInfo = ({
     if (error) {
         return (
             <View style={[styles.container, style]}>
-                <View style={styles.errorContainer}>
-                    <Icon name="error-outline" size={24} color={colors.error} />
-                    <Text style={styles.errorText}>{error}</Text>
-                    <TouchableOpacity style={styles.retryButton} onPress={loadSplitOrderInfo}>
-                        <Text style={styles.retryButtonText}>Повторить</Text>
-                    </TouchableOpacity>
-                </View>
+                <ErrorState
+                    fill={false}
+                    showStatusBar={false}
+                    title="Не удалось загрузить разделённые заказы"
+                    error={error}
+                    onRetry={loadSplitOrderInfo}
+                />
             </View>
         );
     }

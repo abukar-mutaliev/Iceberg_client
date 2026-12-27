@@ -121,12 +121,22 @@ const upsertRooms = (state, rooms) => {
     if (incomingLast?.id) {
       const bucketMsg = state.messages[room.id]?.byId?.[incomingLast.id];
       const existingLast = state.rooms.byId[room.id]?.lastMessage;
+      const hydratedIncoming = mergeChatMessagePayload(bucketMsg, incomingLast);
+      const existingId = existingLast?.id != null ? String(existingLast.id) : null;
+      const incomingId = hydratedIncoming?.id != null ? String(hydratedIncoming.id) : null;
+      let nextLast = hydratedIncoming;
+
+      if (existingId && incomingId && existingId !== incomingId) {
+        const existingTime = existingLast?.createdAt ? new Date(existingLast.createdAt).getTime() : 0;
+        const incomingTime = hydratedIncoming?.createdAt ? new Date(hydratedIncoming.createdAt).getTime() : 0;
+        nextLast = incomingTime >= existingTime ? hydratedIncoming : existingLast;
+      } else {
+        nextLast = mergeChatMessagePayload(existingLast, hydratedIncoming);
+      }
+
       nextRoom = {
         ...room,
-        lastMessage: mergeChatMessagePayload(
-          mergeChatMessagePayload(existingLast, bucketMsg),
-          incomingLast
-        ),
+        lastMessage: nextLast,
       };
     }
 
@@ -203,6 +213,110 @@ const isIncomingMessageSuppressed = (state, message) => {
     return true;
   }
   return false;
+};
+
+const findOptimisticOutgoingMessage = (bucket, message) => {
+  if (!bucket?.ids?.length || !message) return null;
+
+  const temporaryId = message.temporaryId;
+  if (temporaryId) {
+    for (const id of bucket.ids) {
+      const msg = bucket.byId[id];
+      if (!msg?.isOptimistic) continue;
+      if (
+        msg.temporaryId === temporaryId ||
+        String(msg.id) === String(temporaryId) ||
+        String(id) === String(temporaryId)
+      ) {
+        return { id, msg };
+      }
+    }
+    // Если сервер прислал temporaryId, не угадываем совпадение по времени:
+    // иначе можно подтвердить соседнее ещё не ушедшее сообщение.
+    return null;
+  }
+
+  const messageTime = message.createdAt ? new Date(message.createdAt).getTime() : Date.now();
+  for (const id of bucket.ids) {
+    const msg = bucket.byId[id];
+    if (!msg?.isOptimistic || msg.type !== message.type) continue;
+
+    if (message.type === 'TEXT' && msg.content === message.content) {
+      return { id, msg };
+    }
+
+    if (message.type === 'POLL') {
+      const optimisticQuestion = msg.poll?.question || msg.content;
+      const incomingQuestion = message.poll?.question || message.content;
+      if (optimisticQuestion && incomingQuestion && optimisticQuestion === incomingQuestion) {
+        return { id, msg };
+      }
+    }
+
+    if (message.type === 'CONTACT') {
+      const optimisticContactId = msg.contactUserId || msg.contact?.userId;
+      const incomingContactId = message.contactUserId || message.contact?.userId;
+      if (optimisticContactId && incomingContactId && String(optimisticContactId) === String(incomingContactId)) {
+        return { id, msg };
+      }
+    }
+
+    const msgTime = new Date(msg.createdAt || msg.timestamp || 0).getTime();
+    if (Number.isFinite(msgTime) && Math.abs(messageTime - msgTime) < 15000) {
+      return { id, msg };
+    }
+  }
+
+  return null;
+};
+
+const confirmOptimisticOutgoingMessage = (state, roomId, bucket, optimisticId, optimisticMessage, message) => {
+  const isVoiceMessage = message.type === 'VOICE' || optimisticMessage.type === 'VOICE';
+  const shouldPreserveAttachments = isVoiceMessage
+    && optimisticMessage.attachments?.length > 0
+    && (!message.attachments || message.attachments.length === 0);
+
+  delete bucket.byId[optimisticId];
+  const tempIndex = bucket.ids.indexOf(optimisticId);
+  if (tempIndex >= 0) {
+    bucket.ids.splice(tempIndex, 1);
+  }
+
+  bucket.byId[message.id] = {
+    ...optimisticMessage,
+    ...message,
+    attachments: shouldPreserveAttachments
+      ? optimisticMessage.attachments
+      : (message.attachments?.length > 0 ? message.attachments : (optimisticMessage.attachments || [])),
+    temporaryId: optimisticMessage.temporaryId || message.temporaryId || null,
+    isOptimistic: false,
+    status: message.status || 'SENT',
+  };
+
+  if (!bucket.ids.includes(message.id)) {
+    if (tempIndex >= 0) {
+      bucket.ids.splice(tempIndex, 0, message.id);
+    } else {
+      bucket.ids.push(message.id);
+    }
+  }
+
+  bucket.ids = [...new Set(bucket.ids)];
+  bucket.ids.sort((a, b) => {
+    const ma = bucket.byId[a];
+    const mb = bucket.byId[b];
+    const maTime = ma?.createdAt ? new Date(ma.createdAt).getTime() : 0;
+    const mbTime = mb?.createdAt ? new Date(mb.createdAt).getTime() : 0;
+    return mbTime - maTime;
+  });
+
+  const createdAt = message?.createdAt || optimisticMessage?.createdAt || new Date().toISOString();
+  upsertRooms(state, [{
+    id: roomId,
+    updatedAt: createdAt,
+    lastMessage: bucket.byId[message.id],
+  }]);
+  updateMessageCache(roomId, bucket);
 };
 
 const messageMatchesIdentity = (key, message, { messageId, temporaryId }) => {
@@ -1117,8 +1231,9 @@ const chatSlice = createSlice({
       // Проверяем, не является ли это наше собственное сообщение, которое уже обработано через HTTP
       if (currentUserId && message.senderId === currentUserId) {
         const bucket = state.messages[roomId];
-        if (!bucket) return;
-        
+        // Если локальной истории ещё нет, не выходим: ниже обновим lastMessage
+        // и создадим bucket, иначе список чатов останется со старым превью.
+        if (bucket) {
         // Проверяем, есть ли уже сообщение с таким ID (обработанное через sendPoll.fulfilled, sendVoice.fulfilled или updateOptimisticMessage)
         const existingById = bucket.byId[message.id];
         if (existingById) {
@@ -1138,71 +1253,19 @@ const chatSlice = createSlice({
           return;
         }
 
-        if (message.type === 'VOICE') {
-          const messageTime = message.createdAt ? new Date(message.createdAt).getTime() : Date.now();
-          const hasOptimisticVoiceMessage = bucket.ids.some(id => {
-            const msg = bucket.byId[id];
-            if (!msg?.isOptimistic || msg?.type !== 'VOICE') return false;
-
-            const hasVoiceAttachment = Array.isArray(msg.attachments) &&
-              msg.attachments.some(att => att?.type === 'VOICE');
-            if (!hasVoiceAttachment) return false;
-
-            if (message.temporaryId && msg.temporaryId === message.temporaryId) {
-              return true;
-            }
-
-            const msgTime = new Date(msg.createdAt || msg.timestamp || 0).getTime();
-            return Number.isFinite(msgTime) && Math.abs(messageTime - msgTime) < 15000;
-          });
-
-          if (hasOptimisticVoiceMessage) {
-            if (__DEV__) {
-              console.log('⏳ receiveSocketMessage: Waiting for fulfilled handler to process own voice message', {
-                messageId: message.id,
-                roomId,
-                temporaryId: message.temporaryId || null,
-              });
-            }
-            return;
-          }
-        }
-        
-        // КРИТИЧНО: Проверяем наличие оптимистичного (временного) сообщения
-        // Если есть временное сообщение того же типа с похожим содержимым, НЕ добавляем WebSocket сообщение
-        // Ждем пока sendText.fulfilled/sendImages.fulfilled/sendContact.fulfilled сами обработают замену
-        const hasOptimisticMessage = bucket.ids.some(id => {
-          const msg = bucket.byId[id];
-          if (!msg?.isOptimistic) return false;
-          
-          // Проверяем соответствие по типу и контенту
-          if (msg.type !== message.type) return false;
-          
-          // Для TEXT - проверяем content
-          if (message.type === 'TEXT' && msg.content === message.content) {
-            return true;
-          }
-          
-          // Для CONTACT - проверяем по contactUserId
-          if (message.type === 'CONTACT') {
-            const msgContactUserId = msg.contactUserId || (msg.contact?.userId);
-            const messageContactUserId = message.contactUserId || (message.contact?.userId);
-            if (msgContactUserId && messageContactUserId && msgContactUserId === messageContactUserId) {
-              return true;
-            }
-          }
-          
-          // Для других типов - проверяем совпадение по времени (в пределах 5 секунд)
-          const msgTime = new Date(msg.createdAt).getTime();
-          const receivedTime = new Date(message.createdAt).getTime();
-          if (Math.abs(msgTime - receivedTime) < 5000) {
-            return true;
-          }
-          
-          return false;
-        });
-        
-        if (hasOptimisticMessage) {
+        // Своё сообщение уже создано на сервере: сразу меняем оптимистичную
+        // копию на серверную и ставим SENT. HTTP-ответ может прийти позже,
+        // fulfilled-редьюсер тогда просто смержит уже подтверждённую запись.
+        const optimisticMatch = findOptimisticOutgoingMessage(bucket, message);
+        if (optimisticMatch) {
+          confirmOptimisticOutgoingMessage(
+            state,
+            roomId,
+            bucket,
+            optimisticMatch.id,
+            optimisticMatch.msg,
+            message
+          );
           return;
         }
         
@@ -1471,6 +1534,7 @@ const chatSlice = createSlice({
             
             return;
           }
+        }
         }
       }
 
@@ -2365,7 +2429,23 @@ const chatSlice = createSlice({
               };
             }
 
-            state.rooms.byId[room.id] = { ...(state.rooms.byId[room.id] || {}), ...room };
+            const existingRoom = state.rooms.byId[room.id] || {};
+            const existingLast = existingRoom.lastMessage;
+            const incomingLast = room.lastMessage;
+            let nextLast = incomingLast || existingLast || null;
+            if (existingLast && incomingLast) {
+              const existingId = existingLast.id != null ? String(existingLast.id) : null;
+              const incomingId = incomingLast.id != null ? String(incomingLast.id) : null;
+              if (existingId && incomingId && existingId !== incomingId) {
+                const existingTime = existingLast.createdAt ? new Date(existingLast.createdAt).getTime() : 0;
+                const incomingTime = incomingLast.createdAt ? new Date(incomingLast.createdAt).getTime() : 0;
+                nextLast = existingTime > incomingTime ? existingLast : incomingLast;
+              } else {
+                nextLast = mergeChatMessagePayload(existingLast, incomingLast);
+              }
+            }
+
+            state.rooms.byId[room.id] = { ...existingRoom, ...room, lastMessage: nextLast };
             if (!state.rooms.ids.includes(room.id)) {
               state.rooms.ids.push(room.id);
             }
@@ -2599,61 +2679,65 @@ const chatSlice = createSlice({
           // Проверяем, не существует ли уже сообщение с таким id (пришло через WebSocket)
           const messageAlreadyExists = state.messages[roomId].byId[message.id];
           
-          // Если использовались оптимистичные обновления, находим и удаляем временное сообщение
-          if (temporaryId && state.messages[roomId]) {
-            let foundMessageKey = null;
-            
-            // Сначала пробуем найти напрямую по temporaryId как ключу
-            if (state.messages[roomId].byId[temporaryId]) {
-              foundMessageKey = temporaryId;
-            } else {
-              // Если не найдено, ищем по полю temporaryId
-              for (const messageId of state.messages[roomId].ids) {
-                const msg = state.messages[roomId].byId[messageId];
-                if (msg?.temporaryId === temporaryId) {
-                  foundMessageKey = messageId;
-                  break;
-                }
-              }
-            }
-            
-            if (foundMessageKey) {
-              // Удаляем временное сообщение
-              delete state.messages[roomId].byId[foundMessageKey];
-              const tempIndex = state.messages[roomId].ids.indexOf(foundMessageKey);
-              if (tempIndex >= 0) {
-                state.messages[roomId].ids.splice(tempIndex, 1);
-              }
-              
-              // Если сообщение уже пришло через WebSocket, просто удаляем временное и выходим
-              if (messageAlreadyExists) {
-                // Обновляем lastMessage если нужно
-                if (state.rooms.byId[roomId]?.lastMessage?.temporaryId === temporaryId || 
-                    state.rooms.byId[roomId]?.lastMessage?.id === foundMessageKey) {
-                  const createdAt3 = message?.createdAt || new Date().toISOString();
-                  const roomUpdate = { 
-                    id: roomId, 
-                    updatedAt: createdAt3, 
-                    lastMessage: message 
-                  };
-                  upsertRooms(state, [roomUpdate]);
-                }
-                
-                updateMessageCache(roomId, state.messages[roomId]);
-                return;
+          const bucket = state.messages[roomId];
+          let foundMessageKey = null;
+
+          if (temporaryId && bucket.byId[temporaryId]) {
+            foundMessageKey = temporaryId;
+          } else if (temporaryId) {
+            for (const currentMessageId of bucket.ids) {
+              const currentMessage = bucket.byId[currentMessageId];
+              if (currentMessage?.temporaryId === temporaryId) {
+                foundMessageKey = currentMessageId;
+                break;
               }
             }
           }
-          
-          // Если сообщение уже существует (пришло через WebSocket), не добавляем дубликат
-          if (messageAlreadyExists) {
-            return;
+
+          const optimisticMessage = foundMessageKey ? bucket.byId[foundMessageKey] : null;
+          const mergedMessage = {
+            ...(optimisticMessage || {}),
+            ...(messageAlreadyExists || {}),
+            ...message,
+            id: message.id,
+            temporaryId:
+              optimisticMessage?.temporaryId ||
+              messageAlreadyExists?.temporaryId ||
+              temporaryId ||
+              null,
+            isOptimistic: false,
+            status: message.status || messageAlreadyExists?.status || 'SENT',
+          };
+
+          if (foundMessageKey && foundMessageKey !== message.id) {
+            delete bucket.byId[foundMessageKey];
           }
-          
-          const createdAt4 = message?.createdAt || new Date().toISOString();
-          upsertRooms(state, [{ id: roomId, updatedAt: createdAt4, lastMessage: message }]);
-          upsertMessagesDesc(state.messages[roomId], [message], state);
-          updateMessageCache(roomId, state.messages[roomId]);
+
+          bucket.byId[message.id] = mergedMessage;
+
+          if (foundMessageKey) {
+            const tempIndex = bucket.ids.indexOf(foundMessageKey);
+            if (tempIndex >= 0) {
+              bucket.ids[tempIndex] = message.id;
+            }
+          }
+
+          if (!bucket.ids.includes(message.id)) {
+            bucket.ids.push(message.id);
+          }
+
+          bucket.ids = [...new Set(bucket.ids)];
+          bucket.ids.sort((a, b) => {
+            const ma = bucket.byId[a];
+            const mb = bucket.byId[b];
+            const maTime = ma?.createdAt ? new Date(ma.createdAt).getTime() : 0;
+            const mbTime = mb?.createdAt ? new Date(mb.createdAt).getTime() : 0;
+            return mbTime - maTime;
+          });
+
+          const createdAt4 = mergedMessage?.createdAt || new Date().toISOString();
+          upsertRooms(state, [{ id: roomId, updatedAt: createdAt4, lastMessage: mergedMessage }]);
+          updateMessageCache(roomId, bucket);
         })
         .addCase(sendImages.fulfilled, (state, action) => {
           const payload = action.payload;
@@ -2756,59 +2840,58 @@ const chatSlice = createSlice({
           // Проверяем, не существует ли уже сообщение с таким id (пришло через WebSocket)
           const messageAlreadyExists = state.messages[roomId].byId[message.id];
           
-          // Если использовались оптимистичные обновления, находим и удаляем временное сообщение
-          if (temporaryId && state.messages[roomId]) {
-            let foundMessageKey = null;
-            
-            if (state.messages[roomId].byId[temporaryId]) {
-              foundMessageKey = temporaryId;
-            } else {
-              for (const messageId of state.messages[roomId].ids) {
-                const msg = state.messages[roomId].byId[messageId];
-                if (msg?.temporaryId === temporaryId) {
-                  foundMessageKey = messageId;
-                  break;
-                }
-              }
-            }
-            
-            if (foundMessageKey) {
-              // Удаляем временное сообщение
-              delete state.messages[roomId].byId[foundMessageKey];
-              const tempIndex = state.messages[roomId].ids.indexOf(foundMessageKey);
-              if (tempIndex >= 0) {
-                state.messages[roomId].ids.splice(tempIndex, 1);
-              }
-              
-              // Если сообщение уже пришло через WebSocket, просто удаляем временное и выходим
-              if (messageAlreadyExists) {
-                if (state.rooms.byId[roomId]?.lastMessage?.temporaryId === temporaryId || 
-                    state.rooms.byId[roomId]?.lastMessage?.id === foundMessageKey) {
-                  const createdAt = message?.createdAt || new Date().toISOString();
-                  const roomUpdate = { 
-                    id: roomId, 
-                    updatedAt: createdAt, 
-                    lastMessage: message 
-                  };
-                  upsertRooms(state, [roomUpdate]);
-                }
-                
-                updateMessageCache(roomId, state.messages[roomId]);
-                return;
+          const bucket = state.messages[roomId];
+          let foundMessageKey = null;
+
+          if (temporaryId && bucket.byId[temporaryId]) {
+            foundMessageKey = temporaryId;
+          } else if (temporaryId) {
+            for (const currentMessageId of bucket.ids) {
+              const currentMessage = bucket.byId[currentMessageId];
+              if (currentMessage?.temporaryId === temporaryId) {
+                foundMessageKey = currentMessageId;
+                break;
               }
             }
           }
-          
-          // Если сообщение уже существует (пришло через WebSocket), не добавляем дубликат
-          if (messageAlreadyExists) {
-            return;
+
+          const optimisticMessage = foundMessageKey ? bucket.byId[foundMessageKey] : null;
+          const mergedMessage = {
+            ...(optimisticMessage || {}),
+            ...(messageAlreadyExists || {}),
+            ...message,
+            id: message.id,
+            temporaryId:
+              optimisticMessage?.temporaryId ||
+              messageAlreadyExists?.temporaryId ||
+              temporaryId ||
+              null,
+            isOptimistic: false,
+            status: message.status || messageAlreadyExists?.status || 'SENT',
+          };
+
+          if (foundMessageKey && foundMessageKey !== message.id) {
+            delete bucket.byId[foundMessageKey];
           }
-          
-          // Добавляем новое сообщение
-          const createdAt = message?.createdAt || new Date().toISOString();
-          upsertRooms(state, [{ id: roomId, updatedAt: createdAt, lastMessage: message }]);
-          upsertMessagesDesc(state.messages[roomId], [message], state);
-          updateMessageCache(roomId, state.messages[roomId]);
+
+          bucket.byId[message.id] = mergedMessage;
+
+          if (foundMessageKey) {
+            const tempIndex = bucket.ids.indexOf(foundMessageKey);
+            if (tempIndex >= 0) {
+              bucket.ids[tempIndex] = message.id;
+            }
+          }
+
+          if (!bucket.ids.includes(message.id)) {
+            bucket.ids.push(message.id);
+          }
+
+          bucket.ids = [...new Set(bucket.ids)];
+
+          const createdAt = mergedMessage?.createdAt || new Date().toISOString();
+          upsertRooms(state, [{ id: roomId, updatedAt: createdAt, lastMessage: mergedMessage }]);
+          updateMessageCache(roomId, bucket);
         })
         .addCase(sendVoice.fulfilled, (state, action) => {
           const payload = action.payload;

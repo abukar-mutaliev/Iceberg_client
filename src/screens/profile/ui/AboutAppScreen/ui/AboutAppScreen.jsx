@@ -193,7 +193,7 @@ export const AboutAppScreen = () => {
                 style={styles.scrollView}
                 contentContainerStyle={[
                     styles.scrollContent,
-                    { paddingBottom: insets.bottom + normalize(32) },
+                    { paddingBottom: 80 + insets.bottom + normalize(32) },
                 ]}
                 showsVerticalScrollIndicator={false}
             >

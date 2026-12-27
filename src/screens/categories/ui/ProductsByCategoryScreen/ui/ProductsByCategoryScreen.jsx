@@ -12,10 +12,11 @@ import {
     Animated,
     RefreshControl,
     ImageBackground,
-    Platform
+    Platform,
+    BackHandler
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CommonActions, useRoute } from '@react-navigation/native';
+import { CommonActions, useRoute, useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -25,6 +26,7 @@ import { AndroidShadow } from '@shared/ui/Shadow';
 import { ScrollableBackgroundGradient } from "@shared/ui/BackgroundGradient";
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 import {
     loadCategoryProducts,
@@ -298,64 +300,6 @@ const EmptyStateComponent = ({ categoryName, onRetry, onGoHome, navigation, bott
     );
 };
 
-const ErrorComponent = ({ error, onRetry, styles, colors, isDark }) => {
-    const accentGradient = isDark
-        ? [colors.primary, colors.primary]
-        : ['#b5c9fb', '#b7c4fd'];
-
-    return (
-        <View style={styles.errorContainer}>
-            <AndroidShadow
-                shadowColor={isDark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 107, 107, 0.3)'}
-                shadowConfig={{
-                    offsetX: 0,
-                    offsetY: 6,
-                    elevation: 8,
-                    radius: 12,
-                    opacity: 0.3
-                }}
-                borderRadius={40}
-                style={styles.errorIconContainer}
-            >
-                <LinearGradient
-                    colors={['#ff6b6b', '#ee5a52']}
-                    style={styles.errorIconGradient}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                />
-                <Text style={styles.errorIcon}>⚠️</Text>
-            </AndroidShadow>
-            <Text style={styles.errorTitle}>Что-то пошло не так</Text>
-            <Text style={styles.errorText}>{error}</Text>
-            <AndroidShadow
-                shadowColor={isDark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(181, 201, 251, 0.3)'}
-                shadowConfig={{
-                    offsetX: 0,
-                    offsetY: 4,
-                    elevation: 6,
-                    radius: 8,
-                    opacity: 0.3
-                }}
-                borderRadius={26}
-                style={styles.retryButton}
-            >
-                <TouchableOpacity
-                    style={styles.fullAreaButton}
-                    onPress={onRetry}
-                >
-                    <LinearGradient
-                        colors={accentGradient}
-                        style={styles.buttonGradient}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                    />
-                    <Text style={styles.retryButtonText}>Повторить</Text>
-                </TouchableOpacity>
-            </AndroidShadow>
-        </View>
-    );
-};
-
 const AnimatedProductCard = React.memo(({ item, onPress, index, styles }) => {
     const fadeAnimRef = React.useRef(null);
     const slideAnimRef = React.useRef(null);
@@ -554,8 +498,51 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
     }, [navigation]);
 
     const handleBackPress = useCallback(() => {
-        navigation.goBack();
+        if (navigation.canGoBack()) {
+            navigation.goBack();
+            return;
+        }
+
+        const routeNames = navigation.getState?.()?.routeNames || [];
+        if (routeNames.includes('Main')) {
+            navigation.navigate('Main');
+            return;
+        }
+        if (routeNames.includes('SearchMain')) {
+            navigation.navigate('SearchMain');
+            return;
+        }
+        if (routeNames.includes('CartMain')) {
+            navigation.navigate('CartMain');
+            return;
+        }
+        if (routeNames.includes('ProfileMain')) {
+            navigation.navigate('ProfileMain');
+        }
     }, [navigation]);
+
+    // Только пока экран в фокусе: в стеке таба он остаётся смонтированным
+    // и не должен перехватывать системную кнопку «назад» на других экранах.
+    useFocusEffect(
+        useCallback(() => {
+            if (Platform.OS !== 'android') {
+                return undefined;
+            }
+
+            const onBackPress = () => {
+                handleBackPress();
+                return true;
+            };
+
+            const backHandler = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+
+            return () => {
+                if (backHandler && typeof backHandler.remove === 'function') {
+                    backHandler.remove();
+                }
+            };
+        }, [handleBackPress])
+    );
 
     const handleRetry = useCallback(() => {
         requestCategoryProducts({ page: 1 });
@@ -641,7 +628,10 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
                     keyExtractor={(item) => item?.id?.toString() || `product-${item?.name}`}
                     numColumns={1}
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.productsList}
+                    contentContainerStyle={[
+                        styles.productsList,
+                        { paddingBottom: normalize(100) + insets.bottom },
+                    ]}
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
@@ -666,7 +656,14 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
         }
 
         if (error && !refreshing) {
-            return <ErrorComponent error={error} onRetry={handleRetry} styles={styles} colors={colors} isDark={isDark} />;
+            return (
+                <ErrorState
+                    title="Не удалось загрузить товары"
+                    error={error}
+                    onRetry={handleRetry}
+                    showStatusBar={false}
+                />
+            );
         }
 
         if (!refreshing && !isLoading) {
@@ -712,7 +709,7 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
     const backArrowColor = isDark ? colors.textPrimary : '#fff';
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <View style={styles.container}>
             <ThemedStatusBar />
             <ScrollableBackgroundGradient
                 contentHeight={SCREEN_HEIGHT}
@@ -720,37 +717,43 @@ export const ProductsByCategoryScreen = ({ navigation }) => {
                 showShadowGradient={false}
             />
 
-            <LinearGradient
-                colors={headerGradientColors}
-                style={styles.headerGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-            >
-                <View style={[styles.header, { height: normalize(70) }]}>
-                    <ModernBackArrow onPress={handleBackPress} color={backArrowColor} styles={styles} />
+            <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+                <LinearGradient
+                    colors={headerGradientColors}
+                    style={styles.headerGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                >
+                    <View style={[styles.header, { height: normalize(70) }]}>
+                        <ModernBackArrow onPress={handleBackPress} color={backArrowColor} styles={styles} />
 
-                    <View style={styles.headerTitleContainer}>
-                        <Text style={styles.headerTitle} numberOfLines={1}>
-                            {categoryName || 'Категория'}
-                        </Text>
-                        <Text style={styles.headerSubtitle}>
-                            {Array.isArray(products) ? `${products.length} товаров` : ''}
-                        </Text>
+                        <View style={styles.headerTitleContainer}>
+                            <Text style={styles.headerTitle} numberOfLines={1}>
+                                {categoryName || 'Категория'}
+                            </Text>
+                            <Text style={styles.headerSubtitle}>
+                                {Array.isArray(products) ? `${products.length} товаров` : ''}
+                            </Text>
+                        </View>
+
+                        <View style={styles.headerSpacer} />
                     </View>
+                </LinearGradient>
 
-                    <View style={styles.headerSpacer} />
+                <View style={styles.contentContainer}>
+                    {content}
                 </View>
-            </LinearGradient>
-
-            <View style={styles.contentContainer}>
-                {content}
-            </View>
-        </SafeAreaView>
+            </SafeAreaView>
+        </View>
     );
 };
 
 const createStyles = (colors, isDark) => StyleSheet.create({
     container: {
+        flex: 1,
+        backgroundColor: isDark ? colors.background : 'transparent',
+    },
+    safeArea: {
         flex: 1,
         backgroundColor: 'transparent',
     },
@@ -1089,7 +1092,6 @@ const createStyles = (colors, isDark) => StyleSheet.create({
 
     productsList: {
         paddingTop: normalize(26),
-        paddingBottom: normalize(100),
         alignItems: 'center',
     },
     footerLoader: {

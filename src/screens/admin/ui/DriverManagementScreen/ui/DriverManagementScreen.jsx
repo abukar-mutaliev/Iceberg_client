@@ -23,6 +23,7 @@ import IconEdit from '@shared/ui/Icon/Profile/IconEdit';
 import { DriverDistrictsModal } from "@entities/user/ui/DriverDistrictsModal";
 import { DriverWarehouseModal } from "@entities/user/ui/DriverWarehouseModal";
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const DriverManagementScreen = () => {
     const navigation = useNavigation();
@@ -34,6 +35,7 @@ export const DriverManagementScreen = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [loadError, setLoadError] = useState(null);
     
     // Состояние для модального окна районов
     const [districtsModalVisible, setDistrictsModalVisible] = useState(false);
@@ -56,6 +58,7 @@ export const DriverManagementScreen = () => {
     const loadDrivers = async () => {
         try {
             setIsLoading(true);
+            setLoadError(null);
             const response = await userApi.getDrivers({ limit: 100 });
             const driversData = response.data?.staff || response.data?.data?.staff || [];
             
@@ -85,7 +88,7 @@ export const DriverManagementScreen = () => {
             setFilteredDrivers(driversWithDetails);
         } catch (error) {
             console.error('Ошибка загрузки водителей:', error);
-            Alert.alert('Ошибка', 'Не удалось загрузить список водителей');
+            setLoadError(error);
         } finally {
             setIsLoading(false);
         }
@@ -249,7 +252,7 @@ export const DriverManagementScreen = () => {
     );
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             <AdminHeader
                 title="Районы водителей"
@@ -279,6 +282,13 @@ export const DriverManagementScreen = () => {
                     <ActivityIndicator size="large" color={colors.primary} />
                     <Text style={styles.loadingText}>Загрузка водителей...</Text>
                 </View>
+            ) : loadError && drivers.length === 0 ? (
+                <ErrorState
+                    title="Не удалось загрузить водителей"
+                    error={loadError}
+                    onRetry={loadDrivers}
+                    showStatusBar={false}
+                />
             ) : (
                 <FlatList
                     data={filteredDrivers}

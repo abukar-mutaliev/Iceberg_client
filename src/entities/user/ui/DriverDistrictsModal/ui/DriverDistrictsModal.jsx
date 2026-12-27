@@ -146,7 +146,7 @@ export const DriverDistrictsModal = ({
             onRequestClose={handleClose}
         >
             <View style={styles.modalOverlay}>
-                <SafeAreaView style={styles.modalContainer}>
+                <SafeAreaView style={styles.modalContainer} edges={['top', 'left', 'right']}>
                     <View style={styles.modalContent}>
                         {/* Заголовок */}
                         <View style={styles.header}>

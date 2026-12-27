@@ -71,10 +71,29 @@ export function needsLastMessageHydration(message) {
   return false;
 }
 
+const getChatMessageIdentity = (message) => {
+  if (message?.id != null && message.id !== '') return String(message.id);
+  if (message?.temporaryId != null && message.temporaryId !== '') return String(message.temporaryId);
+  return null;
+};
+
+const getChatMessageTime = (message) => {
+  const ts = message?.createdAt ? new Date(message.createdAt).getTime() : 0;
+  return Number.isFinite(ts) ? ts : 0;
+};
+
 /** Объединяет store-сообщение и server lastMessage, сохраняя «богатые» поля. */
 export function mergeChatMessagePayload(existing, incoming) {
   if (!existing) return incoming || null;
   if (!incoming) return existing;
+
+  // Разные сообщения нельзя склеивать: иначе превью списка сохраняет
+  // текст/тип предыдущего lastMessage и новое сообщение «не появляется».
+  const existingId = getChatMessageIdentity(existing);
+  const incomingId = getChatMessageIdentity(incoming);
+  if (existingId && incomingId && existingId !== incomingId) {
+    return getChatMessageTime(incoming) >= getChatMessageTime(existing) ? incoming : existing;
+  }
 
   const storeNeedsHydration = needsLastMessageHydration(existing);
   const incomingNeedsHydration = needsLastMessageHydration(incoming);

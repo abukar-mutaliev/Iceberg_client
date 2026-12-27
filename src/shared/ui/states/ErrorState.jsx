@@ -1,140 +1,222 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Color, FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
+import { getUserFriendlyError, toUserFacingMessage } from '@shared/lib/errorMessages';
+
+const DEFAULT_TITLE = 'Не удалось загрузить данные';
+const DEFAULT_BUTTON_TEXT = 'Повторить попытку';
+const DEFAULT_FALLBACK_MESSAGE = 'Проверьте подключение к интернету и попробуйте снова.';
+
+const resolveMessage = (message, error) => {
+    if (message != null && message !== '') {
+        if (typeof message === 'string') {
+            return toUserFacingMessage(message, DEFAULT_FALLBACK_MESSAGE);
+        }
+        return getUserFriendlyError(message, DEFAULT_FALLBACK_MESSAGE);
+    }
+
+    if (error != null && error !== '') {
+        return getUserFriendlyError(error, DEFAULT_FALLBACK_MESSAGE);
+    }
+
+    return DEFAULT_FALLBACK_MESSAGE;
+};
 
 /**
- * Компонент для отображения состояния ошибки
+ * Единый блок ошибки загрузки в стиле списка остановок.
  *
- * @param {Object} props - Свойства компонента
- * @param {string} props.message - Текст сообщения об ошибке
- * @param {Function} props.onRetry - Функция, вызываемая при нажатии на кнопку повтора
- * @param {string} [props.buttonText="Повторить"] - Текст основной кнопки
- * @param {Function} [props.onSecondary] - Функция для второй кнопки
- * @param {string} [props.secondaryButtonText] - Текст второй кнопки
- * @returns {JSX.Element}
+ * @param {Object} props
+ * @param {string|*} [props.message] - Готовый текст или объект ошибки
+ * @param {*} [props.error] - Исходная ошибка, если message не передан
+ * @param {string} [props.errorMessage] - Совместимость со старыми вызовами
+ * @param {string} [props.description] - Дополнительный текст под сообщением
+ * @param {Function} [props.onRetry] - Повтор загрузки
+ * @param {Function} [props.onAction] - Совместимость: используется как onRetry
+ * @param {string} [props.buttonText="Повторить попытку"]
+ * @param {string} [props.actionText] - Совместимость с buttonText
+ * @param {Function} [props.onSecondary]
+ * @param {Function} [props.onBack] - Совместимость: вторая кнопка «Вернуться назад»
+ * @param {string} [props.secondaryButtonText]
+ * @param {React.ReactNode} [props.icon] - Своя иконка вместо cloud-offline
+ * @param {string} [props.iconName="cloud-offline-outline"]
+ * @param {string} [props.title="Не удалось загрузить данные"]
+ * @param {boolean} [props.fill=true] - Занять весь экран и центрировать карточку
+ * @param {boolean} [props.showStatusBar] - По умолчанию совпадает с fill
  */
 export const ErrorState = ({
     message,
+    error,
+    errorMessage,
+    description,
     onRetry,
-    buttonText = "Повторить",
+    onAction,
+    buttonText,
+    actionText,
     onSecondary,
+    onBack,
     secondaryButtonText,
     icon,
-    title
+    iconName = 'cloud-offline-outline',
+    title = DEFAULT_TITLE,
+    fill = true,
+    showStatusBar,
+    style,
 }) => {
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
+    const accent = isDark ? colors.primary : Color.purpleSoft;
+    const retryHandler = onRetry || onAction;
+    const retryText = buttonText || actionText || DEFAULT_BUTTON_TEXT;
+    const secondaryHandler = onSecondary || onBack;
+    const secondaryText = secondaryButtonText || (onBack ? 'Вернуться назад' : undefined);
+    const displayMessage = resolveMessage(message ?? errorMessage, error);
+    const shouldFill = fill !== false;
+    const shouldShowStatusBar = showStatusBar ?? shouldFill;
 
-    return (
-        <View style={styles.errorContainer}>
-            <ThemedStatusBar />
+    const card = (
+        <View style={[styles.section, !shouldFill && styles.sectionInline, !shouldFill && style]}>
             <View style={styles.card}>
-                {!!icon && <View style={styles.iconContainer}>{icon}</View>}
-                {!!title && <Text style={styles.titleText}>{title}</Text>}
-                <Text style={styles.errorText}>{message}</Text>
-                <View style={styles.buttonsContainer}>
+                <View style={styles.iconWrap}>
+                    {icon || <Ionicons name={iconName} size={28} color={accent} />}
+                </View>
+                {!!title && <Text style={styles.title}>{title}</Text>}
+                <Text style={styles.text}>{displayMessage}</Text>
+                {!!description && <Text style={styles.description}>{description}</Text>}
+                {!!retryHandler && (
                     <TouchableOpacity
                         style={styles.retryButton}
-                        onPress={onRetry}
+                        onPress={retryHandler}
+                        activeOpacity={0.8}
                     >
-                        <Text style={styles.retryButtonText}>{buttonText}</Text>
+                        <Text style={styles.retryButtonText}>{retryText}</Text>
                     </TouchableOpacity>
-                    {!!onSecondary && !!secondaryButtonText && (
-                        <TouchableOpacity
-                            style={styles.secondaryButton}
-                            onPress={onSecondary}
-                        >
-                            <Text style={styles.secondaryButtonText}>{secondaryButtonText}</Text>
-                        </TouchableOpacity>
-                    )}
-                </View>
+                )}
+                {!!secondaryHandler && !!secondaryText && (
+                    <TouchableOpacity
+                        style={styles.secondaryButton}
+                        onPress={secondaryHandler}
+                        activeOpacity={0.8}
+                    >
+                        <Text style={styles.secondaryButtonText}>{secondaryText}</Text>
+                    </TouchableOpacity>
+                )}
             </View>
+        </View>
+    );
+
+    if (!shouldFill) {
+        return card;
+    }
+
+    return (
+        <View style={[styles.container, style]}>
+            {shouldShowStatusBar && <ThemedStatusBar />}
+            {card}
         </View>
     );
 };
 
 const createStyles = (colors, isDark) => StyleSheet.create({
-    errorContainer: {
+    container: {
         flex: 1,
-        padding: 20,
-        alignItems: 'center',
+        width: '100%',
+        alignSelf: 'stretch',
         justifyContent: 'center',
-        backgroundColor: colors.background,
+        backgroundColor: isDark ? colors.background : '#f6f7fb',
+    },
+    section: {
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 12,
+        width: '100%',
+    },
+    sectionInline: {
+        paddingTop: 12,
     },
     card: {
-        width: '100%',
-        maxWidth: 420,
-        padding: 20,
+        alignItems: 'center',
+        backgroundColor: isDark ? colors.cardBackground : '#ffffff',
         borderRadius: 16,
-        backgroundColor: colors.surface,
+        paddingHorizontal: 20,
+        paddingVertical: 24,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.35 : 0.08,
+        shadowRadius: 10,
+        elevation: 3,
+        borderWidth: isDark ? 1 : 0,
+        borderColor: isDark ? colors.border : 'transparent',
+    },
+    iconWrap: {
+        width: 56,
+        height: 56,
+        borderRadius: 16,
+        backgroundColor: isDark ? colors.surfaceElevated : '#f3f0ff',
+        justifyContent: 'center',
         alignItems: 'center',
-        ...Platform.select({
-            ios: {
-                shadowColor: '#1C1C1E',
-                shadowOpacity: isDark ? 0.35 : 0.08,
-                shadowRadius: 12,
-                shadowOffset: { width: 0, height: 6 },
-            },
-            android: {
-                elevation: 3,
-            },
-        }),
-        ...(isDark && {
-            borderWidth: 1,
-            borderColor: colors.border,
-        }),
+        marginBottom: 14,
     },
-    iconContainer: {
-        marginBottom: 12,
-    },
-    titleText: {
+    title: {
+        fontSize: FontSize.size_lg,
+        fontWeight: '700',
         color: colors.textPrimary,
-        fontSize: FontSize.size_md || 16,
         fontFamily: FontFamily.sFProText,
-        fontWeight: '600',
-        marginBottom: 6,
         textAlign: 'center',
+        marginBottom: 8,
     },
-    errorText: {
+    text: {
+        fontSize: FontSize.size_md,
         color: colors.textSecondary,
-        fontSize: FontSize.size_sm || 14,
         fontFamily: FontFamily.sFProText,
-        marginBottom: 16,
         textAlign: 'center',
+        lineHeight: 22,
+        marginBottom: 16,
     },
-    buttonsContainer: {
-        width: '100%',
-        alignItems: 'center',
-        gap: 10,
+    description: {
+        fontSize: FontSize.size_sm,
+        color: colors.textSecondary,
+        fontFamily: FontFamily.sFProText,
+        textAlign: 'center',
+        lineHeight: 20,
+        marginBottom: 16,
+        marginTop: -8,
     },
     retryButton: {
-        backgroundColor: colors.primary,
+        minWidth: 180,
+        borderRadius: 12,
+        backgroundColor: isDark ? colors.primary : Color.purpleSoft,
         paddingHorizontal: 20,
-        paddingVertical: 8,
-        borderRadius: 8,
-        width: '100%',
+        paddingVertical: 14,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     retryButtonText: {
-        color: colors.textInverse,
-        fontFamily: FontFamily.sFProText,
+        color: '#ffffff',
+        fontSize: FontSize.size_md,
         fontWeight: '600',
-        textAlign: 'center',
+        fontFamily: FontFamily.sFProText,
     },
     secondaryButton: {
-        backgroundColor: 'transparent',
+        minWidth: 180,
+        marginTop: 10,
+        borderRadius: 12,
         paddingHorizontal: 20,
-        paddingVertical: 8,
-        borderRadius: 8,
+        paddingVertical: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
         borderWidth: 1,
-        borderColor: colors.primary,
-        width: '100%',
+        borderColor: isDark ? colors.border : '#e8eaf3',
+        backgroundColor: isDark ? colors.surfaceElevated : '#f6f7fb',
     },
     secondaryButtonText: {
-        color: colors.primary,
-        fontFamily: FontFamily.sFProText,
+        color: colors.textPrimary,
+        fontSize: FontSize.size_md,
         fontWeight: '600',
-        textAlign: 'center',
+        fontFamily: FontFamily.sFProText,
     },
 });
+
+export default ErrorState;

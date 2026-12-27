@@ -56,6 +56,7 @@ export const ProductSuggestions = ({ products, searchQuery, onProductPress }) =>
 
 const createStyles = (colors) => StyleSheet.create({
     container: {
+        flex: 1,
         width: '100%',
         marginTop: normalize(1),
         paddingHorizontal: normalize(35),

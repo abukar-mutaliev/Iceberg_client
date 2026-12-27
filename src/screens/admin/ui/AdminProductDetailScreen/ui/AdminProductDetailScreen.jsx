@@ -467,7 +467,7 @@ export const AdminProductDetailScreen = () => {
 
     if (!isInitialized || productLoading) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <LoadingState
                     message={!isInitialized ? 'Инициализация...' : 'Загрузка продукта...'}
                 />
@@ -477,12 +477,15 @@ export const AdminProductDetailScreen = () => {
 
     if (productError || (!displayProduct && !productLoading)) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <ErrorState
+                    title="Не удалось загрузить продукт"
                     message={productError || "Продукт не найден"}
                     description="Возможно, продукт был удален или у вас нет прав доступа"
-                    actionText="Обновить"
-                    onAction={handleRefreshData}
+                    buttonText="Повторить попытку"
+                    onRetry={handleRefreshData}
+                    onSecondary={handleGoBack}
+                    secondaryButtonText="Вернуться назад"
                 />
             </SafeAreaView>
         );
@@ -490,12 +493,12 @@ export const AdminProductDetailScreen = () => {
 
     if (!displayProduct || !displayData) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <ErrorState
-                    message="Ошибка загрузки продукта"
-                    description="Не удалось получить информацию о продукте"
-                    actionText="Вернуться назад"
-                    onAction={handleGoBack}
+                    title="Не удалось загрузить продукт"
+                    message="Не удалось получить информацию о продукте"
+                    onRetry={handleGoBack}
+                    buttonText="Вернуться назад"
                 />
             </SafeAreaView>
         );
@@ -506,7 +509,7 @@ export const AdminProductDetailScreen = () => {
     // === Основной рендер ===
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             {/* Заголовок с админскими действиями */}
             <AdminProductHeader
                 title={displayProduct.name}
@@ -583,6 +586,7 @@ export const AdminProductDetailScreen = () => {
                         availableStock={availableStock}
                         loading={stockLoading}
                         error={stockError}
+                        onRetry={refreshProductStock}
                         productId={productId}
                         productBasePrice={displayData?.boxPrice ? parseFloat(displayData.boxPrice) : (displayProduct?.boxPrice || (displayProduct?.price * (displayProduct?.itemsPerBox || 1)))}
                         canManagePrices={canManageWarehousePrices}
@@ -598,6 +602,7 @@ export const AdminProductDetailScreen = () => {
                         availableStock={availableStock}
                         loading={stockLoading}
                         error={stockError}
+                        onRetry={refreshProductStock}
                     />
                 )}
             </ScrollView>

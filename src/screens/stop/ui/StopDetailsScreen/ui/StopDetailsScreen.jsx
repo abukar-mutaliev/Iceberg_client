@@ -178,7 +178,7 @@ export const StopDetailsScreen = ({ navigation }) => {
     if (!stopId) {
         return (
             <ErrorState
-                icon={<IceCreamTruckIcon width={64} height={64} fill={isDark ? colors.primary : Color.blue2} />}
+                icon={<IceCreamTruckIcon width={28} height={28} fill={isDark ? colors.primary : Color.blue2} />}
                 title="Остановка не найдена"
                 message="Не указан идентификатор остановки"
                 onRetry={handleGoBack}
@@ -194,11 +194,11 @@ export const StopDetailsScreen = ({ navigation }) => {
 
         return (
             <ErrorState
-                icon={<IceCreamTruckIcon width={64} height={64} fill={isDark ? colors.primary : Color.blue2} />}
+                icon={<IceCreamTruckIcon width={28} height={28} fill={isDark ? colors.primary : Color.blue2} />}
                 title="Остановка недоступна"
                 message={errorMessage}
                 onRetry={handleRetry}
-                buttonText={retryCount < 3 ? "Повторить загрузку" : "Обновить данные"}
+                buttonText="Повторить попытку"
                 onSecondary={handleGoBack}
                 secondaryButtonText="Вернуться назад"
             />
@@ -208,11 +208,12 @@ export const StopDetailsScreen = ({ navigation }) => {
     if (error) {
         return (
             <ErrorState
-                icon={<IceCreamTruckIcon width={64} height={64} fill={isDark ? colors.primary : Color.blue2} />}
-                title="Ошибка загрузки"
-                message={error}
-                onRetry={handleGoBack}
-                buttonText="Вернуться назад"
+                icon={<IceCreamTruckIcon width={28} height={28} fill={isDark ? colors.primary : Color.blue2} />}
+                title="Не удалось загрузить остановку"
+                error={error}
+                onRetry={handleRefresh}
+                onSecondary={handleGoBack}
+                secondaryButtonText="Вернуться назад"
             />
         );
     }
@@ -306,7 +307,7 @@ export const StopDetailsScreen = ({ navigation }) => {
     );
 
     return (
-        <SafeAreaView style={styles.container} edges={['bottom']}>
+        <SafeAreaView style={styles.container} edges={[]}>
             <ThemedStatusBar />
             <StopDetailsContent
                 stop={localStop || stop}

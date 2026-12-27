@@ -9,7 +9,7 @@ import {
 } from './transitionConfigs';
 
 export const COMMON_CARD_STYLE = {
-    backgroundColor: '#ffffff',
+    backgroundColor: 'transparent',
     ...Platform.select({
         ios: {
             shadowColor: '#000',
@@ -31,7 +31,7 @@ export const createScreenOptions = (options = {}) => ({
 });
 
 export const PRODUCT_DETAIL_CARD_STYLE = {
-    backgroundColor: '#ffffff',
+    backgroundColor: 'transparent',
     ...Platform.select({
         ios: {
             shadowColor: '#000',

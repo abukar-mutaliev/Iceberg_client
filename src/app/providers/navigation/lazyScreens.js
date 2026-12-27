@@ -160,6 +160,14 @@ export const StaffOrdersScreen = lazyScreen(() =>
     import('@screens/order/ui/StaffOrdersScreen').then((mod) => ({ default: mod.StaffOrdersScreen }))
 );
 
+export const InvoiceListScreen = lazyScreen(() =>
+    import('@screens/invoice').then((mod) => ({ default: mod.InvoiceListScreen }))
+);
+
+export const InvoiceDetailScreen = lazyScreen(() =>
+    import('@screens/invoice').then((mod) => ({ default: mod.InvoiceDetailScreen }))
+);
+
 export const StockAlertsScreen = lazyScreen(() =>
     import('@screens/stockAlerts/ui/StockAlertsScreen').then((mod) => ({ default: mod.default }))
 );

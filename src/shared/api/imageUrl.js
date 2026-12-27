@@ -38,7 +38,11 @@ export const getImageUrl = (imagePath) => {
 
     const S3_UPLOADS_BASE = 'https://iceberg-uploads.hb.ru-msk.vkcloud-storage.ru';
     const storagePath = imagePath.replace(/^\/+/, '').replace(/^uploads\//, '');
-    if (storagePath.startsWith('warehouses/') || storagePath.startsWith('products/')) {
+    if (
+        storagePath.startsWith('warehouses/')
+        || storagePath.startsWith('products/')
+        || storagePath.startsWith('avatars/')
+    ) {
         return `${S3_UPLOADS_BASE}/${storagePath}`;
     }
 

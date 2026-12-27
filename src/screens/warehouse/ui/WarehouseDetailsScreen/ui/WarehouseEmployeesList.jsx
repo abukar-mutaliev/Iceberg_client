@@ -14,6 +14,7 @@ import { ProfileAvatar } from '@entities/profile/ui/ProfileAvatar';
 import { getImageUrl } from '@shared/api/api';
 import { PROCESSING_ROLE_LABELS } from '@entities/admin/lib/constants';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const WarehouseEmployeesList = ({ warehouseId, employees, loading, error }) => {
     const navigation = useNavigation();
@@ -51,9 +52,12 @@ export const WarehouseEmployeesList = ({ warehouseId, employees, loading, error 
         return (
             <View style={styles.container}>
                 <Text style={styles.title}>Сотрудники склада</Text>
-                <View style={styles.errorContainer}>
-                    <Text style={styles.errorText}>{error}</Text>
-                </View>
+                <ErrorState
+                    fill={false}
+                    showStatusBar={false}
+                    title="Не удалось загрузить сотрудников"
+                    error={error}
+                />
             </View>
         );
     }

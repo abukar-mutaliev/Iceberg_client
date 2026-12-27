@@ -64,6 +64,7 @@ export {
     selectOrdersStats,
     selectMyOrdersLoading,
     selectStaffOrdersLoading,
+    selectStaffOrdersError,
     selectOrderDetailsLoading,
     selectOrdersStatsLoading,
     selectOrderOperations,

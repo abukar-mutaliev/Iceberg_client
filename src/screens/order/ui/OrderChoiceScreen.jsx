@@ -27,6 +27,7 @@ import { fetchCart } from '@entities/cart';
 import { calculateItemsFromBoxes } from '@shared/utils/productBoxUtils';
 import { formatAmount, formatOrderNumber, formatAdditionalCost, formatEstimatedDate } from './orderChoice/orderChoice.format';
 import { createStyles } from './orderChoice/orderChoice.styles';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 import { AlternativeCard } from './orderChoice/AlternativeCard';
 import { ChoiceConfirmModal } from './orderChoice/ChoiceConfirmModal';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
@@ -920,7 +921,9 @@ export const OrderChoiceScreen = () => {
                             }))
                         });
                     } catch (cartError) {
-                        console.error('❌ Ошибка перезагрузки корзины:', cartError);
+                        if (cartError?.name !== 'ConditionError') {
+                            console.error('❌ Ошибка перезагрузки корзины:', cartError);
+                        }
                     }
                     
                     // Небольшая задержка для стабилизации состояния
@@ -1316,7 +1319,7 @@ export const OrderChoiceScreen = () => {
     // Состояние загрузки
     if (loading) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={colors.primary} />
@@ -1329,20 +1332,14 @@ export const OrderChoiceScreen = () => {
     // Состояние ошибки
     if (error) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
-                <View style={styles.errorContainer}>
-                    <Icon name="error-outline" size={80} color={colors.error} />
-                    <Text style={styles.errorTitle}>Ошибка загрузки</Text>
-                    <Text style={styles.errorText}>{error}</Text>
-                    <TouchableOpacity
-                        style={styles.retryButton}
-                        onPress={loadChoiceDetails}
-                    >
-                        <Icon name="refresh" size={20} color={colors.textInverse} />
-                        <Text style={styles.retryButtonText}>Попробовать снова</Text>
-                    </TouchableOpacity>
-                </View>
+                <ErrorState
+                    title="Не удалось загрузить предложение"
+                    error={error}
+                    onRetry={loadChoiceDetails}
+                    showStatusBar={false}
+                />
             </SafeAreaView>
         );
     }
@@ -1350,7 +1347,7 @@ export const OrderChoiceScreen = () => {
     // Состояние истекшего предложения
     if (isExpired) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <View style={styles.expiredContainer}>
                     <Icon name="access-time" size={80} color={colors.warning} />
@@ -1372,7 +1369,7 @@ export const OrderChoiceScreen = () => {
 
     // Основной рендер
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             
             {/* Заголовок */}

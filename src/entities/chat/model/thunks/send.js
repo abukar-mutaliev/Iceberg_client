@@ -1,10 +1,10 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import { Platform } from 'react-native';
-import * as ImageManipulator from 'expo-image-manipulator';
 import ChatApi from '@entities/chat/api/chatApi';
 import { waitForConnection } from '@shared/api/retryHelper';
 import { finishSendUnlessDeleted } from './sendSupport';
 import { enrichStopChatMessageFromStore } from '../../lib/enrichStopChatMessageFromStore';
+import { prepareChatImages } from '../../lib/prepareChatImage';
 
 const chatSliceActions = () => require('../slice');
 
@@ -127,12 +127,14 @@ async ({ roomId, voice, temporaryId, replyToId, retryCount = 0 }, { rejectWithVa
         }
 
         // Добавляем аудио файл
+        const voiceUri = voice.uri || '';
+        const voiceExt = String(voiceUri.split('.').pop() || 'm4a').toLowerCase();
         const audioFile = {
           uri: Platform.OS === 'android' 
-            ? (voice.uri?.startsWith('file://') ? voice.uri : `file://${voice.uri}`)
-            : voice.uri,
-          type: voice.type || 'audio/aac',
-          name: voice.name || `voice_${Date.now()}.aac`
+            ? (voiceUri.startsWith('file://') ? voiceUri : `file://${voiceUri}`)
+            : voiceUri,
+          type: voice.type || (voiceExt === 'caf' ? 'audio/x-caf' : 'audio/mp4'),
+          name: voice.name || `voice_${Date.now()}.${voiceExt === 'caf' ? 'caf' : 'm4a'}`
         };
 
         form.append('voice', audioFile);
@@ -250,17 +252,12 @@ export const sendText = createAsyncThunk(
       const RETRY_DELAYS = [1500, 3000, 6000];
       
       try {
-        const form = new FormData();
-        form.append('type', 'TEXT');
-        form.append('content', content);
-        if (replyToId) {
-          form.append('replyToId', replyToId.toString());
-        }
-        // Идемпотентный ключ для дедупликации на сервере — даже если ретрай
-        // создаст второй HTTP-запрос, сервер вернёт уже созданное сообщение.
-        if (temporaryId) {
-          form.append('temporaryId', temporaryId);
-        }
+        const payload = {
+          type: 'TEXT',
+          content,
+          ...(replyToId ? { replyToId } : {}),
+          ...(temporaryId ? { temporaryId } : {}),
+        };
         
         // Обновляем счётчик попыток в UI
         if (temporaryId && retryCount > 0) {
@@ -271,7 +268,7 @@ export const sendText = createAsyncThunk(
           }));
         }
         
-        const res = await ChatApi.sendMessage(roomId, form);
+        const res = await ChatApi.sendMessage(roomId, payload);
         const serverMessage = res?.data?.data?.message || res?.data?.message || res?.data?.data || res?.data;
         
         if (!serverMessage || !serverMessage.id) {
@@ -347,21 +344,17 @@ export const sendPoll = createAsyncThunk(
       const RETRY_DELAYS = [1500, 3000, 6000];
       
       try {
-        const form = new FormData();
-        form.append('type', 'POLL');
-        form.append('content', pollData.question);
-        form.append('pollData', JSON.stringify({
-          question: pollData.question,
-          options: pollData.options,
-          allowMultiple: pollData.allowMultiple,
-        }));
-        if (replyToId) {
-          form.append('replyToId', replyToId.toString());
-        }
-        // Идемпотентный ключ для дедупликации на сервере
-        if (temporaryId) {
-          form.append('temporaryId', temporaryId);
-        }
+        const payload = {
+          type: 'POLL',
+          content: pollData.question,
+          pollData: {
+            question: pollData.question,
+            options: pollData.options,
+            allowMultiple: pollData.allowMultiple,
+          },
+          ...(replyToId ? { replyToId } : {}),
+          ...(temporaryId ? { temporaryId } : {}),
+        };
         
         if (__DEV__) {
           console.log('📤 sendPoll: Отправка опроса', {
@@ -383,7 +376,7 @@ export const sendPoll = createAsyncThunk(
           }));
         }
         
-        const res = await ChatApi.sendMessage(roomId, form);
+        const res = await ChatApi.sendMessage(roomId, payload);
         const serverMessage = res?.data?.data?.message || res?.data?.message || res?.data?.data || res?.data;
         
         if (!serverMessage || !serverMessage.id) {
@@ -476,33 +469,7 @@ export const sendImages = createAsyncThunk(
           form.append('temporaryId', temporaryId);
         }
 
-        const preparedFiles = [];
-        for (let i = 0; i < files.length; i += 1) {
-          const f = files[i];
-          // iOS оставляет исходное имя из галереи (IMG_xxxx.HEIC), даже если
-          // пикер и манипулятор уже сохранили JPEG. Сервер смотрит на расширение.
-          const jpegName = `chat_${Date.now()}_${i}.jpg`;
-          try {
-            const uriToProcess = Platform.OS === 'android' && f.uri && !/^(file|content|https?):\/\//.test(f.uri)
-                ? `file://${f.uri}`
-                : f.uri;
-            const result = await ImageManipulator.manipulateAsync(
-                uriToProcess,
-                [{ resize: { width: 1200 } }],
-                { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
-            );
-            preparedFiles.push({ uri: result.uri, name: jpegName, type: 'image/jpeg' });
-          } catch {
-            const mime = String(f.mimeType || f.type || '').toLowerCase();
-            const isPng = mime === 'image/png';
-            const isWebp = mime === 'image/webp';
-            preparedFiles.push({
-              uri: f.uri,
-              name: isPng ? `chat_${Date.now()}_${i}.png` : isWebp ? `chat_${Date.now()}_${i}.webp` : jpegName,
-              type: isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg',
-            });
-          }
-        }
+        const preparedFiles = await prepareChatImages(files);
 
         preparedFiles.forEach((file, idx) => {
           form.append('images', file);
@@ -611,10 +578,7 @@ export const sendProduct = createAsyncThunk(
     'chat/sendProduct',
     async ({ roomId, productId }, { rejectWithValue }) => {
       try {
-        const form = new FormData();
-        form.append('type', 'PRODUCT');
-        form.append('productId', String(productId));
-        const res = await ChatApi.sendMessage(roomId, form);
+        const res = await ChatApi.sendMessage(roomId, { type: 'PRODUCT', productId });
         return res?.data?.data || res?.data;
       } catch (e) {
         const apiMsg = e?.response?.data?.message;
@@ -633,10 +597,7 @@ export const sendStop = createAsyncThunk(
     'chat/sendStop',
     async ({ roomId, stopId }, { rejectWithValue, getState }) => {
       try {
-        const form = new FormData();
-        form.append('type', 'STOP');
-        form.append('stopId', String(stopId));
-        const res = await ChatApi.sendMessage(roomId, form);
+        const res = await ChatApi.sendMessage(roomId, { type: 'STOP', stopId });
         const payload = res?.data?.data || res?.data;
         const rootState = getState();
         if (!payload || typeof payload !== 'object') return payload;
@@ -661,10 +622,7 @@ export const sendWarehouse = createAsyncThunk(
     'chat/sendWarehouse',
     async ({ roomId, warehouseId }, { rejectWithValue }) => {
       try {
-        const form = new FormData();
-        form.append('type', 'WAREHOUSE');
-        form.append('warehouseId', String(warehouseId));
-        const res = await ChatApi.sendMessage(roomId, form);
+        const res = await ChatApi.sendMessage(roomId, { type: 'WAREHOUSE', warehouseId });
         return res?.data?.data || res?.data;
       } catch (e) {
         return rejectWithValue(e.message || 'Ошибка отправки склада');
@@ -676,12 +634,12 @@ export const sendContact = createAsyncThunk(
     'chat/sendContact',
     async ({ roomId, contactUserId, temporaryId, replyToId }, { rejectWithValue, getState }) => {
       try {
-        const form = new FormData();
-        form.append('type', 'CONTACT');
-        form.append('contactUserId', String(contactUserId));
-        if (replyToId) form.append('replyToId', String(replyToId));
-        if (temporaryId) form.append('temporaryId', temporaryId);
-        const res = await ChatApi.sendMessage(roomId, form);
+        const res = await ChatApi.sendMessage(roomId, {
+          type: 'CONTACT',
+          contactUserId,
+          ...(replyToId ? { replyToId } : {}),
+          ...(temporaryId ? { temporaryId } : {}),
+        });
         const serverMessage = res?.data?.data?.message || res?.data?.message || res?.data?.data || res?.data;
         return finishSendUnlessDeleted(getState, temporaryId, serverMessage);
       } catch (e) {

@@ -13,6 +13,7 @@ import {
     selectActiveStaffOrders,
     selectHistoryStaffOrders,
     selectWaitingStockStaffOrders,
+    selectStaffOrdersError,
     setLocalOrderAction, 
     clearLocalOrderAction, 
     updateOrderInList, 
@@ -84,6 +85,7 @@ export const useStaffOrdersScreen = () => {
     const activeOrders = useSelector(selectActiveStaffOrders);
     const historyOrders = useSelector(selectHistoryStaffOrders);
     const waitingOrders = useSelector(selectWaitingStockStaffOrders);
+    const ordersError = useSelector(selectStaffOrdersError);
     
     const localOrderActions = useSelector(selectLocalOrderActions);
     const { downloadInvoice, updateStatus, completeOrderStage, takeOrder, releaseOrder, cancelOrderById } = useOrders();
@@ -771,6 +773,7 @@ export const useStaffOrdersScreen = () => {
         // Данные
         staffOrders: stableStaffOrders,
         filteredOrders: stableFilteredOrders,
+        ordersError,
         waitingStockCount,
         isLoading,
         isRefreshing: localRefreshing,

@@ -3,13 +3,14 @@ import { StyleSheet, ScrollView, View, ActivityIndicator, Text, StatusBar } from
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { ProfileInfo, InstagramProfileButton } from "@features/profile";
+import { ProfileInfo } from "@features/profile";
 import { ProfileHeader } from "@widgets/ProfileHeader";
 import { fetchProfile, selectProfileLoading, selectProfile, selectProfileError, clearProfile } from '@entities/profile';
 import { fetchOrderCounts } from '@entities/order';
 import { normalize } from '@shared/lib/normalize';
 import { useAuth } from "@entities/auth/hooks/useAuth";
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const ProfileScreen = ({ onProductPress }) => {
     const navigation = useNavigation();
@@ -92,10 +93,27 @@ export const ProfileScreen = ({ onProductPress }) => {
         ])
     );
 
+    if (isAuthenticated && profileError && !profile && !isProfileLoading) {
+        return (
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
+                <StatusBar barStyle={colors.statusBarStyle} />
+                <ErrorState
+                    title="Не удалось загрузить профиль"
+                    error={profileError}
+                    onRetry={() => {
+                        profileRequestSent.current = false;
+                        dispatch(fetchProfile());
+                    }}
+                    showStatusBar={false}
+                />
+            </SafeAreaView>
+        );
+    }
+
     // Полный спиннер только при первой загрузке без данных в сторе
     if (isInitialLoading && isProfileLoading && !profile) {
         return (
-            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={styles.loadingText}>Загрузка профиля...</Text>
@@ -124,7 +142,6 @@ export const ProfileScreen = ({ onProductPress }) => {
                         key={`profile-info-${screenKey}`}
                     />
                 </View>
-                <InstagramProfileButton />
             </ScrollView>
         </SafeAreaView>
     );
@@ -140,7 +157,6 @@ const createStyles = (colors) => StyleSheet.create({
         flex: 1,
     },
     content: {
-        flexGrow: 1,
         marginTop: normalize(8),
     },
     scrollContent: {

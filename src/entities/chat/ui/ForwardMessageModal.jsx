@@ -20,6 +20,7 @@ import { useTheme } from '@shared/theme/ThemeProvider';
 import { AssistantAvatar } from '@entities/chat/ui/AssistantAvatar';
 import { ASSISTANT_CHAT_TITLE } from '@entities/chat/lib/assistantConstants';
 import { isAssistantRoom, isAssistantUser } from '@entities/chat/lib/isAssistantRoom';
+import { resolveIsSuperAdmin } from '@entities/auth/lib/isSuperAdminUser';
 
 export const ForwardMessageModal = ({ visible, onClose, onForward, message }) => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -33,6 +34,7 @@ export const ForwardMessageModal = ({ visible, onClose, onForward, message }) =>
     const currentUserId = useSelector((state) => state.auth?.user?.id);
     const currentUserRole = useSelector((state) => state.auth?.user?.role);
     const currentUser = useSelector((state) => state.auth?.user);
+    const profileData = useSelector((state) => state.profile?.data);
     const participantsById = useSelector((s) => s.chat?.participants?.byUserId || {});
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
@@ -182,17 +184,16 @@ export const ForwardMessageModal = ({ visible, onClose, onForward, message }) =>
         return () => clearTimeout(debounce);
     }, [searchQuery, currentUserId]);
 
-    // Проверяем, является ли пользователь суперадмином
+    // После refresh токена auth.user часто без admin.isSuperAdmin — берём ещё profile.
     const isSuperAdmin = useMemo(() => {
-        return currentUser?.role === 'ADMIN' && 
-               (currentUser?.admin?.isSuperAdmin || currentUser?.profile?.isSuperAdmin || currentUser?.isSuperAdmin);
-    }, [currentUser]);
+        return resolveIsSuperAdmin(currentUser, profileData);
+    }, [currentUser, profileData]);
 
     // Функция для проверки, является ли пользователь админом комнаты
     const isRoomAdmin = useCallback((room) => {
-        if (!room?.participants || !currentUserId) return false;
+        if (!room?.participants || currentUserId == null) return false;
         const currentParticipant = room.participants.find(p =>
-            (p?.userId ?? p?.user?.id) === currentUserId
+            Number(p?.userId ?? p?.user?.id) === Number(currentUserId)
         );
         return currentParticipant?.role === 'ADMIN' || currentParticipant?.role === 'OWNER';
     }, [currentUserId]);
@@ -272,7 +273,8 @@ export const ForwardMessageModal = ({ visible, onClose, onForward, message }) =>
             return false;
         }).filter(room => {
             if (!searchQuery.trim()) return true;
-            return room?.name?.toLowerCase().includes(query);
+            const channelName = String(room?.title || room?.name || '').toLowerCase();
+            return channelName.includes(query);
         });
 
         return {
@@ -299,72 +301,87 @@ export const ForwardMessageModal = ({ visible, onClose, onForward, message }) =>
         return selectedItems.has(itemKey);
     };
 
-    const handleForward = async () => {
-        if (selectedItems.size === 0 || !onForward) return;
+    const resetModalState = useCallback(() => {
+        setSelectedItems(new Set());
+        setSearchQuery('');
+        setSearchedUsers([]);
+        setIsForwarding(false);
+    }, []);
 
-        setIsForwarding(true);
-        try {
-            // Разделяем выбранные элементы на комнаты и пользователей
-            const roomIds = [];
-            const userIds = [];
-
-            selectedItems.forEach(itemKey => {
-                const [type, id] = itemKey.split('_');
-                if (type === 'room') {
-                    roomIds.push(parseInt(id, 10));
-                } else if (type === 'user') {
-                    userIds.push(parseInt(id, 10));
-                }
-            });
-
-            // Для пользователей создаем или находим личные чаты
-            for (const userId of userIds) {
-                try {
-                    // Проверяем, есть ли уже личный чат с этим пользователем
-                    const existingRoom = rooms.find(room => {
-                        if (room?.type !== 'DIRECT') return false;
-                        
-                        return room.participants?.some(p => 
-                            (p?.userId ?? p?.user?.id) === userId
-                        );
-                    });
-
-                    if (existingRoom) {
-                        const roomId = existingRoom.id;
-                        if (!roomIds.includes(roomId)) {
-                            roomIds.push(roomId);
-                        }
-                    } else {
-                        // Создаем новый личный чат
-                        const formData = new FormData();
-                        formData.append('type', 'DIRECT');
-                        formData.append('members', JSON.stringify([userId]));
-                        
-                        const response = await ChatApi.createRoom(formData);
-                        const newRoom = response?.data?.data?.room || response?.data?.room;
-                        if (newRoom?.id) {
-                            roomIds.push(newRoom.id);
-                        }
-                    }
-                } catch (error) {
-                    console.error('Error creating direct chat:', error);
-                }
-            }
-
-            // Пересылаем сообщение во все комнаты
-            if (roomIds.length > 0) {
-                await onForward(roomIds);
-            }
-
-            setSelectedItems(new Set());
-            setSearchQuery('');
-            setSearchedUsers([]);
-            onClose();
-        } catch (error) {
-            console.error('Error forwarding message:', error);
-        } finally {
-            setIsForwarding(false);
+    useEffect(() => {
+        if (!visible) {
+            resetModalState();
         }
+    }, [visible, resetModalState]);
+
+    const handleForward = () => {
+        if (selectedItems.size === 0 || !onForward || isForwarding) return;
+
+        // Разделяем выбранные элементы на комнаты и пользователей
+        const roomIds = [];
+        const userIds = [];
+
+        selectedItems.forEach(itemKey => {
+            const [type, id] = itemKey.split('_');
+            if (type === 'room') {
+                roomIds.push(parseInt(id, 10));
+            } else if (type === 'user') {
+                userIds.push(parseInt(id, 10));
+            }
+        });
+
+        const roomsSnapshot = rooms;
+        resetModalState();
+        onClose();
+
+        if (userIds.length === 0) {
+            if (roomIds.length > 0) {
+                onForward(roomIds);
+            }
+            return;
+        }
+
+        // Создание личных чатов идёт в фоне, окно уже закрыто.
+        (async () => {
+            try {
+                for (const userId of userIds) {
+                    try {
+                        const existingRoom = roomsSnapshot.find(room => {
+                            if (room?.type !== 'DIRECT') return false;
+
+                            return room.participants?.some(p =>
+                                (p?.userId ?? p?.user?.id) === userId
+                            );
+                        });
+
+                        if (existingRoom) {
+                            const existingRoomId = existingRoom.id;
+                            if (!roomIds.includes(existingRoomId)) {
+                                roomIds.push(existingRoomId);
+                            }
+                        } else {
+                            const formData = new FormData();
+                            formData.append('type', 'DIRECT');
+                            formData.append('members', JSON.stringify([userId]));
+
+                            const response = await ChatApi.createRoom(formData);
+                            const newRoom = response?.data?.data?.room || response?.data?.room;
+                            if (newRoom?.id) {
+                                roomIds.push(newRoom.id);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error creating direct chat:', error);
+                    }
+                }
+
+                if (roomIds.length > 0) {
+                    await onForward(roomIds);
+                }
+            } catch (error) {
+                console.error('Error forwarding message:', error);
+            }
+        })();
     };
 
     const getRoomName = (room) => {

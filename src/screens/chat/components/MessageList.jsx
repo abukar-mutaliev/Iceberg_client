@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useMemo, memo, useState, useEffect } from 'react';
 import { FlatList, View, Text, StyleSheet, TouchableWithoutFeedback, Animated, Easing, Platform } from 'react-native';
 import { SwipeableMessageBubble } from '@entities/chat';
+import { hideSameRoomForwardLabels } from '@entities/chat/lib/hideSameRoomForwardLabels';
 import { AppSurveyChatModal } from '@features/help/ui/AppSurveyChatModal';
 import { useTheme } from '@shared/theme/ThemeProvider';
 
@@ -349,6 +350,7 @@ const MessageItem = memo(({
     prevProps.pressedMessageId === nextProps.pressedMessageId &&
     prevProps.isRetrying === nextProps.isRetrying &&
     prevProps.item.status === nextProps.item.status &&
+    prevProps.item.originalMessageId === nextProps.item.originalMessageId &&
     prevProps.activeSwipeId === nextProps.activeSwipeId &&
     prevProps.isDeleting === nextProps.isDeleting &&
     prevProps.reactionsRenderTick === nextProps.reactionsRenderTick
@@ -407,9 +409,13 @@ export const MessageList = memo(({
   const styles = useListStyles();
   const isLoadingMoreRef = useRef(false);
   const [activeSwipeId, setActiveSwipeId] = useState(null);
+  const displayMessages = useMemo(
+    () => hideSameRoomForwardLabels(messages),
+    [messages]
+  );
   const visibleMessages = useMemo(
-    () => messages.filter((message) => !hiddenMessageIds.has(message.id)),
-    [messages, hiddenMessageIds]
+    () => displayMessages.filter((message) => !hiddenMessageIds.has(message.id)),
+    [displayMessages, hiddenMessageIds]
   );
   const listItems = useMemo(() => {
     const items = [];

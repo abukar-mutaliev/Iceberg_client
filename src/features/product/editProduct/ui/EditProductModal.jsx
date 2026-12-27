@@ -199,6 +199,7 @@ export const EditProductModal = React.memo(({ visible, onClose, product, onSave 
             availableStock={availableStock}
             loading={stockLoading}
             error={stockError}
+            onRetry={refreshProductStock}
             productId={product.id}
             productBasePrice={getProductBasePrice(formData)}
             canManagePrices={form.canSetWarehousePrice}

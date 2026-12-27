@@ -23,6 +23,7 @@ import IconEdit from '@shared/ui/Icon/Profile/IconEdit';
 import EmployeeDistrictsModal from "@entities/user/ui/EmployeeDistrictsModal/ui/EmployeeDistrictsModal";
 import { EmployeeWarehouseModal } from "@entities/user/ui/EmployeeWarehouseModal";
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const EmployeeManagementScreen = () => {
     const navigation = useNavigation();
@@ -34,6 +35,7 @@ export const EmployeeManagementScreen = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [loadError, setLoadError] = useState(null);
     
     // Состояние для модального окна районов
     const [districtsModalVisible, setDistrictsModalVisible] = useState(false);
@@ -56,13 +58,14 @@ export const EmployeeManagementScreen = () => {
     const loadEmployees = async () => {
         try {
             setIsLoading(true);
+            setLoadError(null);
             const response = await employeeApi.getAllEmployees();
             const employeesData = response.data?.employees || [];
             setEmployees(employeesData);
             setFilteredEmployees(employeesData);
         } catch (error) {
             console.error('Ошибка загрузки сотрудников:', error);
-            Alert.alert('Ошибка', 'Не удалось загрузить список сотрудников');
+            setLoadError(error);
         } finally {
             setIsLoading(false);
         }
@@ -225,7 +228,7 @@ export const EmployeeManagementScreen = () => {
     );
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             <AdminHeader
                 title="Районы сотрудников"
@@ -253,6 +256,13 @@ export const EmployeeManagementScreen = () => {
                     <ActivityIndicator size="large" color={colors.primary} />
                     <Text style={styles.loadingText}>Загрузка сотрудников...</Text>
                 </View>
+            ) : loadError && employees.length === 0 ? (
+                <ErrorState
+                    title="Не удалось загрузить сотрудников"
+                    error={loadError}
+                    onRetry={loadEmployees}
+                    showStatusBar={false}
+                />
             ) : (
                 <FlatList
                     data={filteredEmployees}

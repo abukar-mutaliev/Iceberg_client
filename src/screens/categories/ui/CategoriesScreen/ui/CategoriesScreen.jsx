@@ -10,11 +10,12 @@ import {
     TouchableOpacity,
     Pressable
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { CategoryIcon } from '@entities/category/ui/CategoryIcon';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const scale = SCREEN_WIDTH / 440;
@@ -122,6 +123,7 @@ const SimpleCategoryCard = ({ category, onPress, styles, isDark }) => {
 export const CategoriesScreen = ({ navigation }) => {
     const dispatch = useDispatch();
     const { colors, isDark } = useTheme();
+    const insets = useSafeAreaInsets();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
     const categories = useSelector((state) => {
@@ -239,22 +241,12 @@ export const CategoriesScreen = ({ navigation }) => {
 
         if (error) {
             return (
-                <View style={styles.errorContainer}>
-                    <Text style={styles.errorText}>
-                        Ошибка загрузки категорий
-                    </Text>
-                    <Text style={styles.errorSubtext}>
-                        {typeof error === 'string' ? error : 'Неизвестная ошибка'}
-                    </Text>
-                    <TouchableOpacity
-                        style={styles.retryButton}
-                        onPress={handleRetry}
-                    >
-                        <Text style={styles.retryButtonText}>
-                            Повторить
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+                <ErrorState
+                    title="Не удалось загрузить категории"
+                    error={error}
+                    onRetry={handleRetry}
+                    showStatusBar={false}
+                />
             );
         }
 
@@ -279,7 +271,10 @@ export const CategoriesScreen = ({ navigation }) => {
         return (
             <ScrollView
                 style={styles.scrollView}
-                contentContainerStyle={styles.contentContainer}
+                contentContainerStyle={[
+                    styles.contentContainer,
+                    { paddingBottom: 80 + normalize(20) + insets.bottom },
+                ]}
                 showsVerticalScrollIndicator={false}
             >
                 {chunkedCategories.map((row, rowIndex) => (
@@ -303,7 +298,7 @@ export const CategoriesScreen = ({ navigation }) => {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <ThemedStatusBar />
             <View style={styles.header}>
                 <TouchableOpacity
@@ -358,7 +353,6 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     },
     contentContainer: {
         paddingHorizontal: normalize(16),
-        paddingBottom: normalize(20),
         paddingTop: normalize(16),
     },
     categoryRow: {

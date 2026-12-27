@@ -26,6 +26,7 @@ import {
 import { clearProductsCache } from '@entities/product/model/slice';
 import { clearProductStocks } from '@entities/warehouse/model/slice';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 /**
  * Экран деталей возврата товара
@@ -131,7 +132,7 @@ export const ProductReturnDetailScreen = () => {
   // Рендер загрузки
   if (loading && !returnDetail) {
     return (
-      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Color.purpleSoft} />
           <Text style={styles.loadingText}>Загрузка...</Text>
@@ -143,29 +144,25 @@ export const ProductReturnDetailScreen = () => {
   // Рендер ошибки
   if (error && !returnDetail) {
     return (
-      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorIcon}>⚠️</Text>
-          <Text style={styles.errorTitle}>Ошибка загрузки</Text>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable style={styles.retryButton} onPress={refresh}>
-            <Text style={styles.retryButtonText}>Попробовать снова</Text>
-          </Pressable>
-        </View>
+      <SafeAreaView style={styles.container} edges={['left', 'right']}>
+        <ErrorState
+          title="Не удалось загрузить возврат"
+          error={error}
+          onRetry={refresh}
+        />
       </SafeAreaView>
     );
   }
 
   if (!returnDetail) {
     return (
-      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorIcon}>❌</Text>
-          <Text style={styles.errorTitle}>Возврат не найден</Text>
-          <Pressable style={styles.retryButton} onPress={() => navigation.goBack()}>
-            <Text style={styles.retryButtonText}>Вернуться назад</Text>
-          </Pressable>
-        </View>
+      <SafeAreaView style={styles.container} edges={['left', 'right']}>
+        <ErrorState
+          title="Возврат не найден"
+          message="Возврат не найден"
+          onRetry={() => navigation.goBack()}
+          buttonText="Вернуться назад"
+        />
       </SafeAreaView>
     );
   }
@@ -174,7 +171,7 @@ export const ProductReturnDetailScreen = () => {
   const requestDate = formatDate(returnDetail.requestedAt, true);
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Заголовок */}
         <View style={styles.header}>

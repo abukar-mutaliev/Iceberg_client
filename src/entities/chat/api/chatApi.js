@@ -13,9 +13,9 @@ const ChatApi = {
 
   getOrCreateProductRoom: (productId) => chatApiModule.post(`/rooms/product/${productId}`),
 
-  openSupportRoom: () => chatApiModule.post('/support'),
+  openSupportRoom: (payload = {}) => chatApiModule.post('/support', payload),
 
-  handoffAssistantToSupport: () => chatApiModule.post('/support/handoff'),
+  handoffAssistantToSupport: (payload = {}) => chatApiModule.post('/support/handoff', payload),
 
   reportOffAppPayment: (payload) => chatApiModule.post('/support/report', payload),
 
@@ -29,7 +29,16 @@ const ChatApi = {
 
   revokeAdmin: (roomId, userId) => chatApiModule.delete(`/rooms/${roomId}/admins/${userId}`),
 
-  sendMessage: (roomId, form) => chatApiModule.post(`/rooms/${roomId}/messages`, form, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  sendMessage: (roomId, payload) => {
+    const isFormData = payload && (
+      (typeof FormData !== 'undefined' && payload instanceof FormData) ||
+      Array.isArray(payload._parts)
+    );
+    if (isFormData) {
+      return chatApiModule.post(`/rooms/${roomId}/messages`, payload, { headers: { 'Content-Type': 'multipart/form-data' } });
+    }
+    return chatApiModule.post(`/rooms/${roomId}/messages`, payload, { headers: { 'Content-Type': 'application/json' } });
+  },
 
   // ИИ-помощник: вопрос обрабатывается на сервере (БД → FAQ → GigaChat → оператор).
   // productId (опционально) — вопрос о конкретном товаре (карточка репостится в чат).

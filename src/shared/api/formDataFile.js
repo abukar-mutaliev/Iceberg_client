@@ -49,11 +49,12 @@ export const describeLocalImage = (imageObj, index) => {
  * Объект { uri, name, type } даёт ошибку "Unsupported FormDataPart implementation".
  */
 export const isHeicImage = ({ uri, name, type } = {}) => {
-    const pathHint = `${name || ''} ${String(uri || '').split('/').pop() || ''}`.toLowerCase();
-    if (pathHint.includes('.heic') || pathHint.includes('.heif')) return true;
-    if (/\.(jpe?g|png|webp)(\?|$)/.test(pathHint)) return false;
     const mime = String(type || '').toLowerCase();
-    return mime === 'image/heic' || mime === 'image/heif';
+    if (mime === 'image/heic' || mime === 'image/heif' || mime === 'image/heic-sequence') {
+        return true;
+    }
+    const pathHint = `${name || ''} ${String(uri || '').split('/').pop() || ''}`.toLowerCase();
+    return pathHint.includes('.heic') || pathHint.includes('.heif');
 };
 
 /**
@@ -71,6 +72,29 @@ export const ensureJpegUploadFile = async (file) => {
     const baseName = String(file.name || 'image')
         .replace(/\.(heic|heif)$/i, '')
         .replace(/\.(jpe?g|png|webp)$/i, '');
+
+    return {
+        ...file,
+        uri: result.uri,
+        name: `${baseName || 'image'}.jpg`,
+        type: 'image/jpeg',
+    };
+};
+
+/**
+ * Аватар с iOS часто остаётся HEIC даже с именем .jpg.
+ * Перед загрузкой всегда перекодируем файл в настоящий JPEG.
+ */
+export const forceJpegUploadFile = async (file) => {
+    if (!file?.uri) return file;
+
+    const result = await ImageManipulator.manipulateAsync(
+        file.uri,
+        [],
+        { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG }
+    );
+    const baseName = String(file.name || 'image')
+        .replace(/\.(heic|heif|jpe?g|png|webp)$/i, '');
 
     return {
         ...file,

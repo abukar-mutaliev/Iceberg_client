@@ -38,6 +38,10 @@ export const PERMISSIONS = {
     ORDER_UPDATE: 'order:update',
     ORDER_DELETE: 'order:delete',
 
+    // Приёмка по накладной. Сотрудникам не выдано: чтобы пустить их позже,
+    // добавьте это право в EMPLOYEE и роль EMPLOYEE в серверный INVOICE_INTAKE_ROLES.
+    INVOICE_INTAKE: 'invoice:intake',
+
     // Системные разрешения
     VIEW_STATISTICS: 'system:view-statistics',
     VIEW_REPORTS: 'system:view-reports',
@@ -93,6 +97,7 @@ export const ROLE_PERMISSIONS = {
         PERMISSIONS.ORDER_VIEW,
         PERMISSIONS.ORDER_UPDATE,
         PERMISSIONS.ORDER_DELETE,
+        PERMISSIONS.INVOICE_INTAKE,
         PERMISSIONS.VIEW_STATISTICS,
         PERMISSIONS.VIEW_REPORTS,
     ],

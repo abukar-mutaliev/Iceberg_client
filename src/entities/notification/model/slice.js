@@ -29,7 +29,7 @@ export const fetchUnreadCount = createAsyncThunk(
     async (_, { rejectWithValue }) => {
         try {
             const response = await notificationApi.getUnreadCount();
-            return response.data?.data?.count || 0;
+            return response?.data?.count ?? response?.data?.data?.count ?? 0;
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Ошибка загрузки количества уведомлений');
         }
@@ -42,11 +42,18 @@ export const fetchNotifications = createAsyncThunk(
     async (params = {}, { rejectWithValue }) => {
         try {
             const response = await notificationApi.getAllNotifications(params);
+            const pagination = response?.pagination || response?.data?.pagination || {};
+            const currentPage = pagination.currentPage || pagination.page || 1;
+            const totalPages = pagination.pages || pagination.totalPages || 1;
+            const notifications = Array.isArray(response?.data)
+                ? response.data
+                : (response?.data?.data || []);
+
             return {
-                notifications: response.data?.data || [],
-                pagination: response.data?.pagination || {},
-                hasNextPage: response.data?.pagination?.hasNextPage || false,
-                currentPage: response.data?.pagination?.currentPage || 1,
+                notifications,
+                pagination,
+                hasNextPage: pagination.hasNextPage ?? currentPage < totalPages,
+                currentPage,
             };
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Ошибка загрузки уведомлений');

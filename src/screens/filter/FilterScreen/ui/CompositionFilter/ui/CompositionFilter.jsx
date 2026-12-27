@@ -102,7 +102,7 @@ export const CompositionFilter = ({ compositions = [], onChange }) => {
                 visible={modalVisible}
                 onRequestClose={() => setModalVisible(false)}
             >
-                <SafeAreaView style={styles.modalContainer}>
+                <SafeAreaView style={styles.modalContainer} edges={['top', 'left', 'right']}>
                     <View style={styles.modalHeader}>
                         <TouchableOpacity
                             onPress={() => setModalVisible(false)}

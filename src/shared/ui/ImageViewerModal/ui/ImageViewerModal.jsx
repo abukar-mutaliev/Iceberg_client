@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import {
   View,
-  TouchableOpacity,
   StyleSheet,
   StatusBar,
   Text,
@@ -12,24 +11,87 @@ import {
   Modal,
   FlatList,
   Animated,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   PanGestureHandler,
+  PinchGestureHandler,
   State,
   FlatList as GestureFlatList,
   GestureHandlerRootView,
+  TouchableOpacity,
 } from 'react-native-gesture-handler';
 import { MoreVertical, Download, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import Constants from 'expo-constants';
 
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Asset, getPermissionsAsync, requestPermissionsAsync } from 'expo-media-library';
+import { saveToLibraryAsync } from 'expo-media-library/legacy';
 import * as FileSystem from 'expo-file-system/legacy';
 
 import { getImageUrl } from '@shared/api/api';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+const writableDirectory = () => FileSystem.documentDirectory || FileSystem.cacheDirectory;
+
+const extensionFromUri = (sourceUri) => {
+  const cleanUri = String(sourceUri || '').split('?')[0];
+  const match = cleanUri.match(/\.([a-z0-9]+)$/i);
+  return match ? match[1].toLowerCase() : '';
+};
+
+const readFileHeader = async (fileUri) => {
+  try {
+    const base64Header = await FileSystem.readAsStringAsync(fileUri, {
+      encoding: FileSystem.EncodingType.Base64,
+      length: 32,
+      position: 0,
+    });
+    return atob(base64Header);
+  } catch {
+    return '';
+  }
+};
+
+const detectImageKind = (header) => {
+  if (!header) return 'unknown';
+  if (header.charCodeAt(0) === 0xff && header.charCodeAt(1) === 0xd8) return 'jpeg';
+  if (header.charCodeAt(0) === 0x89 && header.slice(1, 4) === 'PNG') return 'png';
+  if (header.startsWith('GIF8')) return 'gif';
+  if (header.length >= 12 && header.slice(0, 4) === 'RIFF' && header.slice(8, 12) === 'WEBP') {
+    return 'webp';
+  }
+  if (header.length >= 8 && header.slice(4, 8) === 'ftyp') return 'heic';
+  return 'unknown';
+};
+
+/**
+ * Photos на iPad не импортирует webp и файл из Cache с «чужим» расширением.
+ * Для галереи оставляем gif как есть, остальное приводим к обычному JPEG.
+ */
+const prepareForPhotoLibrary = async (localUri) => {
+  const header = await readFileHeader(localUri);
+  const kind = detectImageKind(header);
+  const extension = extensionFromUri(localUri);
+
+  if (kind === 'gif' || extension === 'gif') {
+    if (extension === 'gif') {
+      return { uri: localUri, extraCleanup: false };
+    }
+    const dest = `${writableDirectory()}img_${Date.now()}.gif`;
+    await FileSystem.copyAsync({ from: localUri, to: dest });
+    return { uri: dest, extraCleanup: true };
+  }
+
+  const converted = await manipulateAsync(localUri, [], {
+    compress: 0.92,
+    format: SaveFormat.JPEG,
+  });
+  return { uri: converted.uri, extraCleanup: true };
+};
 
 /* ───────────────────────────── Overlay ───────────────────────────── */
 
@@ -45,6 +107,7 @@ const ViewerOverlay = ({
 
   const [menuVisible, setMenuVisible] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState(null);
 
   const uri = images[currentIndex];
 
@@ -52,11 +115,16 @@ const ViewerOverlay = ({
     setMenuVisible(false);
   }, [currentIndex]);
 
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(null), 2600);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   const getTempImagePath = useCallback((sourceUri) => {
-    const cleanUri = sourceUri.split('?')[0];
-    const match = cleanUri.match(/\.(jpg|jpeg|png|webp|gif|heic|heif)$/i);
-    const extension = match ? match[0].toLowerCase() : '.jpg';
-    return `${FileSystem.cacheDirectory}img_${Date.now()}${extension}`;
+    const extension = extensionFromUri(sourceUri);
+    const safeExtension = extension ? `.${extension}` : '.jpg';
+    return `${writableDirectory()}img_${Date.now()}${safeExtension}`;
   }, []);
 
   const prepareImageForSaving = useCallback(async (sourceUri) => {
@@ -91,30 +159,62 @@ const ViewerOverlay = ({
       return { status: 'granted', granted: true };
     }
 
-    const currentPermission = await getPermissionsAsync(true, ['photo']);
+    const currentPermission = await getPermissionsAsync(true);
 
-    if (currentPermission.granted) {
+    if (currentPermission.granted || currentPermission.status === 'denied') {
       return currentPermission;
     }
 
-    return requestPermissionsAsync(true, ['photo']);
+    // На iPad системный диалог доступа, открытый из модалки, часто не появляется.
+    // saveToLibraryAsync сам запрашивает разрешение «Добавить фото».
+    if (Platform.isPad) {
+      return currentPermission;
+    }
+
+    return requestPermissionsAsync(true);
   }, []);
 
   const saveImage = async () => {
-    let preparedImage = null;
+    const filesToCleanup = [];
 
     try {
+      if (!uri) {
+        throw new Error('Изображение не найдено');
+      }
+
       setLoading(true);
       setMenuVisible(false);
+      setNotice(null);
 
-      preparedImage = await prepareImageForSaving(uri);
-      await saveToGallery(preparedImage.localUri);
+      const preparedImage = await prepareImageForSaving(uri);
+      if (preparedImage.shouldCleanup) {
+        filesToCleanup.push(preparedImage.localUri);
+      }
+
+      let fileToSave = preparedImage.localUri;
+      if (Platform.OS === 'ios') {
+        try {
+          const compatible = await prepareForPhotoLibrary(preparedImage.localUri);
+          fileToSave = compatible.uri;
+          if (compatible.extraCleanup && compatible.uri !== preparedImage.localUri) {
+            filesToCleanup.push(compatible.uri);
+          }
+        } catch (convertError) {
+          console.log('Не удалось перекодировать изображение, сохраняем исходный файл:', convertError);
+        }
+      }
+
+      await saveToGallery(fileToSave);
     } catch (error) {
       console.error('Ошибка обработки изображения:', error);
-      showError('Ошибка', 'Не удалось обработать изображение');
+      const message = 'Не удалось обработать изображение';
+      if (Platform.isPad) {
+        setNotice(message);
+      }
+      showError('Ошибка', message);
     } finally {
-      if (preparedImage) {
-        await cleanupTempFile(preparedImage.localUri, preparedImage.shouldCleanup);
+      for (const fileUri of filesToCleanup) {
+        await cleanupTempFile(fileUri, true);
       }
       setLoading(false);
     }
@@ -134,26 +234,37 @@ const ViewerOverlay = ({
         return;
       }
 
-      const { status } = await ensureGalleryPermission();
+      const permission = await ensureGalleryPermission();
 
-      if (status !== 'granted') {
-        showError(
-          'Разрешение не предоставлено',
-          'Для сохранения изображения необходимо разрешение на доступ к галерее'
-        );
+      if (permission.status === 'denied') {
+        const message = 'Для сохранения изображения необходимо разрешение на доступ к галерее';
+        if (Platform.isPad) {
+          setNotice(message);
+        }
+        showError('Разрешение не предоставлено', message);
         return;
       }
 
       await new Promise(resolve => setTimeout(resolve, 100));
 
       const fileInfo = await FileSystem.getInfoAsync(fileUri);
-      if (!fileInfo.exists) {
+      if (!fileInfo.exists || !fileInfo.size) {
         throw new Error('Временный файл не найден');
       }
 
-      await Asset.create(fileUri);
+      if (Platform.OS === 'ios') {
+        // UIImageWriteToSavedPhotosAlbum читает байты внутри приложения.
+        // Asset.create отдаёт Photos путь в Cache — на iPad это отклоняется.
+        await saveToLibraryAsync(fileUri);
+      } else {
+        await Asset.create(fileUri);
+      }
 
-      showSuccess('Успешно', 'Изображение сохранено в галерею');
+      const successMessage = 'Изображение сохранено в галерею';
+      if (Platform.isPad) {
+        setNotice(successMessage);
+      }
+      showSuccess('Успешно', successMessage);
     } catch (error) {
       console.error('Ошибка сохранения в галерею:', error);
 
@@ -171,6 +282,9 @@ const ViewerOverlay = ({
         errorMessage = error.message;
       }
 
+      if (Platform.isPad) {
+        setNotice(errorMessage);
+      }
       showError('Ошибка', errorMessage);
     }
   }, [ensureGalleryPermission, showError, showSuccess]);
@@ -200,6 +314,7 @@ const ViewerOverlay = ({
           onPress={() => setMenuVisible(v => !v)}
           style={styles.iconBtn}
           disabled={loading}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
@@ -222,10 +337,16 @@ const ViewerOverlay = ({
         <View style={[styles.menu, { 
           top: menuTop 
         }]}>
-          <TouchableOpacity onPress={saveImage} style={styles.menuItem}>
+          <TouchableOpacity onPress={saveImage} style={styles.menuItem} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Download size={18} color="#fff" />
             <Text style={styles.menuText}>Сохранить</Text>
           </TouchableOpacity>
+        </View>
+      )}
+
+      {notice && (
+        <View style={[styles.notice, { top: menuTop + 8 }]} pointerEvents="none">
+          <Text style={styles.noticeText}>{notice}</Text>
         </View>
       )}
     </>
@@ -256,21 +377,32 @@ export const ImageViewerModal = ({
   headerRight
 }) => {
   const insets = useSafeAreaInsets();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const slideWidth = windowWidth || SCREEN_WIDTH;
+  const slideHeight = windowHeight || SCREEN_HEIGHT;
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [statusBarHidden, setStatusBarHidden] = useState(false);
   const flatListRef = useRef(null);
   const panGestureRef = useRef(null);
+  const pinchGestureRef = useRef(null);
   const isScrolling = useRef(false);
+  const isPinchingRef = useRef(false);
+  const pinchStartFocalRef = useRef({ x: 0, y: 0, captured: false });
   const gestureModeRef = useRef('undetermined');
   const lastTranslationYRef = useRef(0);
   const lastVelocityYRef = useRef(0);
   const didInitialScrollRef = useRef(false);
   const GalleryList = Platform.OS === 'android' ? GestureFlatList : FlatList;
   const [isVerticalDragging, setIsVerticalDragging] = useState(false);
+  const [isPinching, setIsPinching] = useState(false);
 
   // Анимация для вертикального свайпа (закрытие)
   const translateY = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(1)).current;
+  const backdropOpacity = useRef(new Animated.Value(1)).current;
+  const pinchScale = useRef(new Animated.Value(1)).current;
+  const pinchTranslateX = useRef(new Animated.Value(0)).current;
+  const pinchTranslateY = useRef(new Animated.Value(0)).current;
 
   // Нормализуем список изображений
   const normalized = useMemo(() => {
@@ -295,6 +427,13 @@ export const ImageViewerModal = ({
       // Сбрасываем анимацию при открытии
       translateY.setValue(0);
       opacity.setValue(1);
+      backdropOpacity.setValue(1);
+      pinchScale.setValue(1);
+      pinchTranslateX.setValue(0);
+      pinchTranslateY.setValue(0);
+      isPinchingRef.current = false;
+      pinchStartFocalRef.current.captured = false;
+      setIsPinching(false);
       
       const safeIndex = Math.max(0, Math.min(initialIndex, normalized.length - 1));
       setCurrentIndex(safeIndex);
@@ -328,8 +467,15 @@ export const ImageViewerModal = ({
       // При закрытии сбрасываем все значения
       translateY.setValue(0);
       opacity.setValue(1);
+      backdropOpacity.setValue(1);
+      pinchScale.setValue(1);
+      pinchTranslateX.setValue(0);
+      pinchTranslateY.setValue(0);
+      isPinchingRef.current = false;
+      pinchStartFocalRef.current.captured = false;
+      setIsPinching(false);
     }
-  }, [visible, initialIndex, normalized.length, translateY, opacity]);
+  }, [visible, initialIndex, normalized.length, translateY, opacity, backdropOpacity, pinchScale, pinchTranslateX, pinchTranslateY]);
 
   // Обработчик изменения видимого фото при прокрутке
   const handleScroll = useCallback((event) => {
@@ -385,18 +531,100 @@ export const ImageViewerModal = ({
     setTimeout(() => {
       if (flatListRef.current) {
         flatListRef.current.scrollToOffset({
-          offset: info.index * SCREEN_WIDTH,
+          offset: info.index * slideWidth,
           animated: false,
         });
       }
     }, 100);
-  }, []);
+  }, [slideWidth]);
+
+  const resetPinch = useCallback((animated = true) => {
+    isPinchingRef.current = false;
+    pinchStartFocalRef.current.captured = false;
+    setIsPinching(false);
+
+    if (!animated) {
+      pinchScale.setValue(1);
+      pinchTranslateX.setValue(0);
+      pinchTranslateY.setValue(0);
+      return;
+    }
+
+    Animated.parallel([
+      Animated.timing(pinchScale, {
+        toValue: 1,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.timing(pinchTranslateX, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.timing(pinchTranslateY, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [pinchScale, pinchTranslateX, pinchTranslateY]);
+
+  const handlePinchEvent = useCallback((event) => {
+    const { scale, focalX, focalY } = event.nativeEvent;
+    const nextScale = Math.min(4, Math.max(1, scale || 1));
+    const centerX = slideWidth / 2;
+    const centerY = slideHeight / 2;
+    const nextFocalX = focalX ?? centerX;
+    const nextFocalY = focalY ?? centerY;
+
+    if (!pinchStartFocalRef.current.captured) {
+      pinchStartFocalRef.current = {
+        x: nextFocalX,
+        y: nextFocalY,
+        captured: true,
+      };
+    }
+
+    const startFocalX = pinchStartFocalRef.current.x;
+    const startFocalY = pinchStartFocalRef.current.y;
+
+    pinchScale.setValue(nextScale);
+    // Сдвиг пальцев двигает изображение в ту же сторону, чтобы можно было рассмотреть соседние участки.
+    pinchTranslateX.setValue((nextFocalX - startFocalX) + (1 - nextScale) * (startFocalX - centerX));
+    pinchTranslateY.setValue((nextFocalY - startFocalY) + (1 - nextScale) * (startFocalY - centerY));
+  }, [pinchScale, pinchTranslateX, pinchTranslateY, slideWidth, slideHeight]);
+
+  const handlePinchStateChange = useCallback((event) => {
+    const { state, focalX, focalY } = event.nativeEvent;
+
+    if (state === State.BEGAN || state === State.ACTIVE) {
+      isPinchingRef.current = true;
+      setIsPinching(true);
+
+      if (!pinchStartFocalRef.current.captured && focalX != null && focalY != null) {
+        pinchStartFocalRef.current = {
+          x: focalX,
+          y: focalY,
+          captured: true,
+        };
+      }
+      return;
+    }
+
+    if (state === State.END || state === State.CANCELLED || state === State.FAILED) {
+      resetPinch(true);
+    }
+  }, [resetPinch]);
+
+  useEffect(() => {
+    resetPinch(false);
+  }, [currentIndex, resetPinch]);
 
   // Обработчик свайпа вниз
   const handleGestureEvent = useCallback((event) => {
     const { translationY, translationX, velocityY } = event.nativeEvent;
 
-    if (isScrolling.current) {
+    if (isScrolling.current || isPinchingRef.current) {
       return;
     }
 
@@ -424,8 +652,12 @@ export const ImageViewerModal = ({
 
       const opacityValue = Math.max(0, 1 - Math.abs(translationY) / 400);
       opacity.setValue(opacityValue);
+
+      const fadeDistance = Math.max(140, slideHeight * 0.28);
+      const backdropValue = Math.max(0, 1 - Math.abs(translationY) / fadeDistance);
+      backdropOpacity.setValue(backdropValue);
     }
-  }, [translateY, opacity]);
+  }, [translateY, opacity, backdropOpacity, slideHeight]);
 
   const handleGestureStateChange = useCallback((event) => {
     const { translationY, state, velocityY, translationX } = event.nativeEvent;
@@ -439,8 +671,8 @@ export const ImageViewerModal = ({
       setIsVerticalDragging(false);
     }
 
-    // Игнорируем жест если идет горизонтальная прокрутка
-    if (isScrolling.current && (state === State.ACTIVE || state === State.BEGAN)) {
+    // Игнорируем жест если идет горизонтальная прокрутка или щипок
+    if ((isScrolling.current || isPinchingRef.current) && (state === State.ACTIVE || state === State.BEGAN)) {
       return;
     }
 
@@ -462,6 +694,10 @@ export const ImageViewerModal = ({
         // Обновляем непрозрачность в зависимости от расстояния свайпа
         const opacityValue = Math.max(0, 1 - Math.abs(translationY) / 400);
         opacity.setValue(opacityValue);
+
+        const fadeDistance = Math.max(140, slideHeight * 0.28);
+        const backdropValue = Math.max(0, 1 - Math.abs(translationY) / fadeDistance);
+        backdropOpacity.setValue(backdropValue);
       }
     } else if (state === State.END || state === State.CANCELLED || state === State.FAILED) {
       setIsVerticalDragging(false);
@@ -475,6 +711,12 @@ export const ImageViewerModal = ({
             friction: 7,
           }),
           Animated.spring(opacity, {
+            toValue: 1,
+            useNativeDriver: true,
+            tension: 50,
+            friction: 7,
+          }),
+          Animated.spring(backdropOpacity, {
             toValue: 1,
             useNativeDriver: true,
             tension: 50,
@@ -497,13 +739,18 @@ export const ImageViewerModal = ({
         // Закрываем модалку свайпом вниз
         Animated.parallel([
           Animated.timing(translateY, {
-            toValue: SCREEN_HEIGHT,
+            toValue: slideHeight,
             duration: 200,
             useNativeDriver: true,
           }),
           Animated.timing(opacity, {
             toValue: 0,
             duration: 200,
+            useNativeDriver: true,
+          }),
+          Animated.timing(backdropOpacity, {
+            toValue: 0,
+            duration: 160,
             useNativeDriver: true,
           }),
         ]).start(() => {
@@ -524,10 +771,16 @@ export const ImageViewerModal = ({
             tension: 50,
             friction: 7,
           }),
+          Animated.spring(backdropOpacity, {
+            toValue: 1,
+            useNativeDriver: true,
+            tension: 50,
+            friction: 7,
+          }),
         ]).start();
       }
     }
-  }, [onClose, opacity, translateY, normalized.length]);
+  }, [onClose, opacity, backdropOpacity, translateY, normalized.length, slideHeight]);
 
   if (!visible || !normalized.length) return null;
 
@@ -537,10 +790,23 @@ export const ImageViewerModal = ({
       transparent={true}
       visible={visible}
       onRequestClose={onClose}
+      presentationStyle="overFullScreen"
+      supportedOrientations={[
+        'portrait',
+        'portrait-upside-down',
+        'landscape',
+        'landscape-left',
+        'landscape-right',
+      ]}
     >
       <StatusBar hidden={statusBarHidden} />
 
       <GestureHandlerRootView style={styles.container}>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.backdrop, { opacity: backdropOpacity }]}
+        />
+        <View style={styles.gestureContainer} pointerEvents="box-none">
         <PanGestureHandler
           ref={panGestureRef}
           onGestureEvent={handleGestureEvent}
@@ -551,9 +817,15 @@ export const ImageViewerModal = ({
           enabled={true}
           shouldCancelWhenOutside={false}
           avgTouches={false}
-          simultaneousHandlers={flatListRef}
+          simultaneousHandlers={[flatListRef, pinchGestureRef]}
         >
-          <View style={styles.gestureContainer}>
+          <View style={styles.gestureContainer} collapsable={false}>
+            <PinchGestureHandler
+              ref={pinchGestureRef}
+              onGestureEvent={handlePinchEvent}
+              onHandlerStateChange={handlePinchStateChange}
+              simultaneousHandlers={[panGestureRef, flatListRef]}
+            >
             <Animated.View
               style={[
                 styles.animatedContainer,
@@ -579,10 +851,10 @@ export const ImageViewerModal = ({
                   scrollEventThrottle={16}
                   onScrollToIndexFailed={handleScrollToIndexFailed}
                   keyExtractor={(item, index) => `image-viewer-${index}`}
-                  simultaneousHandlers={panGestureRef}
-                  scrollEnabled={!isVerticalDragging}
+                  simultaneousHandlers={[panGestureRef, pinchGestureRef]}
+                  scrollEnabled={!isVerticalDragging && !isPinching}
                   renderItem={({ item, index }) => (
-                    <View style={styles.slide}>
+                    <View style={[styles.slide, { width: slideWidth, height: slideHeight }]}>
                       <View style={styles.imageWrapper}>
                         <Image
                           key={`img-bg-${index}-${item}`}
@@ -594,21 +866,34 @@ export const ImageViewerModal = ({
                             console.error('Image load error:', error);
                           }}
                         />
-                        <Image
-                          key={`img-${index}-${item}`}
-                          source={{ uri: item }}
-                          style={styles.imageForeground}
-                          resizeMode="contain"
-                          onError={(error) => {
-                            console.error('Image load error:', error);
-                          }}
-                        />
+                        <Animated.View
+                          style={[
+                            styles.imageForeground,
+                            index === currentIndex && {
+                              transform: [
+                                { scale: pinchScale },
+                                { translateX: pinchTranslateX },
+                                { translateY: pinchTranslateY },
+                              ],
+                            },
+                          ]}
+                        >
+                          <Image
+                            key={`img-${index}-${item}`}
+                            source={{ uri: item }}
+                            style={styles.imageFill}
+                            resizeMode="contain"
+                            onError={(error) => {
+                              console.error('Image load error:', error);
+                            }}
+                          />
+                        </Animated.View>
                       </View>
                     </View>
                   )}
                   getItemLayout={(data, index) => ({
-                    length: SCREEN_WIDTH,
-                    offset: SCREEN_WIDTH * index,
+                    length: slideWidth,
+                    offset: slideWidth * index,
                     index,
                   })}
                   nestedScrollEnabled={false}
@@ -616,7 +901,7 @@ export const ImageViewerModal = ({
                 />
               ) : (
                 /* Одно изображение */
-                <View style={styles.slide}>
+                <View style={[styles.slide, { width: slideWidth, height: slideHeight }]}>
                   <View style={styles.imageWrapper}>
                     <Image
                       key={`single-bg-${normalized[0]}-${visible}`}
@@ -628,54 +913,73 @@ export const ImageViewerModal = ({
                         console.error('Image load error:', error);
                       }}
                     />
-                    <Image
-                      key={`single-${normalized[0]}-${visible}`}
-                      source={{ uri: normalized[0] }}
-                      style={styles.imageForeground}
-                      resizeMode="contain"
-                      onError={(error) => {
-                        console.error('Image load error:', error);
-                      }}
-                    />
+                    <Animated.View
+                      style={[
+                        styles.imageForeground,
+                        {
+                          transform: [
+                            { scale: pinchScale },
+                            { translateX: pinchTranslateX },
+                            { translateY: pinchTranslateY },
+                          ],
+                        },
+                      ]}
+                    >
+                      <Image
+                        key={`single-${normalized[0]}-${visible}`}
+                        source={{ uri: normalized[0] }}
+                        style={styles.imageFill}
+                        resizeMode="contain"
+                        onError={(error) => {
+                          console.error('Image load error:', error);
+                        }}
+                      />
+                    </Animated.View>
                   </View>
                 </View>
               )}
             </Animated.View>
-
-            {/* Overlay с кнопками - остается на месте */}
-            <ViewerOverlay
-              images={normalized}
-              title={title}
-              onClose={onClose}
-              headerRight={headerRight}
-              currentIndex={currentIndex}
-            />
-
-            {/* Стрелки навигации */}
-            {normalized.length > 1 && (
-              <>
-                {currentIndex > 0 && (
-                  <TouchableOpacity
-                    style={[styles.navArrow, styles.navArrowLeft]}
-                    onPress={handlePrev}
-                    activeOpacity={0.8}
-                  >
-                    <ChevronLeft size={28} color="#fff" />
-                  </TouchableOpacity>
-                )}
-                {currentIndex < normalized.length - 1 && (
-                  <TouchableOpacity
-                    style={[styles.navArrow, styles.navArrowRight]}
-                    onPress={handleNext}
-                    activeOpacity={0.8}
-                  >
-                    <ChevronRight size={28} color="#fff" />
-                  </TouchableOpacity>
-                )}
-              </>
-            )}
+            </PinchGestureHandler>
           </View>
         </PanGestureHandler>
+
+        <ViewerOverlay
+          images={normalized}
+          title={title}
+          onClose={onClose}
+          headerRight={headerRight}
+          currentIndex={currentIndex}
+        />
+
+        {normalized.length > 1 && (
+          <>
+            {currentIndex > 0 && (
+              <View style={[styles.navArrowSlot, styles.navArrowLeft]} pointerEvents="box-none">
+                <TouchableOpacity
+                  style={styles.navArrow}
+                  containerStyle={styles.navArrowHit}
+                  onPress={handlePrev}
+                  activeOpacity={0.8}
+                >
+                  <ChevronLeft size={28} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
+            {currentIndex < normalized.length - 1 && (
+              <View style={[styles.navArrowSlot, styles.navArrowRight]} pointerEvents="box-none">
+                <TouchableOpacity
+                  style={styles.navArrow}
+                  containerStyle={styles.navArrowHit}
+                  onPress={handleNext}
+                  activeOpacity={0.8}
+                >
+                  <ChevronRight size={28} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
+          </>
+        )}
+        </View>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -686,6 +990,10 @@ export const ImageViewerModal = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: 'transparent',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0, 0, 0, 0.9)',
   },
   animatedContainer: {
@@ -713,7 +1021,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    backgroundColor: '#0B0B0B',
+    backgroundColor: 'transparent',
   },
   imageBackground: {
     position: 'absolute',
@@ -726,6 +1034,10 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   imageForeground: {
+    width: '100%',
+    height: '100%',
+  },
+  imageFill: {
     width: '100%',
     height: '100%',
   },
@@ -771,17 +1083,24 @@ const styles = StyleSheet.create({
     right: 16,
     zIndex: 101,
   },
-  navArrow: {
+  navArrowSlot: {
     position: 'absolute',
-    top: '50%',
-    marginTop: -24,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    zIndex: 120,
+  },
+  navArrowHit: {
+    width: 44,
+    height: 44,
+  },
+  navArrow: {
     width: 44,
     height: 44,
     borderRadius: 22,
     backgroundColor: 'rgba(0,0,0,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 120,
   },
   navArrowLeft: {
     left: 12,
@@ -794,7 +1113,7 @@ const styles = StyleSheet.create({
     right: 16,
     backgroundColor: 'rgba(0,0,0,0.9)',
     borderRadius: 8,
-    zIndex: 102,
+    zIndex: 200,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
     ...Platform.select({
@@ -819,5 +1138,21 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     fontSize: 15,
     fontWeight: '500',
+  },
+  notice: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    zIndex: 210,
+    backgroundColor: 'rgba(0,0,0,0.88)',
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  noticeText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '500',
+    textAlign: 'center',
   },
 });

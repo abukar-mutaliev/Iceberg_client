@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,7 @@ export const SettingsScreen = () => {
     const navigation = useNavigation();
     const dispatch = useDispatch();
     const { colors } = useTheme();
+    const insets = useSafeAreaInsets();
 
     const [isPasswordPressed, setIsPasswordPressed] = useState(false);
     const [isNotificationPressed, setIsNotificationPressed] = useState(false);
@@ -93,7 +94,7 @@ export const SettingsScreen = () => {
         : colors.primary;
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <View style={styles.header}>
                 <TouchableOpacity
                     style={styles.backButton}
@@ -106,7 +107,7 @@ export const SettingsScreen = () => {
             </View>
 
 
-            <View style={styles.content}>
+            <View style={[styles.content, { paddingBottom: 80 + insets.bottom }]}>
                 {/* Переключатель темы (рендерится только при включённом фичефлаге) */}
                 <ThemeSettingsSection />
 

@@ -12,10 +12,55 @@ const extractSupportRoom = (response) => (
     || null
 );
 
-const fetchSupportRoom = async (includeAssistantHistory) => {
+const uniqueOrderIds = (orderIds) => [...new Set(
+    (Array.isArray(orderIds) ? orderIds : [])
+        .map((id) => Number(id))
+        .filter((id) => Number.isInteger(id) && id > 0)
+)];
+
+const buildSupportOpenPayload = ({
+    fromScreen,
+    orderIds,
+    productId,
+    question,
+    intent,
+    includeAssistantHistory = false,
+} = {}) => {
+    const payload = {
+        fromScreen: fromScreen || undefined,
+        includeAssistantHistory: includeAssistantHistory === true,
+    };
+
+    const normalizedOrderIds = uniqueOrderIds(orderIds);
+    if (normalizedOrderIds.length > 0) {
+        payload.orderIds = normalizedOrderIds;
+    }
+
+    const numericProductId = Number(productId);
+    if (Number.isInteger(numericProductId) && numericProductId > 0) {
+        payload.productId = numericProductId;
+    }
+
+    const trimmedQuestion = String(question || '').trim();
+    if (trimmedQuestion) {
+        payload.question = trimmedQuestion;
+    }
+
+    if (intent) {
+        payload.intent = intent;
+    }
+
+    return payload;
+};
+
+const fetchSupportRoom = async (includeAssistantHistory, context = {}) => {
+    const payload = buildSupportOpenPayload({
+        ...context,
+        includeAssistantHistory,
+    });
     const response = includeAssistantHistory
-        ? await ChatApi.handoffAssistantToSupport()
-        : await ChatApi.openSupportRoom();
+        ? await ChatApi.handoffAssistantToSupport(payload)
+        : await ChatApi.openSupportRoom(payload);
     const room = extractSupportRoom(response);
 
     if (!room?.id) {
@@ -25,7 +70,7 @@ const fetchSupportRoom = async (includeAssistantHistory) => {
     return room;
 };
 
-export const fetchOfficialSupportRoom = async () => fetchSupportRoom(false);
+export const fetchOfficialSupportRoom = async (context = {}) => fetchSupportRoom(false, context);
 
 const findChatRoomNavigator = (navigation) => {
     let nav = navigation;
@@ -39,28 +84,34 @@ const findChatRoomNavigator = (navigation) => {
     return navigation;
 };
 
-const uniqueOrderIds = (orderIds) => [...new Set(
-    (Array.isArray(orderIds) ? orderIds : [])
-        .map((id) => Number(id))
-        .filter((id) => Number.isInteger(id) && id > 0)
-)];
-
 const postSupportOrderCards = async (roomId, orderIds) => {
     for (const orderId of uniqueOrderIds(orderIds)) {
         try {
-            const form = new FormData();
-            form.append('type', 'ORDER');
-            form.append('orderId', String(orderId));
-            form.append('temporaryId', `support-order-${roomId}-${orderId}-${Date.now()}`);
-            await ChatApi.sendMessage(roomId, form);
+            await ChatApi.sendMessage(roomId, {
+                type: 'ORDER',
+                orderId,
+                temporaryId: `support-order-${roomId}-${orderId}-${Date.now()}`,
+            });
         } catch (error) {
             console.error('Не удалось отправить карточку заказа в поддержку:', error);
         }
     }
 };
 
-export const navigateToOfficialSupport = async (navigation, fromScreen, { orderIds, includeAssistantHistory = false } = {}) => {
-    const room = await fetchSupportRoom(includeAssistantHistory);
+export const navigateToOfficialSupport = async (navigation, fromScreen, {
+    orderIds,
+    productId,
+    question,
+    intent,
+    includeAssistantHistory = false,
+} = {}) => {
+    const room = await fetchSupportRoom(includeAssistantHistory, {
+        fromScreen,
+        orderIds,
+        productId,
+        question,
+        intent,
+    });
     await postSupportOrderCards(room.id, orderIds);
     const target = findChatRoomNavigator(navigation);
 
@@ -83,7 +134,13 @@ export const useOpenManagerChat = (fromScreen = 'HelpCenter') => {
         setLoading(true);
         try {
             const includeAssistantHistory = options?.includeAssistantHistory === true;
-            await navigateToOfficialSupport(navigation, fromScreen, { orderIds, includeAssistantHistory });
+            await navigateToOfficialSupport(navigation, options?.fromScreen || fromScreen, {
+                orderIds,
+                productId: options?.productId,
+                question: options?.question,
+                intent: options?.intent,
+                includeAssistantHistory,
+            });
         } catch (error) {
             console.error('Ошибка при открытии чата поддержки:', error);
             Alert.alert(
@@ -98,7 +155,7 @@ export const useOpenManagerChat = (fromScreen = 'HelpCenter') => {
     const reportOffAppPayment = useCallback(async () => {
         setLoading(true);
         try {
-            const room = await navigateToOfficialSupport(navigation, fromScreen);
+            const room = await navigateToOfficialSupport(navigation, fromScreen, { intent: 'report' });
             await ChatApi.reportOffAppPayment({
                 roomId: room.id,
                 comment: 'Клиент сообщил, что сотрудник просит оплату мимо приложения',

@@ -15,6 +15,7 @@ import { FontFamily, FontSize, Border, Shadow, Padding } from '@shared/styles/Gl
 import { normalize } from '@shared/lib/normalize';
 import { HeaderWithBackButton } from '@shared/ui/HeaderWithBackButton';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 import {
   useProductReturns,
   useReturnPermissions,
@@ -205,23 +206,21 @@ export const ProductReturnsScreen = () => {
   // Рендер ошибки
   if (error && !loading && isEmpty) {
     return (
-      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <StatusBar barStyle={colors.statusBarStyle} />
         <HeaderWithBackButton title="Возвраты товаров" />
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorIcon}>⚠️</Text>
-          <Text style={styles.errorTitle}>Ошибка загрузки</Text>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable style={styles.retryButton} onPress={refresh}>
-            <Text style={styles.retryButtonText}>Попробовать снова</Text>
-          </Pressable>
-        </View>
+        <ErrorState
+          title="Не удалось загрузить возвраты"
+          error={error}
+          onRetry={refresh}
+          showStatusBar={false}
+        />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <StatusBar barStyle={colors.statusBarStyle} />
       <HeaderWithBackButton title="Возвраты товаров" />
       <FlatList

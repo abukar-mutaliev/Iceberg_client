@@ -9,6 +9,7 @@ import { Color, FontFamily, FontSize, Border } from '@shared/styles/GlobalStyles
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { stopApi } from '../api/stopApi';
 import { ProductTile } from '@entities/product/@x/stop';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const StopProductsList = ({ stopId, isActive, refreshKey }) => {
     const [products, setProducts] = useState([]);
@@ -38,7 +39,7 @@ export const StopProductsList = ({ stopId, isActive, refreshKey }) => {
             setProducts(productsData);
         } catch (err) {
             console.error('Ошибка загрузки товаров остановки:', err);
-            setError('Не удалось загрузить товары');
+            setError(err);
         } finally {
             setLoading(false);
         }
@@ -146,9 +147,13 @@ export const StopProductsList = ({ stopId, isActive, refreshKey }) => {
 
     if (error) {
         return (
-            <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{error}</Text>
-            </View>
+            <ErrorState
+                fill={false}
+                showStatusBar={false}
+                title="Не удалось загрузить товары"
+                error={error}
+                onRetry={loadProducts}
+            />
         );
     }
 

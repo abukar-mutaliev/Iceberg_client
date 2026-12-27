@@ -1,11 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, TouchableOpacity, Easing } from 'react-native';
+import { View, Text, StyleSheet, Animated, TouchableOpacity, Easing, Dimensions } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { FontFamily } from '@shared/styles/GlobalStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { toUserFacingMessage } from '@shared/lib/errorMessages';
 
 const CIRCLE_SIZE = normalize(44);
+const MAX_PANE_WIDTH =
+    Dimensions.get('window').width - normalize(16) * 2 - CIRCLE_SIZE / 2;
+const MESSAGE_MAX_WIDTH =
+    MAX_PANE_WIDTH -
+    (CIRCLE_SIZE / 2 + normalize(14)) -
+    normalize(8) -
+    normalize(8) -
+    normalize(26);
 
 const ICON_MAP = {
     success: 'check',
@@ -189,6 +198,10 @@ export const ToastSimple = ({
     };
 
     const config = getToastConfig(type, isDark);
+    const displayMessage =
+        type === 'error' || type === 'warning'
+            ? toUserFacingMessage(message)
+            : message;
 
     if (!isVisible) return null;
 
@@ -254,9 +267,9 @@ export const ToastSimple = ({
                     >
                         <Text
                             style={[styles.message, { color: config.textColor }]}
-                            numberOfLines={1}
+                            numberOfLines={2}
                         >
-                            {message}
+                            {displayMessage}
                         </Text>
 
                         <TouchableOpacity
@@ -305,15 +318,19 @@ const styles = StyleSheet.create({
     paneWrapper: {
         overflow: 'hidden',
         marginLeft: -CIRCLE_SIZE / 2,
-        height: CIRCLE_SIZE,
+        minHeight: CIRCLE_SIZE,
+        maxWidth: MAX_PANE_WIDTH,
         justifyContent: 'center',
+        flexShrink: 1,
     },
     pane: {
         flexDirection: 'row',
         alignItems: 'center',
-        height: CIRCLE_SIZE,
+        minHeight: CIRCLE_SIZE,
+        maxWidth: MAX_PANE_WIDTH,
         paddingLeft: CIRCLE_SIZE / 2 + normalize(14),
         paddingRight: normalize(8),
+        paddingVertical: normalize(8),
         borderTopRightRadius: CIRCLE_SIZE / 2,
         borderBottomRightRadius: CIRCLE_SIZE / 2,
         shadowColor: '#000',
@@ -327,6 +344,7 @@ const styles = StyleSheet.create({
         fontFamily: FontFamily.medium,
         letterSpacing: 0.2,
         flexShrink: 1,
+        maxWidth: MESSAGE_MAX_WIDTH,
     },
     closeButton: {
         marginLeft: normalize(8),
@@ -335,6 +353,7 @@ const styles = StyleSheet.create({
         borderRadius: normalize(13),
         justifyContent: 'center',
         alignItems: 'center',
+        flexShrink: 0,
     },
 });
 

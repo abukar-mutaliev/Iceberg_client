@@ -95,9 +95,22 @@ export const fetchRooms = createAsyncThunk(
 
               if (Array.isArray(messagesData) && messagesData.length > 0) {
                 const hydrated = enrichStopChatMessageFromStore(messagesData[0], getState());
-                room.lastMessage = room.lastMessage?.id
-                  ? mergeChatMessagePayload(room.lastMessage, hydrated)
-                  : hydrated;
+                const sameLastMessage = room.lastMessage?.id != null
+                  && hydrated?.id != null
+                  && String(room.lastMessage.id) === String(hydrated.id);
+                if (sameLastMessage) {
+                  room.lastMessage = mergeChatMessagePayload(room.lastMessage, hydrated);
+                } else if (hydrated) {
+                  const currentTime = room.lastMessage?.createdAt
+                    ? new Date(room.lastMessage.createdAt).getTime()
+                    : 0;
+                  const hydratedTime = hydrated.createdAt
+                    ? new Date(hydrated.createdAt).getTime()
+                    : 0;
+                  if (!room.lastMessage || hydratedTime >= currentTime) {
+                    room.lastMessage = hydrated;
+                  }
+                }
                 dispatch(chatSliceActions().receiveMessage({
                   roomId: room.id,
                   message: hydrated,

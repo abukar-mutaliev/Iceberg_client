@@ -49,7 +49,11 @@ export const AppInitializer = ({ children }) => {
         );
     }
 
-    return children;
+    return (
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+            {children}
+        </View>
+    );
 };
 
 const styles = StyleSheet.create({

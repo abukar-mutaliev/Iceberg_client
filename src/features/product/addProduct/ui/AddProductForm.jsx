@@ -753,7 +753,7 @@ export const AddProductForm = ({ onSuccess }) => {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <View style={styles.header}>
                 <TouchableOpacity
                     style={styles.closeButton}

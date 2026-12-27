@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useMemo, useCallback, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Keyboard, Platform, Animated, Easing } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Keyboard, Platform, Animated, Easing, PanResponder } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector, useStore } from 'react-redux';
 import { StackActions } from '@react-navigation/native';
@@ -29,27 +29,37 @@ import { useTheme } from '@shared/theme/ThemeProvider';
 const PILL_HEIGHT = 62;
 const PILL_SIDE_INSET = 12;
 const ACTIVE_BUBBLE = 48;
+const ACTIVE_BUBBLE_TOP = (PILL_HEIGHT - ACTIVE_BUBBLE) / 2;
 
 // Скрытие/появление таблетки: уезжает вниз за край экрана.
 const PILL_SLIDE_DURATION = 240;
+// Плавный переезд кружка выделения между вкладками.
+const ACTIVE_BUBBLE_STRETCH_DURATION = 200;
+const ACTIVE_BUBBLE_STRETCH_RATIO = 0.32;
+const ACTIVE_BUBBLE_STRETCH_MAX = 14;
+const ACTIVE_BUBBLE_SQUASH_Y = 0.93;
+const ACTIVE_BUBBLE_HALF = ACTIVE_BUBBLE / 2;
+const TAB_DRAG_ACTIVATION_DX = 8;
+// Лёгкое увеличение всей таблетки, пока палец на таббаре.
+const PILL_PRESS_SCALE = 1.05;
 // Запас, чтобы за край ушла и тень.
 const PILL_SHADOW_OVERHANG = 28;
 
 const PILL_PALETTE = {
     dark: {
         background: '#1C1C1E',
-        active: '#3A3A3C',
+        active: 'rgba(255,255,255,0.16)',
         icon: '#FFFFFF',
-        ripple: 'rgba(255,255,255,0.12)',
         border: 'rgba(255,255,255,0.08)',
-        shadowOpacity: 0.32,
+        badgeBorder: '#1C1C1E',
+        shadowOpacity: 0.28,
     },
     light: {
         background: '#FFFFFF',
-        active: '#E8E8ED',
+        active: 'rgba(0,0,0,0.08)',
         icon: '#1C1C1E',
-        ripple: 'rgba(0,0,0,0.08)',
-        border: 'rgba(0,0,0,0.08)',
+        border: 'rgba(0,0,0,0.06)',
+        badgeBorder: '#FFFFFF',
         shadowOpacity: 0.14,
     },
 };
@@ -262,14 +272,21 @@ export const CustomTabBar = ({ state, navigation }) => {
             tabState={state}
             onTabPress={handleTabPress}
             pointerEvents={isTabBarVisible ? 'box-none' : 'none'}
-            style={{ bottom: bottomOffset, transform: [{ translateY: pillTranslateY }] }}
+            bottom={bottomOffset}
+            translateY={pillTranslateY}
         />
     );
 };
 
-// Плавающая таблетка с вкладками и бейджами. Положение (bottom, transform) задаёт родитель через style.
+// Плавающая таблетка с вкладками и бейджами. Положение (bottom, translateY) задаёт родитель.
 // onTabPress(route, actualIndex) — actualIndex считается по полному списку tabState.routes.
-const TabBarPill = ({ tabState, onTabPress, pointerEvents = 'box-none', style }) => {
+const TabBarPill = ({
+    tabState,
+    onTabPress,
+    pointerEvents = 'box-none',
+    bottom,
+    translateY,
+}) => {
     const store = useStore();
     const { isCartAvailable } = useCartAvailability();
     const { currentUser } = useAuth();
@@ -392,6 +409,368 @@ const TabBarPill = ({ tabState, onTabPress, pointerEvents = 'box-none', style })
         });
     }, [tabState.routes, isCartAvailable, isOrdersAvailable, currentUser]);
 
+    const activeVisibleIndex = useMemo(() => {
+        return visibleRoutes.findIndex((route) => {
+            const actualIndex = tabState.routes.findIndex((r) => r.key === route.key);
+            return tabState.index === actualIndex;
+        });
+    }, [visibleRoutes, tabState.routes, tabState.index]);
+
+    const tabOffsetsRef = useRef([]);
+    const hasPositionedBubbleRef = useRef(false);
+    const bubbleAnimationRef = useRef(null);
+    const lastBubbleTargetXRef = useRef(null);
+    const prevVisibleCountRef = useRef(visibleRoutes.length);
+    const [layoutTick, setLayoutTick] = useState(0);
+    const [bubbleLeft] = useState(() => new Animated.Value(0));
+    const [bubbleScaleX] = useState(() => new Animated.Value(1));
+    const [bubbleScaleY] = useState(() => new Animated.Value(1));
+    const [bubbleOpacity] = useState(() => new Animated.Value(0));
+    const bubbleLeftValueRef = useRef(0);
+    const menuRef = useRef(null);
+    const menuPageXRef = useRef(0);
+    const isDraggingRef = useRef(false);
+    const activeTouchesRef = useRef(0);
+    const pillScaleAnimationRef = useRef(null);
+    const [pillScale] = useState(() => new Animated.Value(1));
+    const visibleRoutesRef = useRef(visibleRoutes);
+    const tabStateRef = useRef(tabState);
+    const onTabPressRef = useRef(onTabPress);
+    const activeVisibleIndexRef = useRef(activeVisibleIndex);
+
+    visibleRoutesRef.current = visibleRoutes;
+    tabStateRef.current = tabState;
+    onTabPressRef.current = onTabPress;
+    activeVisibleIndexRef.current = activeVisibleIndex;
+
+    // scaleX растёт от центра, поэтому сдвигаем круг так, чтобы визуально тянулся только ведущий край.
+    const bubbleTranslateX = useMemo(
+        () => Animated.add(
+            bubbleLeft,
+            Animated.multiply(
+                Animated.subtract(bubbleScaleX, 1),
+                ACTIVE_BUBBLE_HALF
+            )
+        ),
+        [bubbleLeft, bubbleScaleX]
+    );
+
+    useEffect(() => {
+        const listenerId = bubbleLeft.addListener(({ value }) => {
+            bubbleLeftValueRef.current = value;
+        });
+        return () => bubbleLeft.removeListener(listenerId);
+    }, [bubbleLeft]);
+
+    const stopBubbleAnimation = useCallback(() => {
+        bubbleLeft.stopAnimation();
+        bubbleScaleX.stopAnimation();
+        bubbleScaleY.stopAnimation();
+        bubbleAnimationRef.current = null;
+    }, [bubbleLeft, bubbleScaleX, bubbleScaleY]);
+
+    const settleBubbleCircle = useCallback((x) => {
+        bubbleAnimationRef.current = Animated.parallel([
+            Animated.spring(bubbleLeft, {
+                toValue: x,
+                tension: 170,
+                friction: 12,
+                useNativeDriver: true,
+            }),
+            Animated.spring(bubbleScaleX, {
+                toValue: 1,
+                tension: 190,
+                friction: 11,
+                useNativeDriver: true,
+            }),
+            Animated.spring(bubbleScaleY, {
+                toValue: 1,
+                tension: 190,
+                friction: 11,
+                useNativeDriver: true,
+            }),
+        ]);
+        bubbleAnimationRef.current.start();
+    }, [bubbleLeft, bubbleScaleX, bubbleScaleY]);
+
+    const moveBubbleTo = useCallback((x, animated) => {
+        stopBubbleAnimation();
+
+        if (!animated) {
+            bubbleLeft.setValue(x);
+            bubbleLeftValueRef.current = x;
+            bubbleScaleX.setValue(1);
+            bubbleScaleY.setValue(1);
+            bubbleOpacity.setValue(1);
+            hasPositionedBubbleRef.current = true;
+            return;
+        }
+
+        bubbleOpacity.setValue(1);
+        const fromLeft = bubbleLeftValueRef.current;
+        const delta = x - fromLeft;
+        if (Math.abs(delta) < 0.5) {
+            settleBubbleCircle(x);
+            return;
+        }
+
+        const stretchPx = Math.min(
+            Math.abs(delta) * ACTIVE_BUBBLE_STRETCH_RATIO,
+            ACTIVE_BUBBLE_STRETCH_MAX
+        );
+        const scaleStretch = 1 + stretchPx / ACTIVE_BUBBLE;
+        // Ведущий край доезжает до цели, задний чуть отстаёт — кружок «прилипает».
+        const stretchedLeft = delta > 0 ? x - stretchPx : x;
+
+        bubbleAnimationRef.current = Animated.parallel([
+            Animated.timing(bubbleLeft, {
+                toValue: stretchedLeft,
+                duration: ACTIVE_BUBBLE_STRETCH_DURATION,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }),
+            Animated.timing(bubbleScaleX, {
+                toValue: scaleStretch,
+                duration: ACTIVE_BUBBLE_STRETCH_DURATION,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }),
+            Animated.timing(bubbleScaleY, {
+                toValue: ACTIVE_BUBBLE_SQUASH_Y,
+                duration: ACTIVE_BUBBLE_STRETCH_DURATION,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }),
+        ]);
+        bubbleAnimationRef.current.start(({ finished }) => {
+            if (!finished) {
+                return;
+            }
+            settleBubbleCircle(x);
+        });
+    }, [bubbleLeft, bubbleOpacity, bubbleScaleX, bubbleScaleY, settleBubbleCircle, stopBubbleAnimation]);
+
+    // Если набор видимых вкладок меняется (логин, корзина), кружок заново встаёт на место без слайда.
+    useEffect(() => {
+        if (prevVisibleCountRef.current === visibleRoutes.length) {
+            return;
+        }
+        prevVisibleCountRef.current = visibleRoutes.length;
+        tabOffsetsRef.current = [];
+        hasPositionedBubbleRef.current = false;
+        lastBubbleTargetXRef.current = null;
+        bubbleScaleX.setValue(1);
+        bubbleScaleY.setValue(1);
+        bubbleOpacity.setValue(0);
+    }, [visibleRoutes.length, bubbleOpacity, bubbleScaleX, bubbleScaleY]);
+
+    const handleTabLayout = useCallback((index, event) => {
+        const nextX = event.nativeEvent.layout.x;
+        if (tabOffsetsRef.current[index] === nextX) {
+            return;
+        }
+        tabOffsetsRef.current[index] = nextX;
+        setLayoutTick((tick) => tick + 1);
+    }, []);
+
+    useEffect(() => {
+        return () => stopBubbleAnimation();
+    }, [stopBubbleAnimation]);
+
+    useEffect(() => {
+        if (activeVisibleIndex < 0) {
+            bubbleOpacity.setValue(0);
+            return;
+        }
+
+        // Пока палец ведёт кружок, не перебиваем его позицией активной вкладки.
+        if (isDraggingRef.current) {
+            return;
+        }
+
+        const targetX = tabOffsetsRef.current[activeVisibleIndex];
+        if (targetX == null) {
+            return;
+        }
+
+        // Повторный layout соседней вкладки не должен обрывать уже идущий слайд.
+        if (hasPositionedBubbleRef.current && lastBubbleTargetXRef.current === targetX) {
+            return;
+        }
+
+        lastBubbleTargetXRef.current = targetX;
+        moveBubbleTo(targetX, hasPositionedBubbleRef.current);
+    }, [activeVisibleIndex, layoutTick, moveBubbleTo, bubbleOpacity]);
+
+    const measureMenuPageX = useCallback((onMeasured) => {
+        menuRef.current?.measureInWindow((x) => {
+            menuPageXRef.current = x;
+            onMeasured?.(x);
+        });
+    }, []);
+
+    const clampBubbleLeft = useCallback((left) => {
+        const offsets = tabOffsetsRef.current;
+        const minX = offsets[0];
+        const maxX = offsets[offsets.length - 1];
+        if (minX == null || maxX == null) {
+            return left;
+        }
+        return Math.max(minX, Math.min(maxX, left));
+    }, []);
+
+    const followFinger = useCallback((pageX) => {
+        const nextLeft = clampBubbleLeft(pageX - menuPageXRef.current - ACTIVE_BUBBLE_HALF);
+        stopBubbleAnimation();
+        bubbleScaleX.setValue(1);
+        bubbleScaleY.setValue(1);
+        bubbleLeft.setValue(nextLeft);
+        bubbleLeftValueRef.current = nextLeft;
+    }, [bubbleLeft, bubbleScaleX, bubbleScaleY, clampBubbleLeft, stopBubbleAnimation]);
+
+    const findTabIndexAtPageX = useCallback((pageX) => {
+        const localX = pageX - menuPageXRef.current;
+        const offsets = tabOffsetsRef.current;
+        let nearestIndex = 0;
+        let nearestDistance = Number.POSITIVE_INFINITY;
+
+        offsets.forEach((offsetX, index) => {
+            if (offsetX == null) {
+                return;
+            }
+            const distance = Math.abs(localX - (offsetX + ACTIVE_BUBBLE_HALF));
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestIndex = index;
+            }
+        });
+
+        return nearestIndex;
+    }, []);
+
+    const snapBubbleToActiveTab = useCallback(() => {
+        const activeIndex = activeVisibleIndexRef.current;
+        const targetX = tabOffsetsRef.current[activeIndex];
+        if (targetX == null) {
+            return;
+        }
+        lastBubbleTargetXRef.current = targetX;
+        moveBubbleTo(targetX, true);
+    }, [moveBubbleTo]);
+
+    const animatePillScale = useCallback((toValue) => {
+        pillScaleAnimationRef.current?.stop();
+        pillScaleAnimationRef.current = Animated.spring(pillScale, {
+            toValue,
+            tension: 220,
+            friction: 14,
+            useNativeDriver: true,
+        });
+        pillScaleAnimationRef.current.start();
+    }, [pillScale]);
+
+    const handlePillTouchStart = useCallback(() => {
+        activeTouchesRef.current += 1;
+        if (activeTouchesRef.current === 1) {
+            animatePillScale(PILL_PRESS_SCALE);
+        }
+    }, [animatePillScale]);
+
+    const handlePillTouchEnd = useCallback(() => {
+        activeTouchesRef.current = Math.max(0, activeTouchesRef.current - 1);
+        if (activeTouchesRef.current === 0) {
+            animatePillScale(1);
+        }
+    }, [animatePillScale]);
+
+    const handlePillTouchCancel = useCallback(() => {
+        // При старте слайда система может прислать cancel, хотя палец ещё на таббаре.
+        if (isDraggingRef.current) {
+            return;
+        }
+        handlePillTouchEnd();
+    }, [handlePillTouchEnd]);
+
+    const releasePillPress = useCallback(() => {
+        activeTouchesRef.current = 0;
+        animatePillScale(1);
+    }, [animatePillScale]);
+
+    useEffect(() => {
+        return () => pillScaleAnimationRef.current?.stop();
+    }, []);
+
+    const dragHandlersRef = useRef({});
+    dragHandlersRef.current = {
+        measureMenuPageX,
+        followFinger,
+        findTabIndexAtPageX,
+        snapBubbleToActiveTab,
+        moveBubbleTo,
+        animatePillScale,
+        releasePillPress,
+    };
+
+    const panResponder = useMemo(() => PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gestureState) => (
+            Math.abs(gestureState.dx) > TAB_DRAG_ACTIVATION_DX
+            && Math.abs(gestureState.dx) > Math.abs(gestureState.dy)
+        ),
+        onMoveShouldSetPanResponderCapture: (_, gestureState) => (
+            Math.abs(gestureState.dx) > TAB_DRAG_ACTIVATION_DX
+            && Math.abs(gestureState.dx) > Math.abs(gestureState.dy)
+        ),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: (_, gestureState) => {
+            isDraggingRef.current = true;
+            dragHandlersRef.current.animatePillScale(PILL_PRESS_SCALE);
+            const pageX = gestureState.moveX || gestureState.x0;
+            dragHandlersRef.current.followFinger(pageX);
+            dragHandlersRef.current.measureMenuPageX(() => {
+                dragHandlersRef.current.followFinger(pageX);
+            });
+        },
+        onPanResponderMove: (_, gestureState) => {
+            dragHandlersRef.current.followFinger(gestureState.moveX);
+        },
+        onPanResponderRelease: (_, gestureState) => {
+            const pageX = gestureState.moveX || gestureState.x0;
+            const visibleIndex = dragHandlersRef.current.findTabIndexAtPageX(pageX);
+            const routes = visibleRoutesRef.current;
+            const route = routes[visibleIndex];
+            const currentTabState = tabStateRef.current;
+            isDraggingRef.current = false;
+
+            dragHandlersRef.current.releasePillPress();
+
+            if (!route) {
+                dragHandlersRef.current.snapBubbleToActiveTab();
+                return;
+            }
+
+            const actualIndex = currentTabState.routes.findIndex((item) => item.key === route.key);
+            const targetX = tabOffsetsRef.current[visibleIndex];
+
+            if (actualIndex === currentTabState.index) {
+                dragHandlersRef.current.snapBubbleToActiveTab();
+                onTabPressRef.current(route, actualIndex);
+                return;
+            }
+
+            if (targetX != null) {
+                lastBubbleTargetXRef.current = targetX;
+                dragHandlersRef.current.moveBubbleTo(targetX, true);
+            }
+
+            onTabPressRef.current(route, actualIndex);
+        },
+        onPanResponderTerminate: () => {
+            isDraggingRef.current = false;
+            dragHandlersRef.current.releasePillPress();
+            dragHandlersRef.current.snapBubbleToActiveTab();
+        },
+    }), []);
+
     const getIconComponent = (routeName) => {
         const color = pill.icon;
 
@@ -436,10 +815,45 @@ const TabBarPill = ({ tabState, onTabPress, pointerEvents = 'box-none', style })
     return (
         <Animated.View
             pointerEvents={pointerEvents}
-            style={[styles.pill, style]}
+            onTouchStart={handlePillTouchStart}
+            onTouchEnd={handlePillTouchEnd}
+            onTouchCancel={handlePillTouchCancel}
+            style={[
+                styles.pill,
+                {
+                    bottom,
+                    transform: [
+                        { translateY },
+                        { scale: pillScale },
+                    ],
+                },
+            ]}
         >
-            <View style={styles.iconMenuHomeParent}>
-                {visibleRoutes.map((route) => {
+            <View style={styles.pillClip}>
+            <View
+                ref={menuRef}
+                collapsable={false}
+                style={styles.iconMenuHomeParent}
+                onLayout={() => measureMenuPageX()}
+                {...panResponder.panHandlers}
+            >
+                <Animated.View
+                    pointerEvents="none"
+                    collapsable={false}
+                    renderToHardwareTextureAndroid
+                    style={[
+                        styles.activeBubble,
+                        {
+                            opacity: bubbleOpacity,
+                            transform: [
+                                { translateX: bubbleTranslateX },
+                                { scaleX: bubbleScaleX },
+                                { scaleY: bubbleScaleY },
+                            ],
+                        },
+                    ]}
+                />
+                {visibleRoutes.map((route, visibleIndex) => {
                     const actualIndex = tabState.routes.findIndex(r => r.key === route.key);
                     const isActive = tabState.index === actualIndex;
                     
@@ -467,33 +881,33 @@ const TabBarPill = ({ tabState, onTabPress, pointerEvents = 'box-none', style })
                             label={getTabLabel(route.name)}
                             isActive={isActive}
                             onPress={() => onTabPress(route, actualIndex)}
+                            onLayout={(event) => handleTabLayout(visibleIndex, event)}
                             showBadge={showBadge}
                             badgeCount={displayBadgeCount}
-                            rippleColor={pill.ripple}
                             styles={styles}
                         />
                     );
                 })}
             </View>
+            </View>
         </Animated.View>
     );
 };
 
-const TabItem = ({ icon, label, isActive, onPress, showBadge, badgeCount, rippleColor, styles }) => {
+const TabItem = ({ icon, label, isActive, onPress, onLayout, showBadge, badgeCount, styles }) => {
     return (
         <Pressable
             onPress={onPress}
+            onLayout={onLayout}
             style={styles.iconLayout}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected: isActive }}
-            android_ripple={{ color: rippleColor, borderless: true, radius: 28 }}
             hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }}
             delayPressIn={0}
             delayPressOut={0}
         >
             <View style={styles.iconWrapper}>
-                {isActive ? <View style={styles.activeBubble} /> : null}
                 {icon}
                 {showBadge && (
                     <View style={styles.badge}>
@@ -515,14 +929,19 @@ const createStyles = (colors, pill) => StyleSheet.create({
         height: PILL_HEIGHT,
         borderRadius: PILL_HEIGHT / 2,
         backgroundColor: pill.background,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: pill.border,
         zIndex: 999,
         shadowColor: '#000',
         shadowOpacity: pill.shadowOpacity,
         shadowRadius: 16,
         shadowOffset: { width: 0, height: 8 },
         elevation: pill.shadowOpacity > 0.2 ? 16 : 8,
+    },
+    pillClip: {
+        flex: 1,
+        borderRadius: PILL_HEIGHT / 2,
+        overflow: 'hidden',
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: pill.border,
     },
     iconMenuHomeParent: {
         flex: 1,
@@ -545,6 +964,8 @@ const createStyles = (colors, pill) => StyleSheet.create({
     },
     activeBubble: {
         position: 'absolute',
+        top: ACTIVE_BUBBLE_TOP,
+        left: 0,
         width: ACTIVE_BUBBLE,
         height: ACTIVE_BUBBLE,
         borderRadius: ACTIVE_BUBBLE / 2,
@@ -562,7 +983,7 @@ const createStyles = (colors, pill) => StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 2,
-        borderColor: pill.background,
+        borderColor: pill.badgeBorder,
     },
     badgeText: {
         color: '#fff',

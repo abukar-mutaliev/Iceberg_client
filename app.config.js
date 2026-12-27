@@ -6,7 +6,7 @@ export default {
     expo: {
         name: IS_DEV ? 'Iceberg (Dev)' : 'Iceberg',
         slug: 'iceberg',
-        version: '2.0.0',
+        version: '2.0.2',
         scheme: 'iceberg',
         icon: './assets/notification-icon.png',
         userInterfaceStyle: 'automatic',
@@ -25,6 +25,13 @@ export default {
             silentLaunch: true,
         },
         plugins: [
+            [
+                'react-native-maps',
+                {
+                    iosGoogleMapsApiKey: 'AIzaSyDev-AMb24bvlQn3a-b4DGsItiYB6su6_E',
+                    androidGoogleMapsApiKey: 'AIzaSyDev-AMb24bvlQn3a-b4DGsItiYB6su6_E',
+                },
+            ],
             'expo-font',
             'expo-image',
             [
@@ -109,6 +116,7 @@ export default {
                     },
                     ios: {
                         deploymentTarget: '16.4',
+                        useFrameworks: 'dynamic',
                     },
                 },
             ],
@@ -144,8 +152,8 @@ export default {
         android: {
             googleServicesFile: './google-services.json',
             package: 'com.abuingush.iceberg',
-            versionCode: 60,
-            versionName: '2.0.0',
+            versionCode: 63,
+            versionName: '2.0.2',
             icon: './assets/icon.png',
             userInterfaceStyle: 'automatic',
             adaptiveIcon: {
@@ -205,10 +213,9 @@ export default {
             deploymentTarget: '16.4',
             icon: './assets/icon.png',
             bundleIdentifier: 'com.abuingush.iceberg',
-            buildNumber: '7',
+            buildNumber: '10',
             userInterfaceStyle: 'automatic',
             config: {
-                googleMapsApiKey: 'AIzaSyDev-AMb24bvlQn3a-b4DGsItiYB6su6_E',
                 yandexMapsApiKey: '17ee620d-aee1-482c-acc9-c7144fd46087',
             },
             infoPlist: {
@@ -229,7 +236,7 @@ export default {
                 NSPhotoLibraryAddUsageDescription: 'Приложению требуется доступ для сохранения фотографий в вашу галерею.',
                 NSMicrophoneUsageDescription: 'Нужен доступ к микрофону для записи голосовых сообщений в чате и отправки их собеседнику.',
                 NSContactsUsageDescription: 'Нужен доступ к контактам, чтобы выбирать и отправлять контакты в чате и приглашать друзей.',
-                LSApplicationQueriesSchemes: ['whatsapp', 'instagram'],
+                LSApplicationQueriesSchemes: ['whatsapp'],
             },
         },
     },

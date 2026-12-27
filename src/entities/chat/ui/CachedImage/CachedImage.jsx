@@ -98,12 +98,17 @@ export function CachedImage({ source, style, resizeMode = 'cover', ...props }) {
   }, [absoluteUri, storagePath, isLocalFile]);
 
   // Обработка ошибки
-  const handleError = useCallback(() => {
+  const handleError = useCallback((event) => {
     if (displayUri === storagePath && absoluteUri) {
       verifiedPaths.set(storagePath, false);
       setDisplayUri(absoluteUri);
     }
-  }, [displayUri, storagePath, absoluteUri]);
+    props.onError?.(event);
+  }, [displayUri, storagePath, absoluteUri, props.onError]);
+
+  const handleLoad = useCallback((event) => {
+    props.onLoad?.(event);
+  }, [props.onLoad]);
 
   if (!displayUri) {
     return (
@@ -119,11 +124,12 @@ export function CachedImage({ source, style, resizeMode = 'cover', ...props }) {
 
   return (
     <Image
+      {...props}
       source={{ uri: displayUri }}
       style={style}
       resizeMode={resizeMode}
       onError={handleError}
-      {...props}
+      onLoad={handleLoad}
     />
   );
 }

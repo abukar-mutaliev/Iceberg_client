@@ -400,6 +400,7 @@ export const EditStopScreen = ({ route, navigation }) => {
     if (error) {
         return (
             <ErrorState
+                title="Не удалось загрузить остановку"
                 error={error}
                 onRetry={() => dispatch(fetchDriverStops())}
             />
@@ -409,8 +410,10 @@ export const EditStopScreen = ({ route, navigation }) => {
     if (!stopData && !isDriverLoading) {
         return (
             <ErrorState
+                title="Остановка не найдена"
                 message="Остановка не найдена"
-                onBack={() => navigation.goBack()}
+                onRetry={() => navigation.goBack()}
+                buttonText="Вернуться назад"
             />
         );
     }
@@ -496,7 +499,7 @@ export const EditStopScreen = ({ route, navigation }) => {
     });
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <ThemedStatusBar />
             <EditStopHeader />
             <ScrollView

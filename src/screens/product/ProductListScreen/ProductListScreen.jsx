@@ -17,6 +17,7 @@ import { useDispatch } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 import { deleteProduct } from '@entities/product';
 import { useProductManagement } from '@entities/product/hooks/useProductManagement';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { CustomSliderIndicator } from '@shared/ui/CustomSliderIndicator';
 import { ReliableImage, Placeholder as ImagePlaceholder } from '@shared/ui/ReliableImage';
@@ -219,12 +220,11 @@ export const ProductListScreen = () => {
 
     if (error && !filteredProducts.length) {
         return (
-            <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{error}</Text>
-                <TouchableOpacity style={styles.retryButton} onPress={forceReloadData}>
-                    <Text style={styles.retryButtonText}>Попробовать снова</Text>
-                </TouchableOpacity>
-            </View>
+            <ErrorState
+                title="Не удалось загрузить товары"
+                error={error}
+                onRetry={forceReloadData}
+            />
         );
     }
 

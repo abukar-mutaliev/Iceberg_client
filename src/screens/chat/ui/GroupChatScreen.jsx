@@ -323,23 +323,20 @@ export const GroupChatScreen = ({ route, navigation }) => {
   
   // ============ ADDITIONAL CALLBACKS ============
 
-  const handleForwardMessage = useCallback(async (roomIds) => {
+  const handleForwardMessage = useCallback((roomIds) => {
     const messageIds = selectedMessages.size > 0 
       ? Array.from(selectedMessages)
       : messageToForward ? [messageToForward.id] : [];
     
     if (messageIds.length === 0) return;
     
-    const success = await actions.handleForwardMessage(messageIds, roomIds);
-    
-    if (success) {
-      clearSelection();
-      closeForwardModal();
-      
-      if (roomIds.length === 1) {
-        const targetRoomId = roomIds[0];
+    clearSelection();
+    closeForwardModal();
+
+    if (roomIds.length === 1) {
+      const targetRoomId = roomIds[0];
+      if (Number(targetRoomId) !== Number(roomId)) {
         const targetRoom = rooms.find(r => r.id === targetRoomId);
-        
         if (targetRoom) {
           navigation.navigate('ChatRoom', {
             roomId: targetRoomId,
@@ -348,7 +345,9 @@ export const GroupChatScreen = ({ route, navigation }) => {
         }
       }
     }
-  }, [selectedMessages, messageToForward, rooms, navigation, actions, clearSelection, closeForwardModal]);
+
+    return actions.handleForwardMessage(messageIds, roomIds);
+  }, [selectedMessages, messageToForward, rooms, navigation, actions, clearSelection, closeForwardModal, roomId]);
   
   const handleDeleteSelectedMessages = useCallback(async (forAll) => {
     const messageIds = messagesToDelete.map((message) => message?.id).filter(Boolean);

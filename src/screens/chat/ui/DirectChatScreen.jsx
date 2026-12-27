@@ -364,22 +364,20 @@ export const DirectChatScreen = ({ route, navigation }) => {
     isAdmin,
   });
   
-  const handleForwardMessage = useCallback(async (roomIds) => {
+  const handleForwardMessage = useCallback((roomIds) => {
     const messageIds = selectedMessages.size > 0
       ? Array.from(selectedMessages)
       : messageToForward ? [messageToForward.id] : [];
     
     if (messageIds.length === 0) return;
     
-    const success = await actions.handleForwardMessage(messageIds, roomIds);
-    if (success) {
-      clearSelectionAndCloseReactions();
-      closeForwardModal();
-      
-      if (roomIds.length === 1) {
-        const targetRoomId = roomIds[0];
+    clearSelectionAndCloseReactions();
+    closeForwardModal();
+
+    if (roomIds.length === 1) {
+      const targetRoomId = roomIds[0];
+      if (Number(targetRoomId) !== Number(roomId)) {
         const targetRoom = rooms.find(r => r.id === targetRoomId);
-        
         if (targetRoom) {
           navigation.navigate('ChatRoom', {
             roomId: targetRoomId,
@@ -388,7 +386,9 @@ export const DirectChatScreen = ({ route, navigation }) => {
         }
       }
     }
-  }, [selectedMessages, messageToForward, rooms, navigation, actions, clearSelectionAndCloseReactions, closeForwardModal]);
+
+    return actions.handleForwardMessage(messageIds, roomIds);
+  }, [selectedMessages, messageToForward, rooms, navigation, actions, clearSelectionAndCloseReactions, closeForwardModal, roomId]);
   
   const handleDeleteSelectedMessages = useCallback(async (forAll) => {
     const messageIds = messagesToDelete.map((message) => message?.id).filter(Boolean);

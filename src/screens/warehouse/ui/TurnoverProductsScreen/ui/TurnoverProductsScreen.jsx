@@ -14,6 +14,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Color, FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
 import { AdminHeader } from '@widgets/admin/AdminHeader';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const TurnoverProductsScreen = (props) => {
     const navigation = useNavigation();
@@ -82,7 +83,7 @@ export const TurnoverProductsScreen = (props) => {
             setPage(pageNum);
         } catch (err) {
             console.error('❌ Ошибка загрузки товаров:', err);
-            setError(err.response?.data?.message || 'Не удалось загрузить товары');
+            setError(err);
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -161,7 +162,7 @@ export const TurnoverProductsScreen = (props) => {
             setPage(1);
         } catch (err) {
             console.error('❌ Ошибка загрузки товаров:', err);
-            setError(err.response?.data?.message || 'Не удалось загрузить товары');
+            setError(err);
         } finally {
             setLoading(false);
         }
@@ -218,7 +219,7 @@ export const TurnoverProductsScreen = (props) => {
     }, [handleProductPress]);
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <AdminHeader
                 title={title}
                 onBackPress={() => navigation.goBack()}
@@ -251,12 +252,12 @@ export const TurnoverProductsScreen = (props) => {
                         <Text style={styles.loadingText}>Загрузка товаров...</Text>
                     </View>
                 ) : error && products.length === 0 ? (
-                    <View style={styles.errorContainer}>
-                        <Text style={styles.errorText}>{error}</Text>
-                        <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
-                            <Text style={styles.retryButtonText}>Попробовать снова</Text>
-                        </TouchableOpacity>
-                    </View>
+                    <ErrorState
+                        title="Не удалось загрузить товары"
+                        error={error}
+                        onRetry={handleRefresh}
+                        showStatusBar={false}
+                    />
                 ) : (
                     <FlatList
                         data={products}

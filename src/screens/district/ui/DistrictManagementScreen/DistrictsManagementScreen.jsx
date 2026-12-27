@@ -400,9 +400,11 @@ export const DistrictsManagementScreen = () => {
                         </View>
                     ) : error ? (
                         <ErrorState
+                            title="Не удалось загрузить районы"
+                            error={error}
                             message={error || 'Ошибка загрузки районов'}
                             onRetry={loadDistricts}
-                            buttonText="Повторить"
+                            showStatusBar={false}
                         />
                     ) : filteredDistricts.length === 0 ? (
                         <View style={styles.centered}>

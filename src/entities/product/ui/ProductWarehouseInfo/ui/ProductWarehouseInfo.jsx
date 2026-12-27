@@ -3,6 +3,7 @@ import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { Color, FontFamily, Border, Shadow } from '@shared/styles/GlobalStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 // Функция для правильного склонения слова "коробка"
 const getBoxesText = (count) => {
@@ -20,7 +21,8 @@ export const ProductWarehouseInfo = ({
                                          totalStock,
                                          availableStock,
                                          loading,
-                                         error
+                                         error,
+                                         onRetry
                                      }) => {
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
@@ -80,11 +82,13 @@ export const ProductWarehouseInfo = ({
 
         if (error) {
             return (
-                <View style={styles.centeredContainer}>
-                    <Text style={styles.errorIcon}>⚠️</Text>
-                    <Text style={styles.errorText}>Ошибка загрузки данных о складах</Text>
-                    <Text style={styles.errorSubtext}>{error}</Text>
-                </View>
+                <ErrorState
+                    fill={false}
+                    showStatusBar={false}
+                    title="Не удалось загрузить данные о складах"
+                    error={error}
+                    onRetry={onRetry}
+                />
             );
         }
 

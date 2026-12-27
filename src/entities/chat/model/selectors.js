@@ -191,7 +191,7 @@ export const selectRoomsList = createSelector(
 
       // Всегда пытаемся объединить данные из room.lastMessage если они есть
       if (lastMessage && room.lastMessage && !serverLastMessageHidden) {
-        if (room.lastMessage.id === lastMessage.id) {
+        if (String(room.lastMessage.id) === String(lastMessage.id)) {
           lastMessage = mergeChatMessagePayload(lastMessage, room.lastMessage);
         } else {
           // Разные сообщения - используем более новое, но добавляем информацию об отправителе

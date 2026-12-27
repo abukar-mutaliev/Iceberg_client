@@ -13,6 +13,7 @@ import {fetchProductById} from '@entities/product/model/slice';
 import {selectRoomsList, selectIsRoomDeleted} from '@entities/chat/model/selectors';
 import {selectProductsById, selectDeletedProductIds} from '@entities/product/model/selectors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 import {MESSAGES_LOAD_LIMIT} from '../utils/chatConstants';
 import {getImageUrl} from '@shared/api/api';
@@ -24,7 +25,7 @@ import { hideClientPhoneFields } from '@shared/lib/hideClientPhone';
 import { useCustomAlert } from '@shared/ui/CustomAlert';
 import { ASSISTANT_CHAT_TITLE, AssistantAvatar, getAssistantSenderName, isAssistantRoom } from '@features/ai-assistant';
 import { getChatListMessagePreview } from '../utils/messageHelpers';
-import { isOfficialSupportRoom, SupportAvatar } from '@features/help';
+import { isOfficialSupportRoom, getOfficialSupportRoomTitle, SupportAvatar } from '@features/help';
 
 const ROOMS_PAGE_LIMIT = 100;
 
@@ -173,6 +174,7 @@ export const ChatListScreen = ({navigation}) => {
     const [showDisconnectedWarning, setShowDisconnectedWarning] = useState(false);
     const rooms = useSelector(selectRoomsList) || [];
     const loading = useSelector((s) => s.chat?.rooms?.loading);
+    const roomsError = useSelector((s) => s.chat?.rooms?.error);
     const isAuthenticated = useSelector(selectIsAuthenticated);
     const canLoadChat = isAuthenticated;
     const currentUser = useSelector((s) => s.auth?.user);
@@ -212,6 +214,14 @@ export const ChatListScreen = ({navigation}) => {
     const prefetchedUserIdRef = useRef(null);
     const isNavigatingRef = useRef(false);
     const previousRoomsRef = useRef(rooms);
+    const [roomsRenderTick, setRoomsRenderTick] = useState(0);
+
+    const finishListNavigation = useCallback(() => {
+        isNavigatingRef.current = false;
+        // Пока стоял флаг навигации, memoizedRooms отдавал старый снимок.
+        // Без тика список не пересчитается, даже если rooms уже обновились.
+        setRoomsRenderTick((tick) => tick + 1);
+    }, []);
     
     // Мемоизируем список комнат, но не обновляем его при навигации
     const memoizedRooms = useMemo(() => {
@@ -282,7 +292,20 @@ export const ChatListScreen = ({navigation}) => {
         // Обновляем предыдущее значение только если не идет навигация
         previousRoomsRef.current = sortedRooms;
         return sortedRooms;
-    }, [rooms, currentUser?.role]);
+    }, [rooms, currentUser?.role, roomsRenderTick]);
+
+    const roomsListExtraData = useMemo(() => (
+        memoizedRooms.map((room) => [
+            room?.id,
+            room?.lastMessage?.id,
+            room?.lastMessage?.createdAt,
+            room?.lastMessage?.content,
+            room?.lastMessage?.type,
+            room?.lastMessage?.status,
+            room?.unread,
+            room?.updatedAt,
+        ].join(':')).join('|')
+    ), [memoizedRooms]);
 
     useEffect(() => {
         if (!canLoadChat) {
@@ -547,6 +570,10 @@ export const ChatListScreen = ({navigation}) => {
     }, [navigation]);
 
     const getChatTitle = useCallback((room) => {
+        if (isOfficialSupportRoom(room)) {
+            return getOfficialSupportRoomTitle(room, currentUser);
+        }
+
         // Для групповых чатов и каналов BROADCAST сразу возвращаем название
         if ((room?.type === 'GROUP' || room?.type === 'BROADCAST') && room?.title) {
             return room.title;
@@ -784,7 +811,7 @@ export const ChatListScreen = ({navigation}) => {
                 runAfterInteractions(() => {
                     navigation.navigate('AssistantChat', { roomId: assistantRoomId, fromScreen: 'ChatList' });
                     setTimeout(() => {
-                        isNavigatingRef.current = false;
+                        finishListNavigation();
                     }, 300);
                 });
             });
@@ -810,7 +837,7 @@ export const ChatListScreen = ({navigation}) => {
             runAfterInteractions(() => {
                 (rootNavigation || navigation).navigate('ChatRoom', {
                     roomId: rid,
-                    roomTitle: room?.title,
+                    roomTitle: getChatTitle(room),
                     productId: room?.productId || room?.product?.id,
                     productInfo,
                     currentUserId,
@@ -820,7 +847,7 @@ export const ChatListScreen = ({navigation}) => {
                 // Сбрасываем флаг навигации после небольшой задержки
                 // чтобы дать время экрану чата загрузиться
                 setTimeout(() => {
-                    isNavigatingRef.current = false;
+                    finishListNavigation();
                 }, 300);
             });
         });
@@ -1137,13 +1164,29 @@ export const ChatListScreen = ({navigation}) => {
 
     const SeparatorComponent = useCallback(() => <View style={styles.separator}/>, [styles]);
 
-    const EmptyComponent = useCallback(() => (
-        !loading ? (
+    const EmptyComponent = useCallback(() => {
+        if (loading) {
+            return null;
+        }
+
+        if (roomsError) {
+            return (
+                <ErrorState
+                    fill={false}
+                    showStatusBar={false}
+                    title="Не удалось загрузить чаты"
+                    error={roomsError}
+                    onRetry={handleRefresh}
+                />
+            );
+        }
+
+        return (
             <View style={{paddingVertical: 40, alignItems: 'center'}}>
                 <Text style={{color: isDark ? colors.textSecondary : '#8696A0'}}>Чатов пока нет</Text>
             </View>
-        ) : null
-    ), [loading, isDark, colors.textSecondary]);
+        );
+    }, [loading, roomsError, handleRefresh, isDark, colors.textSecondary]);
 
     const showTopLoader = loading && !isRefreshing;
 
@@ -1165,6 +1208,7 @@ export const ChatListScreen = ({navigation}) => {
 
             <FlatList
                 data={memoizedRooms}
+                extraData={roomsListExtraData}
                 keyExtractor={keyExtractor}
                 renderItem={renderItem}
                 onEndReached={handleLoadMore}

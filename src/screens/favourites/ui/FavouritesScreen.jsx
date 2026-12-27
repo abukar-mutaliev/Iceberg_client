@@ -9,6 +9,7 @@ import {
     Dimensions
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { useAuth } from '@entities/auth/hooks/useAuth';
 import { useFavorites } from '@entities/favorites/hooks/useFavorites';
@@ -27,6 +28,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export const FavouritesScreen = ({ navigation }) => {
     const dispatch = useDispatch();
+    const insets = useSafeAreaInsets();
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
@@ -250,6 +252,7 @@ export const FavouritesScreen = ({ navigation }) => {
 
             {error ? (
                 <ErrorMessage
+                    title="Не удалось загрузить избранное"
                     message={error}
                     onRetry={loadData}
                     style={styles.errorContainer}
@@ -258,7 +261,7 @@ export const FavouritesScreen = ({ navigation }) => {
                 <FlatList
                     data={displayData}
                     keyExtractor={(item, index) => `favorite-${item.id || item.productId || index}`}
-                    contentContainerStyle={styles.listContainer}
+                    contentContainerStyle={[styles.listContainer, { paddingBottom: 80 + insets.bottom }]}
                     showsVerticalScrollIndicator={false}
                     refreshControl={
                         <RefreshControl

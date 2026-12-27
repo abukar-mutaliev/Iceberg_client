@@ -19,6 +19,7 @@ import { getBaseUrl } from '@/shared/api/api';
 import { HeaderWithBackButton } from '@/shared/ui/HeaderWithBackButton';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 const RewardSettingsScreen = () => {
     const dispatch = useDispatch();
@@ -30,6 +31,7 @@ const RewardSettingsScreen = () => {
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
     
     const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [settings, setSettings] = useState({
         orderCompletion: {
@@ -47,6 +49,7 @@ const RewardSettingsScreen = () => {
     // Загрузка настроек
     const loadSettings = useCallback(async () => {
         setLoading(true);
+        setLoadError(null);
         try {
             const response = await fetch(`${getBaseUrl()}/api/rewards/settings/current`, {
                 headers: {
@@ -63,11 +66,11 @@ const RewardSettingsScreen = () => {
             } else {
                 const errorData = await response.json().catch(() => ({}));
                 console.error('Ошибка загрузки настроек:', response.status, response.statusText, errorData);
-                GlobalAlert.showError('Ошибка', errorData.message || 'Не удалось загрузить настройки');
+                setLoadError(errorData.message || 'Не удалось загрузить настройки');
             }
         } catch (error) {
             console.error('Ошибка загрузки настроек:', error);
-            GlobalAlert.showError('Ошибка', 'Не удалось загрузить настройки');
+            setLoadError(error);
         } finally {
             setLoading(false);
         }
@@ -172,6 +175,25 @@ const RewardSettingsScreen = () => {
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={styles.loadingText}>Загрузка настроек...</Text>
+            </View>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <View style={styles.container}>
+                <StatusBar barStyle={colors.statusBarStyle} />
+                <HeaderWithBackButton
+                    title="Настройки вознаграждений"
+                    onBackPress={() => navigation.goBack()}
+                    showBackButton={true}
+                />
+                <ErrorState
+                    title="Не удалось загрузить настройки"
+                    error={loadError}
+                    onRetry={loadSettings}
+                    showStatusBar={false}
+                />
             </View>
         );
     }

@@ -347,7 +347,7 @@ export const MobileIdAuthScreen = ({ route }) => {
     );
 
     return (
-        <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
             <View style={styles.header}>
                 <BackButton
                     onPress={() => navigation.goBack()}

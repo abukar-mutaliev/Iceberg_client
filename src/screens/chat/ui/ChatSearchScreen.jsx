@@ -30,7 +30,7 @@ import {
   navigateToAssistantChat,
 } from '@features/ai-assistant';
 import { hideClientPhoneFields } from '@shared/lib/hideClientPhone';
-import { isOfficialSupportRoom, SupportAvatar } from '@features/help';
+import { isOfficialSupportRoom, getOfficialSupportRoomTitle, SUPPORT_ROOM_TITLE, SupportAvatar } from '@features/help';
 
 export const ChatSearchScreen = () => {
   const navigation = useNavigation();
@@ -84,13 +84,22 @@ export const ChatSearchScreen = () => {
             }
             return true;
           })
-          .map(room => ({
-            ...room,
-            type: 'room',
-            displayName: room.displayName,
-            subtitle: room.subtitle,
-            roomType: room.roomType
-          }));
+          .map(room => {
+            const supportTitle = getOfficialSupportRoomTitle({
+              ...room,
+              type: room.roomType || room.type,
+              title: room.title || room.displayName,
+            }, currentUserRef.current);
+
+            return {
+              ...room,
+              type: 'room',
+              title: room.title || (supportTitle ? SUPPORT_ROOM_TITLE : room.title),
+              displayName: supportTitle || room.displayName,
+              subtitle: room.subtitle,
+              roomType: room.roomType
+            };
+          });
 
         // Создаем Set для отслеживания пользователей, у которых уже есть DIRECT комната
         const usersWithDirectRooms = new Set();
@@ -178,7 +187,7 @@ export const ChatSearchScreen = () => {
         roomData: {
           id: item.id,
           type: item.roomType,
-          title: item.displayName,
+          title: item.title || item.displayName,
           participants: item.participants,
           product: item.product
         },

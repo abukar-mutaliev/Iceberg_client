@@ -23,6 +23,7 @@ import {
 } from '@entities/product-return';
 import { GlobalAlert } from '@shared/ui/CustomAlert';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 const defaultProductImage = {
   uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
@@ -242,14 +243,12 @@ export const StagnantProductsScreen = () => {
       <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <StatusBar barStyle={colors.statusBarStyle} />
         {renderScreenHeader()}
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorIcon}>⚠️</Text>
-          <Text style={styles.errorTitle}>Ошибка загрузки</Text>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable style={styles.retryButton} onPress={refresh}>
-            <Text style={styles.retryButtonText}>Попробовать снова</Text>
-          </Pressable>
-        </View>
+        <ErrorState
+          title="Не удалось загрузить товары"
+          error={error}
+          onRetry={refresh}
+          showStatusBar={false}
+        />
       </SafeAreaView>
     );
   }

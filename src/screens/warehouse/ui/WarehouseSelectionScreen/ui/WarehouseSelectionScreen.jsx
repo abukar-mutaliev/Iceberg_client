@@ -5,11 +5,17 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useWarehouses } from '@entities/warehouse/hooks/useWarehouses';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { buildWarehouseSelectionPayload, WarehouseQuantityInput, createStyles } from '@entities/warehouse/ui/WarehouseSelection';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const WarehouseSelectionScreen = ({ navigation: navigationProp, route: routeProp } = {}) => {
     const navigation = navigationProp || useNavigation();
     const route = routeProp || useRoute();
-    const { warehouses: allWarehouses, loading: loadingWarehouses } = useWarehouses({ autoLoad: true });
+    const {
+        warehouses: allWarehouses,
+        loading: loadingWarehouses,
+        error: warehousesError,
+        loadWarehouses,
+    } = useWarehouses({ autoLoad: true });
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
@@ -212,17 +218,27 @@ export const WarehouseSelectionScreen = ({ navigation: navigationProp, route: ro
                 );
             })}
             {filteredWarehouses.length === 0 && (
-                <View style={styles.emptyContainer}>
-                    <Text style={styles.emptyText}>
-                        {loadingWarehouses ? 'Загрузка складов...' : searchText ? 'Склады не найдены' : 'Список складов пуст'}
-                    </Text>
-                </View>
+                warehousesError && !loadingWarehouses ? (
+                    <ErrorState
+                        fill={false}
+                        showStatusBar={false}
+                        title="Не удалось загрузить склады"
+                        error={warehousesError}
+                        onRetry={() => loadWarehouses(true)}
+                    />
+                ) : (
+                    <View style={styles.emptyContainer}>
+                        <Text style={styles.emptyText}>
+                            {loadingWarehouses ? 'Загрузка складов...' : searchText ? 'Склады не найдены' : 'Список складов пуст'}
+                        </Text>
+                    </View>
+                )
             )}
         </>
-    ), [filteredWarehouses, tempSelectedWarehouses, handleWarehouseToggle, loadingWarehouses, searchText]);
+    ), [filteredWarehouses, tempSelectedWarehouses, handleWarehouseToggle, loadingWarehouses, searchText, warehousesError, loadWarehouses]);
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <View style={styles.header}>
                 <TouchableOpacity
                     style={styles.closeButton}

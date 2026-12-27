@@ -203,9 +203,11 @@ export const CategoriesManagementScreen = () => {
                     </View>
                 ) : error ? (
                     <ErrorState
+                        title="Не удалось загрузить категории"
+                        error={error}
                         message={error || 'Ошибка загрузки категорий'}
                         onRetry={loadCategories}
-                        buttonText="Повторить"
+                        showStatusBar={false}
                     />
                 ) : categories.length === 0 ? (
                     <View style={styles.centered}>

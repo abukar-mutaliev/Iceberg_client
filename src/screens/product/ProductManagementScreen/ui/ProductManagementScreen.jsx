@@ -9,6 +9,7 @@ import { ProductManagementCard } from './ProductManagementCard';
 import { FontFamily, FontSize } from '@shared/styles/GlobalStyles';
 import { useProductManagement } from '@entities/product';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const ProductManagementScreen = ({ route }) => {
     const navigation = useNavigation();
@@ -280,16 +281,18 @@ export const ProductManagementScreen = ({ route }) => {
         return (
             <View style={styles.centered}>
                 <StatusBar barStyle={colors.statusBarStyle} />
-                <Text style={styles.errorText}>{error}</Text>
-                <TouchableOpacity style={styles.retryButton} onPress={forceReloadData}>
-                    <Text style={styles.retryButtonText}>Попробовать снова</Text>
-                </TouchableOpacity>
+                <ErrorState
+                    title="Не удалось загрузить товары"
+                    error={error}
+                    onRetry={forceReloadData}
+                    showStatusBar={false}
+                />
             </View>
         );
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             <ProductManagementHeader
                 title={

@@ -43,7 +43,8 @@ const SupplierScreenContainer = React.memo(({ supplierId, navigation, route }) =
             <View style={styles.container}>
                 <StaticBackgroundGradient />
                 <ErrorState
-                    message="Ошибка: ID поставщика не указан"
+                    title="Поставщик не найден"
+                    message="ID поставщика не указан"
                     onRetry={() => navigation.goBack()}
                     buttonText="Вернуться назад"
                 />
@@ -73,8 +74,9 @@ const SupplierScreenContainer = React.memo(({ supplierId, navigation, route }) =
             <View style={styles.container}>
                 <StaticBackgroundGradient />
                 <ErrorState
-                    message={suppliersError || 'Поставщик не найден'}
+                    title="Не удалось загрузить поставщика"
                     error={suppliersError}
+                    message={suppliersError || 'Поставщик не найден'}
                     onRetry={handleRefresh}
                 />
             </View>
@@ -87,6 +89,7 @@ const SupplierScreenContainer = React.memo(({ supplierId, navigation, route }) =
             <View style={styles.container}>
                 <StaticBackgroundGradient />
                 <ErrorState
+                    title="Поставщик недоступен"
                     message="Пользователь не является поставщиком"
                     onRetry={() => navigation.goBack()}
                     buttonText="Вернуться назад"

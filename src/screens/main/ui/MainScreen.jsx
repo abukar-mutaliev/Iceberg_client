@@ -526,11 +526,10 @@ export const MainScreen = ({ navigation, route }) => {
 
     const handleProductPress = useCallback((product) => {
         const productId = typeof product === 'object' && product?.id ? product.id : product;
-        requestAnimationFrame(() => {
-            navigation.navigate('ProductDetail', {
-                productId,
-                fromScreen: 'MainTab'
-            });
+        if (productId == null || productId === '') return;
+        navigation.navigate('ProductDetail', {
+            productId,
+            fromScreen: 'MainTab'
         });
     }, [navigation]);
 

@@ -26,6 +26,7 @@ import { navigationRef } from '@shared/utils/NavigationRef';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 const parseStopDateTime = (value) => {
     if (!value) {
@@ -109,54 +110,6 @@ export const StopsListScreen = ({ navigation }) => {
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const [editingStop, setEditingStop] = useState(null);
     const [routeModalVisible, setRouteModalVisible] = useState(false);
-
-    const getErrorMessage = (errorValue) => {
-        if (!errorValue) {
-            return '';
-        }
-
-        const mapNetworkErrorMessage = (message) => {
-            const normalizedMessage = String(message || '').trim().toLowerCase();
-
-            if (!normalizedMessage) {
-                return '';
-            }
-
-            if (
-                normalizedMessage.includes('network error') ||
-                normalizedMessage.includes('network request failed') ||
-                normalizedMessage.includes('failed to fetch')
-            ) {
-                return 'Нет подключения к интернету. Проверьте сеть и попробуйте снова.';
-            }
-
-            if (
-                normalizedMessage.includes('timeout') ||
-                normalizedMessage.includes('econnaborted')
-            ) {
-                return 'Превышено время ожидания ответа. Проверьте подключение и попробуйте снова.';
-            }
-
-            return String(message).trim();
-        };
-
-        if (typeof errorValue === 'string') {
-            return mapNetworkErrorMessage(errorValue);
-        }
-
-        if (typeof errorValue?.message === 'string' && errorValue.message.trim() !== '') {
-            return mapNetworkErrorMessage(errorValue.message);
-        }
-
-        if (Array.isArray(errorValue?.errors) && errorValue.errors.length > 0) {
-            return errorValue.errors
-                .map(item => item?.message || item)
-                .filter(Boolean)
-                .join('\n');
-        }
-
-        return 'Не удалось загрузить остановки. Проверьте подключение к интернету и попробуйте снова.';
-    };
 
     const loadStops = useCallback(async (options = {}) => {
         const { showRefreshing = false, forceRefresh = false } = options;
@@ -302,8 +255,6 @@ export const StopsListScreen = ({ navigation }) => {
 
             return (aStart?.getTime() ?? 0) - (bStart?.getTime() ?? 0);
         });
-
-    const errorMessage = getErrorMessage(error);
 
     const getScreenTitle = () => {
         if (selectedDistrictId && selectedDistrictName) {
@@ -488,22 +439,13 @@ export const StopsListScreen = ({ navigation }) => {
                 {!error && renderSearchBar()}
 
                 {error ? (
-                    <View style={styles.errorSection}>
-                        <View style={styles.errorCard}>
-                            <View style={styles.errorIconWrap}>
-                                <Ionicons name="cloud-offline-outline" size={28} color={loaderAccent} />
-                            </View>
-                            <Text style={styles.errorTitle}>Не удалось загрузить остановки</Text>
-                            <Text style={styles.errorText}>{errorMessage}</Text>
-                            <TouchableOpacity
-                                style={styles.retryButton}
-                                onPress={handleRefresh}
-                                activeOpacity={0.8}
-                            >
-                                <Text style={styles.retryButtonText}>Повторить попытку</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
+                    <ErrorState
+                        fill={false}
+                        showStatusBar={false}
+                        title="Не удалось загрузить остановки"
+                        error={error}
+                        onRetry={handleRefresh}
+                    />
                 ) : sortedStops.length === 0 && !loading ? (
                     renderEmptyState()
                 ) : (

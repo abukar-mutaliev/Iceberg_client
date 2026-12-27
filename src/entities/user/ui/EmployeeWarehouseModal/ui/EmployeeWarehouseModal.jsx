@@ -114,7 +114,7 @@ export const EmployeeWarehouseModal = ({ visible, employee, onClose, onSuccess }
             presentationStyle="pageSheet"
             onRequestClose={onClose}
         >
-            <SafeAreaView style={styles.container}>
+            <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
                 {/* Заголовок */}
                 <View style={styles.header}>
                     <View style={styles.headerContent}>

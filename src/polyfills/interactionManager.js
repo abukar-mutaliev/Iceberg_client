@@ -23,8 +23,15 @@ const interactionManager = {
     setDeadline() {},
 };
 
-Object.defineProperty(ReactNative, 'InteractionManager', {
-    configurable: true,
-    enumerable: true,
-    get: () => interactionManager,
-});
+// В release-сборке RN 0.88 вообще не объявляет InteractionManager.
+// Стековый навигатор вызывает его в момент анимации перехода со сплэша.
+try {
+    Object.defineProperty(ReactNative, 'InteractionManager', {
+        configurable: true,
+        enumerable: true,
+        writable: true,
+        value: interactionManager,
+    });
+} catch (_) {
+    ReactNative.InteractionManager = interactionManager;
+}

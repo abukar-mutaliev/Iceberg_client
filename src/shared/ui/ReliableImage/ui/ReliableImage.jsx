@@ -62,6 +62,7 @@ const ReliableImageComponent = ({
     onLoad: onLoadProp,
     onError: onErrorProp,
     fadeDuration = FADE_DURATION,
+    cacheKey,
     ...rest
 }) => {
     const { colors, isDark } = useTheme();
@@ -78,6 +79,9 @@ const ReliableImageComponent = ({
     const sourceKeyRef = useRef(null);
 
     const normalized = normalizeImageSource(source);
+    const imageSource = normalized && typeof normalized === 'object' && cacheKey
+        ? { ...normalized, cacheKey }
+        : normalized;
     const sourceKey = normalized?.uri || (typeof normalized === 'number' ? String(normalized) : '');
 
     if (sourceKeyRef.current !== sourceKey) {
@@ -103,11 +107,14 @@ const ReliableImageComponent = ({
         };
     }, []);
 
-    const handleLoad = useCallback(() => {
+    const handleLoad = useCallback((event) => {
         if (!isMountedRef.current) return;
         setIsLoaded(true);
         setIsFailed(false);
-        onLoadProp?.();
+        const source = event?.source || event?.nativeEvent?.source;
+        const width = source?.width;
+        const height = source?.height;
+        onLoadProp?.(width > 0 && height > 0 ? { width, height } : undefined);
     }, [onLoadProp]);
 
     const handleError = useCallback(() => {
@@ -138,8 +145,8 @@ const ReliableImageComponent = ({
     }
 
     const effectiveSource = retryCount > 0
-        ? addRetryParam(normalized, retryCount)
-        : normalized;
+        ? addRetryParam(imageSource, retryCount)
+        : imageSource;
 
     const wrapperStyle = [themedStyles.wrapper, style];
     const recyclingKey = typeof effectiveSource === 'object' ? effectiveSource.uri : String(effectiveSource);

@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
     fetchStaffOrders,
@@ -139,7 +138,6 @@ export const useStaffOrders = () => {
 
         } catch (error) {
             console.error('Data loading error:', error);
-            Alert.alert('Error', 'Failed to load data. Check your internet connection.');
         } finally {
             setInitializing(false);
             loadingInProgressRef.current = false; // Освобождаем блокировку

@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, StatusBar } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { View, Text, ActivityIndicator, StatusBar } from 'react-native';
 import { useOrderDetailsStyles } from '@entities/order/ui/OrderDetailsStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const OrderLoadingSkeleton = () => {
     const { colors } = useTheme();
@@ -41,28 +41,12 @@ export const OrderLoadingSkeleton = () => {
 };
 
 export const OrderErrorState = ({ error, onRetry }) => {
-    const { colors } = useTheme();
-    const styles = useOrderDetailsStyles();
-
     return (
-        <View style={styles.container}>
-            <StatusBar barStyle={colors.statusBarStyle} />
-            <View style={styles.errorContainer}>
-                <View style={styles.errorIconContainer}>
-                    <Icon name="error-outline" size={64} color={colors.error} />
-                </View>
-                <Text style={styles.errorTitle}>Ошибка загрузки</Text>
-                <Text style={styles.errorSubtitle}>{error}</Text>
-                <TouchableOpacity
-                    style={styles.retryButton}
-                    onPress={onRetry}
-                    activeOpacity={0.8}
-                >
-                    <Icon name="refresh" size={20} color={colors.primary} />
-                    <Text style={styles.retryButtonText}>Повторить</Text>
-                </TouchableOpacity>
-            </View>
-        </View>
+        <ErrorState
+            title="Не удалось загрузить заказ"
+            error={error}
+            onRetry={onRetry}
+        />
     );
 };
 

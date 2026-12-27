@@ -14,7 +14,7 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Contacts from 'expo-contacts';
+import { Contact, ContactField, ContactsSortOrder } from 'expo-contacts';
 import ChatApi from '@entities/chat/api/chatApi';
 import { useSelector } from 'react-redux';
 import { getImageUrl } from '@shared/api/api';
@@ -58,16 +58,37 @@ export const ContactPicker = ({ visible, onClose, onSelect, initialMode = 'app' 
     setLoadingContacts(true);
     
     try {
-      // Разрешение уже проверено на уровне выше (в Composer)
-      // Если ContactPicker открылся, значит разрешение есть
-      const { data } = await Contacts.getContactsAsync({
-        fields: [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers],
-      });
-
-      // Фильтруем контакты с номерами телефонов
-      const contactsWithPhones = data.filter(
-        contact => contact.phoneNumbers && contact.phoneNumbers.length > 0
+      // Разрешение уже проверено на уровне выше (в Composer / ChatSearchScreen).
+      const details = await Contact.getAllDetails(
+        [
+          ContactField.FULL_NAME,
+          ContactField.GIVEN_NAME,
+          ContactField.FAMILY_NAME,
+          ContactField.PHONES,
+        ],
+        { sortOrder: ContactsSortOrder.GivenName },
       );
+
+      const contactsWithPhones = (details || [])
+        .map((contact) => {
+          const structuredName = [contact.givenName, contact.familyName]
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+          const phoneNumbers = (contact.phones || [])
+            .map((phone) => ({
+              number: phone?.number || '',
+              label: phone?.label,
+            }))
+            .filter((phone) => phone.number);
+
+          return {
+            id: contact.id,
+            name: (contact.fullName || structuredName || '').trim(),
+            phoneNumbers,
+          };
+        })
+        .filter((contact) => contact.phoneNumbers.length > 0);
 
       setDeviceContacts(contactsWithPhones);
     } catch (error) {

@@ -1,5 +1,5 @@
 import React, {useRef, useState, useCallback, useEffect, useMemo} from "react";
-import {Dimensions, Image, StyleSheet, View, Text, TouchableOpacity} from "react-native";
+import {Dimensions, Image, StyleSheet, View, Text, TouchableOpacity, useWindowDimensions} from "react-native";
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import PagerView from "react-native-pager-view";
@@ -8,13 +8,22 @@ import { ReliableImage, normalizeImageSource } from '@shared/ui/ReliableImage';
 import { useTheme } from '@shared/theme/ThemeProvider';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const DEFAULT_FRAME_HEIGHT = 350;
+// Квадрат с небольшим допуском: 1000×1000 и кадры вроде 1080×1040.
+const SQUARE_RATIO_TOLERANCE = 0.04;
+
+const isNearlySquare = (ratio) => (
+    typeof ratio === 'number' && ratio > 0 && Math.abs(ratio - 1) <= SQUARE_RATIO_TOLERANCE
+);
 
 export const ProductImage = ({ images, style, onImagePress }) => {
+    const { width: screenWidth } = useWindowDimensions();
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
     const [loadingError, setLoadingError] = useState({});
     const [activeIndex, setActiveIndex] = useState(0);
     const [layoutReady, setLayoutReady] = useState(false);
+    const [aspectByUri, setAspectByUri] = useState({});
     // Соседние кадры — только после первого фото, чтобы открытие не декодировало всю галерею.
     const [extrasReady, setExtrasReady] = useState(false);
     const pagerRef = useRef(null);
@@ -32,6 +41,27 @@ export const ProductImage = ({ images, style, onImagePress }) => {
     }, [images]);
 
     const imagesKey = imageArray.map(i => (typeof i === 'string' ? i : i?.uri || '')).join('|');
+
+    const rememberAspect = useCallback((uri, width, height) => {
+        if (!uri) return;
+        const ratio = width > 0 && height > 0 ? width / height : -1;
+        setAspectByUri((prev) => (prev[uri] === ratio ? prev : { ...prev, [uri]: ratio }));
+    }, []);
+
+    const frameWidth = screenWidth > 0 ? screenWidth : SCREEN_WIDTH;
+    const activeUri = normalizeImageSource(imageArray[activeIndex])?.uri;
+    const activeRatio = activeUri ? aspectByUri[activeUri] : null;
+    const activeIsSquare = isNearlySquare(activeRatio);
+    // Высоту меняем только когда уже известно, что кадр квадратный.
+    // Иначе неквадратное фото с блюром сначала открывается на всю ширину и потом сжимается.
+    const frameHeight = activeIsSquare && frameWidth > DEFAULT_FRAME_HEIGHT
+        ? frameWidth
+        : DEFAULT_FRAME_HEIGHT;
+    const frameStyle = useMemo(
+        () => ({ width: frameWidth, height: frameHeight }),
+        [frameWidth, frameHeight]
+    );
+
     useEffect(() => {
         if (prevImagesKeyRef.current !== null && prevImagesKeyRef.current !== imagesKey) {
             setLoadingError({});
@@ -93,9 +123,10 @@ export const ProductImage = ({ images, style, onImagePress }) => {
         }
     }, [activeIndex, scheduleExtras]);
 
-    const handleMainLoad = useCallback(() => {
+    const handleSlideLoad = useCallback((uri, meta) => {
+        rememberAspect(uri, meta?.width, meta?.height);
         scheduleExtras();
-    }, [scheduleExtras]);
+    }, [rememberAspect, scheduleExtras]);
 
     const handleImagePress = useCallback((index) => {
         if (onImagePress && imageArray.length > 0) {
@@ -125,8 +156,12 @@ export const ProductImage = ({ images, style, onImagePress }) => {
         return imageArray.map((item, index) => {
             const mounted = shouldMountImage(index);
             const blurredSource = normalizeImageSource(item);
+            const slideRatio = blurredSource?.uri ? aspectByUri[blurredSource.uri] : null;
+            const slideAspectKnown = typeof slideRatio === 'number';
+            const slideIsSquare = isNearlySquare(slideRatio);
+            const fillsFrame = slideIsSquare && frameHeight + 0.5 >= frameWidth;
             return (
-                <View key={`image-${index}`} style={styles.slide} collapsable={false}>
+                <View key={`image-${index}`} style={[styles.slide, frameStyle]} collapsable={false}>
                     {mounted ? (
                         <TouchableOpacity
                             style={styles.imageTouchable}
@@ -136,8 +171,8 @@ export const ProductImage = ({ images, style, onImagePress }) => {
                             {loadingError[index] ? (
                                 <PlaceholderComponent />
                             ) : (
-                                <View style={styles.blurWrapper}>
-                                    {blurredSource ? (
+                                <View style={[styles.blurWrapper, !slideAspectKnown && styles.pendingImage]}>
+                                    {blurredSource && slideAspectKnown && !fillsFrame ? (
                                         <Image
                                             source={blurredSource}
                                             style={styles.blurBackground}
@@ -149,11 +184,18 @@ export const ProductImage = ({ images, style, onImagePress }) => {
                                     <ReliableImage
                                         source={item}
                                         style={styles.fullImage}
-                                        resizeMode="contain"
+                                        resizeMode={fillsFrame ? 'cover' : 'contain'}
                                         priority={index === activeIndex ? 'high' : 'low'}
                                         showPlaceholder={false}
                                         fadeDuration={0}
-                                        onLoad={index === activeIndex ? handleMainLoad : undefined}
+                                        // Превью в списке кладёт в кэш iOS уменьшенную копию того же файла.
+                                        // Отдельный ключ и полный декод дают резкость, как в полноэкранном просмотре.
+                                        cacheKey={blurredSource?.uri ? `${blurredSource.uri}#hero` : undefined}
+                                        allowDownscaling={false}
+                                        enforceEarlyResizing={false}
+                                        onLoad={index === activeIndex
+                                            ? (meta) => handleSlideLoad(blurredSource?.uri, meta)
+                                            : (meta) => rememberAspect(blurredSource?.uri, meta?.width, meta?.height)}
                                         onError={() => handleImageError(index)}
                                     />
                                 </View>
@@ -169,17 +211,17 @@ export const ProductImage = ({ images, style, onImagePress }) => {
 
     if (imageArray.length === 0) {
         return (
-            <View style={[styles.container, style]} onLayout={handleLayout}>
+            <View style={[styles.container, style, frameStyle]} onLayout={handleLayout}>
                 <PlaceholderComponent style={styles.slide} />
             </View>
         );
     }
 
     return (
-        <View style={[styles.container, style]} onLayout={handleLayout}>
+        <View style={[styles.container, style, frameStyle]} onLayout={handleLayout}>
             <PagerView
                 ref={pagerRef}
-                style={styles.pagerView}
+                style={[styles.pagerView, frameStyle]}
                 initialPage={0}
                 offscreenPageLimit={1}
                 onPageSelected={handlePageSelected}
@@ -256,6 +298,9 @@ const createStyles = (colors, isDark) => StyleSheet.create({
         alignItems: 'center',
         overflow: 'hidden',
         backgroundColor: isDark ? colors.surface : '#F2F2F2',
+    },
+    pendingImage: {
+        opacity: 0,
     },
     blurBackground: {
         position: 'absolute',

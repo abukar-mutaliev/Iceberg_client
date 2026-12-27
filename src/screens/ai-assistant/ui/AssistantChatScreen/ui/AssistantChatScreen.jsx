@@ -99,6 +99,16 @@ export const AssistantChatScreen = () => {
         attachedOrders[0]?.id ?? null,
     );
     const { openManagerChat, loading: openingManager } = useOpenManagerChat('Assistant');
+    const lastClientQuestion = useMemo(() => {
+        for (let index = messages.length - 1; index >= 0; index -= 1) {
+            const message = messages[index];
+            const content = String(message?.content || '').trim();
+            if (message?.role === 'user' && content) {
+                return content;
+            }
+        }
+        return '';
+    }, [messages]);
     const { openDeveloperChat, loading: openingDeveloper } = useOpenDeveloperChat('Assistant');
     const {
         keyboardVisible,
@@ -389,7 +399,12 @@ export const AssistantChatScreen = () => {
                                     style={styles.escalateButton}
                                     onPress={() => openManagerChat(
                                         attachedOrders.map((order) => order.id),
-                                        { includeAssistantHistory: true }
+                                        {
+                                            includeAssistantHistory: true,
+                                            fromScreen: fromScreen || 'Assistant',
+                                            productId: attachedProduct?.id,
+                                            question: lastClientQuestion,
+                                        }
                                     )}
                                     disabled={openingManager}
                                     activeOpacity={0.8}

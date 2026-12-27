@@ -16,6 +16,7 @@ import { Loader } from '@shared/ui/Loader';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { ORDER_DETAILS_CLIENT_DARK_BACKGROUND, OrderDetailsScreenThemeProvider } from '@entities/order/ui/OrderDetailsStyles';
 import { ThemedStatusBar } from '@shared/ui/ThemedStatusBar/ThemedStatusBar';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 // ============== Компоненты ==============
 
@@ -251,6 +252,7 @@ const StaffOrdersScreenContent = () => {
     handleStatusSelect,
     handleStatusCommentChange,
     filteredOrders,
+    ordersError,
     waitingStockCount,
   } = useStaffOrdersScreen();
 
@@ -425,13 +427,23 @@ const StaffOrdersScreenContent = () => {
           />
         }
         ListEmptyComponent={
-          <EmptyOrdersList
-            canViewAllOrders={canViewAllOrders}
-            showHistory={showHistory}
-            showWaitingStock={showWaitingStock}
-            actualProcessingRole={actualProcessingRole}
-            isLoading={isLoading}
-          />
+          ordersError && !isLoading ? (
+            <ErrorState
+              fill={false}
+              showStatusBar={false}
+              title="Не удалось загрузить заказы"
+              error={ordersError}
+              onRetry={handleRefreshData}
+            />
+          ) : (
+            <EmptyOrdersList
+              canViewAllOrders={canViewAllOrders}
+              showHistory={showHistory}
+              showWaitingStock={showWaitingStock}
+              actualProcessingRole={actualProcessingRole}
+              isLoading={isLoading}
+            />
+          )
         }
         contentContainerStyle={[styles.listContentContainer, { paddingBottom: listBottomPadding }]}
         ItemSeparatorComponent={renderCardSeparator}

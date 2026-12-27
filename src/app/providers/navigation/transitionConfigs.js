@@ -405,7 +405,9 @@ export const cardStackTransition = {
 export const defaultScreenOptions = {
     headerShown: false,
     cardStyle: {
-        backgroundColor: '#ffffff',
+        // Цвет карточки задаёт NavigationContainer / themedCardStyle.
+        // Жёсткий белый здесь просвечивал под прозрачной системной панелью в dark-режиме.
+        backgroundColor: 'transparent',
         ...Platform.select({
             ios: {
                 shadowColor: '#000',

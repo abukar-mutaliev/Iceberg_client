@@ -13,6 +13,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Color, FontFamily, FontSize, Border, Shadow } from '@shared/styles/GlobalStyles';
 import WarehouseService from '@entities/warehouse/api/warehouseApi';
 import { AdminHeader } from '@widgets/admin/AdminHeader';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 export const WarehouseSalesScreen = () => {
     const navigation = useNavigation();
@@ -83,7 +84,7 @@ export const WarehouseSalesScreen = () => {
             setPage(pageNum);
         } catch (err) {
             console.error('❌ Ошибка загрузки продаж:', err);
-            setError(err.response?.data?.message || 'Не удалось загрузить продажи');
+            setError(err);
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -151,7 +152,7 @@ export const WarehouseSalesScreen = () => {
             setPage(1);
         } catch (err) {
             console.error('❌ Ошибка загрузки продаж:', err);
-            setError(err.response?.data?.message || 'Не удалось загрузить продажи');
+            setError(err);
         } finally {
             setLoading(false);
             // Сбрасываем флаг после небольшой задержки, чтобы useEffect не перезагрузил данные
@@ -307,7 +308,7 @@ export const WarehouseSalesScreen = () => {
 
     if (loading && sales.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <AdminHeader
                     title={`Продажи: ${warehouseName}`}
                     onBackPress={() => navigation.goBack()}
@@ -323,18 +324,18 @@ export const WarehouseSalesScreen = () => {
 
     if (error && sales.length === 0) {
         return (
-            <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <AdminHeader
                     title={`Продажи: ${warehouseName}`}
                     onBackPress={() => navigation.goBack()}
                     showBackButton={true}
                 />
-                <View style={styles.centered}>
-                    <Text style={styles.errorText}>Ошибка: {error}</Text>
-                    <TouchableOpacity style={styles.retryButton} onPress={() => loadSales(1, true)}>
-                        <Text style={styles.retryButtonText}>Повторить</Text>
-                    </TouchableOpacity>
-                </View>
+                <ErrorState
+                    title="Не удалось загрузить продажи"
+                    error={error}
+                    onRetry={() => loadSales(1, true)}
+                    showStatusBar={false}
+                />
             </SafeAreaView>
         );
     }
@@ -343,7 +344,7 @@ export const WarehouseSalesScreen = () => {
     const totalRevenue = sales.reduce((sum, sale) => sum + (sale.salePrice * sale.quantity || 0), 0);
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <AdminHeader
                 title={`Продажи: ${warehouseName}`}
                 onBackPress={() => navigation.goBack()}

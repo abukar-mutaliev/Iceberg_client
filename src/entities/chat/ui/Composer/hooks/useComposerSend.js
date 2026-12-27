@@ -156,6 +156,8 @@ export const useComposerSend = ({
           path: f.uri,
           mimeType: f.type || 'image/jpeg',
           size: f.size,
+          width: f.width,
+          height: f.height,
           caption: commonCaption
         })),
       }, targetRoomId);

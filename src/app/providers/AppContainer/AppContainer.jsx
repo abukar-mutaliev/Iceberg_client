@@ -34,7 +34,7 @@ class ErrorBoundaryInner extends React.Component {
         if (this.state.hasError) {
             const { themeColors } = this.props;
             return (
-                <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.background }}>
+                <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.background }} edges={['top', 'left', 'right']}>
                     <ThemedStatusBar />
                     <View style={{
                         flex: 1,

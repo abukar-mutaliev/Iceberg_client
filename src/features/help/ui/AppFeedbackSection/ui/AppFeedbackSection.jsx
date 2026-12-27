@@ -13,6 +13,7 @@ import { normalize, normalizeFont } from '@shared/lib/normalize';
 import { FontFamily } from '@shared/styles/GlobalStyles';
 import { useTheme } from '@shared/theme/ThemeProvider';
 import { useCustomAlert } from '@shared/ui/CustomAlert/CustomAlertProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 import { 
     fetchMyAppFeedback, 
     createAppFeedback, 
@@ -231,17 +232,13 @@ export const AppFeedbackSection = ({
             )}
             
             {error && !loading && (
-                <View style={styles.errorContainer}>
-                    <Icon name="error-outline" size={24} color={colors.error} />
-                    <Text style={styles.errorText}>{error}</Text>
-                    <TouchableOpacity
-                        style={styles.retryButton}
-                        onPress={() => dispatch(fetchMyAppFeedback())}
-                        activeOpacity={0.7}
-                    >
-                        <Text style={styles.retryButtonText}>Повторить</Text>
-                    </TouchableOpacity>
-                </View>
+                <ErrorState
+                    fill={false}
+                    showStatusBar={false}
+                    title="Не удалось загрузить отзыв"
+                    error={error}
+                    onRetry={() => dispatch(fetchMyAppFeedback())}
+                />
             )}
 
             {showForm && (

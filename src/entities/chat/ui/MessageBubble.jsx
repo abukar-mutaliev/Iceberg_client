@@ -1029,6 +1029,7 @@ export const MessageBubble = memo(({
     const shouldSkipRender = (
         prevProps.message?.id === nextProps.message?.id &&
         prevProps.message?.status === nextProps.message?.status &&
+        prevProps.message?.originalMessageId === nextProps.message?.originalMessageId &&
         prevProps.currentUserId === nextProps.currentUserId &&
         prevProps.showAvatar === nextProps.showAvatar &&
         prevProps.incomingAvatarUri === nextProps.incomingAvatarUri &&

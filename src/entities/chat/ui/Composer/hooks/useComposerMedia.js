@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
+import { prepareChatImages } from '@entities/chat/lib/prepareChatImage';
 
 // asset.type у пикера — это 'image' | 'video', не MIME.
 // asset.fileName на iOS часто остаётся .HEIC после конвертации в JPEG.
@@ -66,7 +67,8 @@ export const useComposerMedia = ({
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const selected = result.assets.map((asset, index) => normalizePickedImage(asset, index));
-        setFiles((prev) => [...prev, ...selected]);
+        const prepared = await prepareChatImages(selected);
+        setFiles((prev) => [...prev, ...prepared]);
       }
     } catch (e) {
       console.error('❌ Ошибка при выборе изображений:', e);
@@ -111,7 +113,8 @@ export const useComposerMedia = ({
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const selected = result.assets.map((asset, index) => normalizePickedImage(asset, index));
-        setFiles((prev) => [...prev, ...selected]);
+        const prepared = await prepareChatImages(selected);
+        setFiles((prev) => [...prev, ...prepared]);
       }
     } catch (e) {
       console.error('❌ Ошибка при съемке фото:', e);

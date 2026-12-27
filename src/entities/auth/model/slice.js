@@ -8,6 +8,27 @@ const STORAGE_KEYS = {
     TOKENS: 'tokens',
 };
 
+const mergeAuthUserFromToken = (prevUser, decoded, accessToken = null) => {
+    const nextUser = {
+        id: decoded.userId,
+        role: decoded.role,
+    };
+
+    if (accessToken) {
+        nextUser.token = accessToken;
+    }
+
+    // Тот же пользователь: не затираем admin.isSuperAdmin и остальные поля профиля.
+    if (prevUser && Number(prevUser.id) === Number(decoded.userId)) {
+        return {
+            ...prevUser,
+            ...nextUser,
+        };
+    }
+
+    return nextUser;
+};
+
 const saveTokensToStorage = async (tokens) => {
     try {
         if (!tokens) {
@@ -818,11 +839,7 @@ const authSlice = createSlice({
             try {
                 const decoded = authService.decodeToken(action.payload.accessToken);
                 if (decoded) {
-                    state.user = {
-                        id: decoded.userId,
-                        role: decoded.role,
-                        token: action.payload.accessToken,
-                    };
+                    state.user = mergeAuthUserFromToken(state.user, decoded, action.payload.accessToken);
                     console.log('✅ [REDUX] User authenticated', {
                         userId: decoded.userId,
                         role: decoded.role
@@ -1241,10 +1258,7 @@ const authSlice = createSlice({
                 try {
                     const decoded = authService.decodeToken(action.payload.accessToken);
                     if (decoded) {
-                        state.user = {
-                            id: decoded.userId,
-                            role: decoded.role,
-                        };
+                        state.user = mergeAuthUserFromToken(state.user, decoded);
                     }
                 } catch (error) {
                     // Ошибка декодирования токена игнорируется

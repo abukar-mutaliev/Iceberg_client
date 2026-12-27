@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef} from 'react';
-import {View, Text, StyleSheet, Dimensions, TouchableOpacity, FlatList} from 'react-native';
+import {View, Text, StyleSheet, Dimensions, TouchableOpacity, FlatList, useWindowDimensions} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { BackButton } from '@shared/ui/Button/BackButton';
 import { ProductImage } from '@entities/product/ui/ProductImage';
@@ -13,6 +13,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export const ProductHeader = React.memo(({ product, onGoBack, onSharePress, isAuthenticated, onImagePress, shareDisabled }) => {
     const dispatch = useDispatch();
+    const { width: screenWidth } = useWindowDimensions();
     const { colors, isDark } = useTheme();
     const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
     const checkedFavoriteRef = useRef(false);
@@ -88,15 +89,15 @@ export const ProductHeader = React.memo(({ product, onGoBack, onSharePress, isAu
     }, [safeProduct.categories]);
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { width: screenWidth }]}>
             <ProductImage
                 images={productImages}
-                style={styles.productImage}
+                style={[styles.productImage, { width: screenWidth }]}
                 onImagePress={onImagePress}
             />
 
             <View style={styles.overlayGradient}>
-                <View style={styles.categoriesClip}>
+                <View style={[styles.categoriesClip, { width: screenWidth }]}>
                     <FlatList
                         data={uniqueCategories}
                         keyExtractor={(item, index) => `category-${item?.id ?? index}`}
@@ -154,7 +155,6 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     container: {
         position: 'relative',
         width: SCREEN_WIDTH,
-        height: 350,
     },
     backButton: {
         position: 'absolute',
@@ -185,7 +185,6 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     },
     productImage: {
         width: SCREEN_WIDTH,
-        height: 360,
     },
     overlayGradient: {
         position: 'absolute',

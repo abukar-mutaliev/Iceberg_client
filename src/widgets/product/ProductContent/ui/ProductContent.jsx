@@ -112,6 +112,7 @@ export const ProductContent = React.memo(({
         warehousesLoading,
         error: stockError,
         warehousesError,
+        refreshProductStock,
     } = useProductStock(safeProduct.id, {
         autoLoad: showWarehouseTab,
         findWarehouses: showWarehouseTab,
@@ -241,6 +242,7 @@ export const ProductContent = React.memo(({
                             availableStock={availableStock}
                             loading={stockLoading || warehousesLoading}
                             error={stockError || warehousesError}
+                            onRetry={refreshProductStock}
                         />
                     </View>
                 )}

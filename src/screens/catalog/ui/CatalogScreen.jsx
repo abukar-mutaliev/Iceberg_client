@@ -8,7 +8,7 @@ import {
     BackHandler,
     StatusBar
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { useRoute, useFocusEffect } from '@react-navigation/native';
 import {fetchProducts, resetCurrentProduct} from '@entities/product/model/slice';
@@ -25,6 +25,7 @@ import { ProductCard } from "@entities/product";
 import {BackButton} from "@shared/ui/Button/BackButton";
 import { navigateToProductDetail } from '@shared/utils/NavigationUtils';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { ErrorState } from '@shared/ui/states/ErrorState';
 
 // Заменяем изображение на простой серый блок
 const defaultProductImage = { uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==' };
@@ -34,6 +35,8 @@ export const CatalogScreen = ({ navigation }) => {
     const dispatch = useDispatch();
     const route = useRoute();
     const { colors } = useTheme();
+    const insets = useSafeAreaInsets();
+    const tabBarHeight = 80 + insets.bottom;
     const styles = useMemo(() => createStyles(colors), [colors]);
     const products = useSelector(selectProducts);
     const isLoading = useSelector(selectProductsLoading);
@@ -151,7 +154,7 @@ export const CatalogScreen = ({ navigation }) => {
     const handleProductPress = (product) => {
         dispatch(resetCurrentProduct());
 
-        navigateToProductDetail(navigation, {
+        const params = {
             productId: product.id,
             fromScreen: 'Catalog',
             product: {
@@ -166,7 +169,15 @@ export const CatalogScreen = ({ navigation }) => {
                 reviewCount: product.originalData.reviewCount || 0,
                 image: product.image
             }
-        });
+        };
+
+        const routeNames = navigation.getState?.()?.routeNames;
+        if (Array.isArray(routeNames) && routeNames.includes('ProductDetail')) {
+            navigation.navigate('ProductDetail', params);
+            return;
+        }
+
+        navigateToProductDetail(navigation, params);
     };
 
     const renderProduct = ({ item }) => {
@@ -181,7 +192,7 @@ export const CatalogScreen = ({ navigation }) => {
 
     if (isLoading && (!products || products.length === 0)) {
         return (
-            <SafeAreaView style={styles.loaderContainer} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.loaderContainer} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
                 <ActivityIndicator size="large" color={colors.primary} />
             </SafeAreaView>
@@ -190,15 +201,28 @@ export const CatalogScreen = ({ navigation }) => {
 
     if (error) {
         return (
-            <SafeAreaView style={styles.errorContainer} edges={['left', 'right', 'bottom']}>
+            <SafeAreaView style={styles.container} edges={['left', 'right']}>
                 <StatusBar barStyle={colors.statusBarStyle} />
-                <Text style={styles.errorText}>Ошибка загрузки продуктов: {error}</Text>
+                <View style={styles.header}>
+                    <BackButton onPress={handleBackPress} />
+                    <Text style={styles.title}>Каталог</Text>
+                </View>
+                <ErrorState
+                    title="Не удалось загрузить товары"
+                    error={error}
+                    onRetry={() => dispatch(fetchProducts({
+                        page: 1,
+                        limit: PRODUCTS_PER_PAGE,
+                        refresh: true
+                    }))}
+                    showStatusBar={false}
+                />
             </SafeAreaView>
         );
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <StatusBar barStyle={colors.statusBarStyle} />
             <View style={styles.header}>
                 <BackButton onPress={handleBackPress} />
@@ -206,7 +230,7 @@ export const CatalogScreen = ({ navigation }) => {
             </View>
 
             {filteredProducts.length === 0 ? (
-                <View style={styles.emptyContainer}>
+                <View style={[styles.emptyContainer, { paddingBottom: tabBarHeight }]}>
                     <Text style={styles.emptyText}>Продукты не найдены</Text>
                 </View>
             ) : (
@@ -215,7 +239,7 @@ export const CatalogScreen = ({ navigation }) => {
                     renderItem={renderProduct}
                     keyExtractor={(item) => item.id.toString()}
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.listContainer}
+                    contentContainerStyle={[styles.listContainer, { paddingBottom: tabBarHeight + 20 }]}
                     onRefresh={handleRefresh}
                     refreshing={isLoading}
                     onEndReached={handleLoadMore}
