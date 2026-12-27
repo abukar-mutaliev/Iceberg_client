@@ -533,6 +533,10 @@ export const ForwardMessageModal = ({ visible, onClose, onForward, message }) =>
                 return '📷 Изображение';
             case 'VOICE':
                 return '🎤 Голосовое сообщение';
+            case 'VIDEO':
+                return '🎬 Видео';
+            case 'VIDEO_NOTE':
+                return '🎥 Видеосообщение';
             case 'PRODUCT':
                 return '🛍️ Товар';
             case 'STOP':

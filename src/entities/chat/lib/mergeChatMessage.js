@@ -25,7 +25,7 @@ export function needsLastMessageHydration(message) {
     return true;
   }
 
-  if (type === 'IMAGE' || type === 'VOICE') {
+  if (type === 'IMAGE' || type === 'VOICE' || type === 'VIDEO' || type === 'VIDEO_NOTE') {
     return !Array.isArray(message.attachments) || message.attachments.length === 0;
   }
 

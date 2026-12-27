@@ -55,6 +55,8 @@ export const getChatListMessagePreview = (message) => {
     isWarehouseMessage: false,
     isContactMessage: false,
     isImageMessage: false,
+    isVideoMessage: false,
+    isVideoNoteMessage: false,
   };
 
   if (!message) return preview;
@@ -100,6 +102,18 @@ export const getChatListMessagePreview = (message) => {
   if (type === 'VOICE') {
     preview.isVoiceMessage = true;
     preview.messageContent = 'Голосовое сообщение';
+    return preview;
+  }
+
+  if (type === 'VIDEO') {
+    preview.isVideoMessage = true;
+    preview.messageContent = 'Видео';
+    return preview;
+  }
+
+  if (type === 'VIDEO_NOTE') {
+    preview.isVideoNoteMessage = true;
+    preview.messageContent = 'Видеосообщение';
     return preview;
   }
 

@@ -672,6 +672,142 @@ export const sendWarehouse = createAsyncThunk(
     }
 );
 
+const isVideoRetryableError = (error) => {
+  if (!error) return false;
+  const status = error.response?.status;
+  if (status === 400 || status === 403 || status === 404 || status === 413) {
+    return false;
+  }
+  if (status === 401 || status === 408 || status === 409 || status === 429 || (status >= 500 && status < 600)) {
+    return true;
+  }
+  return isNetworkError(error);
+};
+
+export const sendVideo = createAsyncThunk(
+  'chat/sendVideo',
+  async ({ roomId, video, type = 'VIDEO', temporaryId, replyToId, content = null, retryCount = 0 }, { rejectWithValue, dispatch, getState }) => {
+    const MAX_RETRIES = 8;
+    const RETRY_DELAYS = [1000, 2000, 4000, 8000, 16000, 16000, 16000];
+    const {
+      persistVideoForUpload,
+      saveVideoOutboxJob,
+      removeVideoOutboxJob,
+      uploadChatVideo,
+    } = require('../../lib/videoUploadClient');
+
+    try {
+      const persisted = video?.uri?.includes('chat_video_outbox')
+        ? { uri: video.uri, size: video.size }
+        : await persistVideoForUpload(video.uri, temporaryId);
+
+      const job = {
+        roomId,
+        temporaryId,
+        type,
+        uri: persisted.uri,
+        mimeType: video.mimeType || video.type || 'video/mp4',
+        size: persisted.size || video.size,
+        duration: video.duration,
+        replyToId: replyToId || null,
+        content: content || null,
+      };
+      await saveVideoOutboxJob(job);
+
+      if (temporaryId && retryCount > 0) {
+        dispatch(chatSliceActions().updateMessageRetryCount({
+          temporaryId,
+          retryCount,
+          maxRetries: MAX_RETRIES,
+        }));
+      }
+
+      const uploaded = await uploadChatVideo({
+        roomId,
+        temporaryId,
+        type,
+        uri: persisted.uri,
+        mimeType: job.mimeType,
+        size: job.size,
+      });
+
+      const res = await ChatApi.sendVideoMessage(roomId, {
+        type,
+        uploadId: uploaded.uploadId,
+        temporaryId,
+        replyToId: replyToId || undefined,
+        content: content || undefined,
+      });
+      const serverMessage = res?.data?.data?.message || res?.data?.message || res?.data?.data || res?.data;
+      if (!serverMessage || !serverMessage.id) {
+        throw new Error('Сервер не вернул сообщение');
+      }
+      if (!serverMessage.createdAt) {
+        serverMessage.createdAt = new Date().toISOString();
+      }
+
+      await removeVideoOutboxJob(temporaryId);
+      return finishSendUnlessDeleted(getState, temporaryId, serverMessage);
+    } catch (error) {
+      if (isVideoRetryableError(error) && retryCount < MAX_RETRIES - 1) {
+        const nextRetryCount = retryCount + 1;
+        const delayMs = RETRY_DELAYS[retryCount] || 16000;
+        await waitForNetwork(20000);
+        await delay(delayMs);
+        return dispatch(sendVideo({
+          roomId,
+          video,
+          type,
+          temporaryId,
+          replyToId,
+          content,
+          retryCount: nextRetryCount,
+        })).unwrap();
+      }
+
+      if (temporaryId) {
+        dispatch(chatSliceActions().markOptimisticMessageFailed({
+          temporaryId,
+          error: error.response?.data?.message || error.message || 'Ошибка отправки видео',
+          retryCount,
+          isRetryable: isVideoRetryableError(error) || isNetworkError(error),
+        }));
+      }
+
+      return rejectWithValue({
+        message: error.response?.data?.message || error.message || 'Ошибка отправки видео',
+        retryCount,
+        isRetryable: isVideoRetryableError(error) || isNetworkError(error),
+      });
+    }
+  }
+);
+
+export const resumePendingVideoUploads = createAsyncThunk(
+  'chat/resumePendingVideoUploads',
+  async (_, { dispatch }) => {
+    const { listVideoOutboxJobs } = require('../../lib/videoUploadClient');
+    const jobs = await listVideoOutboxJobs();
+    for (const job of jobs) {
+      if (!job?.temporaryId || !job?.roomId || !job?.uri) continue;
+      dispatch(sendVideo({
+        roomId: job.roomId,
+        type: job.type || 'VIDEO',
+        temporaryId: job.temporaryId,
+        replyToId: job.replyToId || null,
+        content: job.content || null,
+        video: {
+          uri: job.uri,
+          mimeType: job.mimeType,
+          size: job.size,
+          duration: job.duration,
+        },
+      }));
+    }
+    return jobs.length;
+  }
+);
+
 export const sendContact = createAsyncThunk(
     'chat/sendContact',
     async ({ roomId, contactUserId, temporaryId, replyToId }, { rejectWithValue, getState }) => {

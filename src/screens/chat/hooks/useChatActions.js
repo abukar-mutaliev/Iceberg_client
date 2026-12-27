@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import {
   sendProduct,
   sendVoice,
+  sendVideo,
   sendImages,
   sendText,
   sendPoll,
@@ -53,7 +54,24 @@ export const useChatActions = ({
     setRetryingMessages(prev => new Set(prev).add(temporaryId));
     
     try {
-      if (message.type === 'VOICE') {
+      if (message.type === 'VIDEO' || message.type === 'VIDEO_NOTE') {
+        const videoAttachment = message?.attachments?.find(att => att.type === message.type || att.type === 'VIDEO' || att.type === 'VIDEO_NOTE');
+        if (!videoAttachment?.path) throw new Error('Видео не найдено');
+
+        await dispatch(sendVideo({
+          roomId,
+          type: message.type,
+          temporaryId,
+          replyToId: message.replyToId || null,
+          content: message.content || videoAttachment.caption || null,
+          video: {
+            uri: videoAttachment.path,
+            mimeType: videoAttachment.mimeType || 'video/mp4',
+            size: videoAttachment.size,
+            duration: videoAttachment.duration,
+          },
+        })).unwrap();
+      } else if (message.type === 'VOICE') {
         const voiceAttachment = message?.attachments?.find(att => att.type === 'VOICE');
         if (!voiceAttachment) throw new Error('Голосовое вложение не найдено');
         
@@ -281,6 +299,8 @@ export const useChatActions = ({
           return msg.content || msg.text || msg.caption || 
                  msg.attachments?.find(a => a.caption)?.caption || '[Изображение]';
         case 'VOICE': return '[Голосовое сообщение]';
+        case 'VIDEO': return '[Видео]';
+        case 'VIDEO_NOTE': return '[Видеосообщение]';
         case 'PRODUCT':
           try {
             const data = msg.product || JSON.parse(msg.content);
