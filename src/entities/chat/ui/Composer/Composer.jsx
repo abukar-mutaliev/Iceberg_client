@@ -1,9 +1,17 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { View, TextInput, TouchableOpacity, Text, StyleSheet, Platform, Modal } from 'react-native';
+import { View, TextInput, TouchableOpacity, Text, StyleSheet, Platform, Modal, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
 import * as Contacts from 'expo-contacts';
+import { useSelector } from 'react-redux';
 import { useTheme } from '@shared/theme/ThemeProvider';
+import { canSendChatVideo } from '@entities/chat/lib/canSendChatVideo';
+import {
+  CHAT_VIDEO_MAX_DURATION_SEC,
+  CHAT_VIDEO_MAX_BYTES,
+  CHAT_VIDEO_NOTE_MAX_BYTES,
+} from '@entities/chat/lib/chatVideoLimits';
+import { VideoNoteRecorder } from '../VideoNoteRecorder';
 
 // Hooks
 import { useComposerState } from './hooks/useComposerState';
@@ -51,6 +59,9 @@ const ComposerModals = memo(({
   onPollPress,
   onContactPress,
   onRoutePress,
+  onVideoPress,
+  onVideoNotePress,
+  showVideoActions = false,
   showRouteButton,
   onClosePollModal,
   onCloseContactPicker,
@@ -107,6 +118,26 @@ const ComposerModals = memo(({
             disabled={disabled}
             styles={styles}
           />
+          {showVideoActions && (
+            <>
+              <AttachmentMenuItem
+                icon="videocam"
+                backgroundColor="#FF5722"
+                text="Видео"
+                onPress={onVideoPress}
+                disabled={disabled}
+                styles={styles}
+              />
+              <AttachmentMenuItem
+                icon="radio-button-on"
+                backgroundColor="#009688"
+                text="Кружок"
+                onPress={onVideoNotePress}
+                disabled={disabled}
+                styles={styles}
+              />
+            </>
+          )}
           <AttachmentMenuItem
             icon="bar-chart"
             backgroundColor="#FFC107"
@@ -170,6 +201,9 @@ export const Composer = memo(({
   onRouteSent,
 }) => {
   const { colors, isDark } = useTheme();
+  const currentUser = useSelector((state) => state.auth?.user);
+  const allowVideoSend = canSendChatVideo(currentUser);
+  const [showVideoNoteRecorder, setShowVideoNoteRecorder] = useState(false);
 
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
@@ -327,6 +361,36 @@ export const Composer = memo(({
     setIsRecording(false);
     await send.sendVoiceMessage(voiceData);
   }, [setIsRecording, send]);
+
+  const handlePickVideo = useCallback(async () => {
+    if (!allowVideoSend) return;
+    const video = await media.pickVideo();
+    if (!video) return;
+    if (video.duration && video.duration > CHAT_VIDEO_MAX_DURATION_SEC) {
+      Alert.alert('Видео', 'Можно отправить видео длительностью до 10 минут');
+      return;
+    }
+    if (video.size && video.size > CHAT_VIDEO_MAX_BYTES) {
+      Alert.alert('Видео', 'Видео слишком большое');
+      return;
+    }
+    await send.sendVideoMessage(video, 'VIDEO', text.trim());
+    state.clearForm?.();
+  }, [allowVideoSend, media, send, text, state]);
+
+  const handleSendVideoNote = useCallback(async (videoData) => {
+    setShowVideoNoteRecorder(false);
+    if (!videoData?.uri) return;
+    if (videoData.duration && videoData.duration > CHAT_VIDEO_MAX_DURATION_SEC) {
+      Alert.alert('Видеосообщение', 'Можно отправить видеокружок длительностью до 10 минут');
+      return;
+    }
+    if (videoData.size && videoData.size > CHAT_VIDEO_NOTE_MAX_BYTES) {
+      Alert.alert('Видеосообщение', 'Видеосообщение слишком большое');
+      return;
+    }
+    await send.sendVideoMessage(videoData, 'VIDEO_NOTE');
+  }, [send]);
   
   const handleCreatePoll = useCallback(async (pollData) => {
     setShowPollModal(false);
@@ -419,8 +483,14 @@ export const Composer = memo(({
     } else if (pendingAction === 'route') {
       setPendingAction(null);
       setShowRouteComposer(true);
+    } else if (pendingAction === 'video') {
+      setPendingAction(null);
+      handlePickVideo();
+    } else if (pendingAction === 'videoNote') {
+      setPendingAction(null);
+      setShowVideoNoteRecorder(true);
     }
-  }, [pendingAction, setPendingAction, media, setShowPollModal]);
+  }, [pendingAction, setPendingAction, media, setShowPollModal, handlePickVideo]);
   
   // ============ COMPUTED VALUES ============
   
@@ -562,6 +632,23 @@ export const Composer = memo(({
         onPollPress={handlePollPress}
         onContactPress={handleContactPress}
         onRoutePress={handleRoutePress}
+        onVideoPress={() => {
+          if (Platform.OS === 'ios') {
+            media.handleVideoPress();
+          } else {
+            setShowAttachmentMenu(false);
+            setTimeout(() => handlePickVideo(), 50);
+          }
+        }}
+        onVideoNotePress={() => {
+          if (Platform.OS === 'ios') {
+            media.handleVideoNotePress();
+          } else {
+            setShowAttachmentMenu(false);
+            setTimeout(() => setShowVideoNoteRecorder(true), 50);
+          }
+        }}
+        showVideoActions={allowVideoSend}
         showRouteButton={allowRoutePost}
         onClosePollModal={() => setShowPollModal(false)}
         onCloseContactPicker={handleCloseContactPicker}
@@ -570,6 +657,12 @@ export const Composer = memo(({
         roomId={roomId}
         disabled={disabled}
         styles={styles}
+      />
+
+      <VideoNoteRecorder
+        visible={showVideoNoteRecorder}
+        onCancel={() => setShowVideoNoteRecorder(false)}
+        onSend={handleSendVideoNote}
       />
 
       {/* Emoji Picker */}

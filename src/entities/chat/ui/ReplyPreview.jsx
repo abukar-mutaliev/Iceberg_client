@@ -131,6 +131,10 @@ export const ReplyPreview = ({
         return '📷 Изображение';
       case 'VOICE':
         return '🎤 Голосовое сообщение';
+      case 'VIDEO':
+        return '🎬 Видео';
+      case 'VIDEO_NOTE':
+        return '🎥 Видеосообщение';
       case 'PRODUCT':
         try {
           const productData = JSON.parse(replyTo.content || '{}');

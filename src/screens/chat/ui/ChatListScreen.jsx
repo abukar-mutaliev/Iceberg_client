@@ -955,6 +955,7 @@ export const ChatListScreen = ({navigation}) => {
         let isWarehouseMessage = false;
         let isContactMessage = false;
         let isImageMessage = false;
+        let isVideoMessage = false;
         let time = '';
 
         if (lastMessage) {
@@ -965,6 +966,7 @@ export const ChatListScreen = ({navigation}) => {
             isWarehouseMessage = previewMeta.isWarehouseMessage;
             isContactMessage = previewMeta.isContactMessage;
             isImageMessage = previewMeta.isImageMessage;
+            isVideoMessage = previewMeta.isVideoMessage || previewMeta.isVideoNoteMessage;
 
             if (String(lastMessage.type || '').toUpperCase() === 'ORDER') {
                 messageContent = 'Заказ';
@@ -1101,6 +1103,14 @@ export const ChatListScreen = ({navigation}) => {
                         ) : isImageMessage ? (
                             <View style={styles.imageMessageContainer}>
                                 <Ionicons name="image" size={16} color={mutedIconColor} style={styles.imageIcon} />
+                                <Text style={[
+                                    styles.preview,
+                                    lastMessage && isOwnMessage && styles.previewWithStatus
+                                ]} numberOfLines={1}>{preview}</Text>
+                            </View>
+                        ) : isVideoMessage ? (
+                            <View style={styles.imageMessageContainer}>
+                                <Ionicons name="videocam" size={16} color={mutedIconColor} style={styles.imageIcon} />
                                 <Text style={[
                                     styles.preview,
                                     lastMessage && isOwnMessage && styles.previewWithStatus

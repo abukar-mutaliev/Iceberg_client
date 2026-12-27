@@ -43,6 +43,8 @@ import {
   sendStop,
   sendWarehouse,
   sendContact,
+  sendVideo,
+  resumePendingVideoUploads,
 } from './thunks/send';
 
 const initialState = {
@@ -492,6 +494,8 @@ export {
   sendStop,
   sendWarehouse,
   sendContact,
+  sendVideo,
+  resumePendingVideoUploads,
 };
 
 const chatSlice = createSlice({
@@ -1138,15 +1142,15 @@ const chatSlice = createSlice({
           return;
         }
 
-        if (message.type === 'VOICE') {
+        if (message.type === 'VOICE' || message.type === 'VIDEO' || message.type === 'VIDEO_NOTE') {
           const messageTime = message.createdAt ? new Date(message.createdAt).getTime() : Date.now();
           const hasOptimisticVoiceMessage = bucket.ids.some(id => {
             const msg = bucket.byId[id];
-            if (!msg?.isOptimistic || msg?.type !== 'VOICE') return false;
+            if (!msg?.isOptimistic || msg?.type !== message.type) return false;
 
-            const hasVoiceAttachment = Array.isArray(msg.attachments) &&
-              msg.attachments.some(att => att?.type === 'VOICE');
-            if (!hasVoiceAttachment) return false;
+            const hasMediaAttachment = Array.isArray(msg.attachments) &&
+              msg.attachments.some(att => att?.type === message.type || att?.type === 'VOICE' || att?.type === 'VIDEO' || att?.type === 'VIDEO_NOTE');
+            if (!hasMediaAttachment) return false;
 
             if (message.temporaryId && msg.temporaryId === message.temporaryId) {
               return true;
@@ -2824,6 +2828,87 @@ const chatSlice = createSlice({
             suppressedBecauseDeleted: payload?.suppressedBecauseDeleted,
           })) return;
           
+          ensureRoomBucket(state, roomId);
+
+          const bucket = state.messages[roomId];
+          const existingMessage = bucket.byId[message.id];
+          let foundMessageKey = null;
+
+          if (temporaryId && bucket.byId[temporaryId]) {
+            foundMessageKey = temporaryId;
+          } else if (temporaryId) {
+            for (const currentMessageId of bucket.ids) {
+              const currentMessage = bucket.byId[currentMessageId];
+              if (currentMessage?.temporaryId === temporaryId) {
+                foundMessageKey = currentMessageId;
+                break;
+              }
+            }
+          }
+
+          const optimisticMessage = foundMessageKey ? bucket.byId[foundMessageKey] : null;
+          const mergedMessage = {
+            ...(optimisticMessage || {}),
+            ...(existingMessage || {}),
+            ...message,
+            id: message.id,
+            temporaryId:
+              optimisticMessage?.temporaryId ||
+              existingMessage?.temporaryId ||
+              temporaryId ||
+              null,
+            attachments:
+              message.attachments?.length > 0
+                ? message.attachments
+                : (optimisticMessage?.attachments || existingMessage?.attachments || []),
+            isOptimistic: false,
+            status: message.status || existingMessage?.status || 'SENT',
+          };
+
+          if (foundMessageKey && foundMessageKey !== message.id) {
+            delete bucket.byId[foundMessageKey];
+          }
+
+          bucket.byId[message.id] = mergedMessage;
+
+          if (foundMessageKey) {
+            const tempIndex = bucket.ids.indexOf(foundMessageKey);
+            if (tempIndex >= 0) {
+              bucket.ids[tempIndex] = message.id;
+            }
+          }
+
+          if (!bucket.ids.includes(message.id)) {
+            bucket.ids.push(message.id);
+          }
+
+          bucket.ids = [...new Set(bucket.ids)];
+          bucket.ids.sort((a, b) => {
+            const ma = bucket.byId[a];
+            const mb = bucket.byId[b];
+            const maTime = ma?.createdAt ? new Date(ma.createdAt).getTime() : 0;
+            const mbTime = mb?.createdAt ? new Date(mb.createdAt).getTime() : 0;
+            return mbTime - maTime;
+          });
+
+          const createdAt = mergedMessage?.createdAt || new Date().toISOString();
+          upsertRooms(state, [{ id: roomId, updatedAt: createdAt, lastMessage: mergedMessage }]);
+          updateMessageCache(roomId, bucket);
+        })
+        .addCase(sendVideo.fulfilled, (state, action) => {
+          const payload = action.payload;
+          const message = payload?.message || payload;
+          const temporaryId = payload?.temporaryId || action.meta?.arg?.temporaryId;
+          const roomId = message?.roomId;
+
+          if (!roomId || !message || !message.id) return;
+          if (dropSuppressedOutgoingMessage(state, {
+            message,
+            temporaryId,
+            roomId,
+            suppressedBecauseDeleted: payload?.suppressedBecauseDeleted,
+          })) return;
+
           ensureRoomBucket(state, roomId);
 
           const bucket = state.messages[roomId];
